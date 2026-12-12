@@ -1,0 +1,92 @@
+/* Account page. Loaded after index.css. */
+
+.account-card {
+  max-width: 640px;
+}
+
+.account-form {
+  display: grid;
+  gap: var(--space-4, 1rem);
+  margin: 0;
+  padding: var(--space-6, 1.5rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: none;
+}
+
+.account-form hr {
+  margin: var(--space-2, 0.5rem) 0;
+}
+
+.account-form button[type='submit'] {
+  justify-self: start;
+}
+
+.account-photo-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4, 1rem);
+}
+
+.account-photo-preview,
+.account-photo-placeholder {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.account-photo-placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-strong, var(--accent));
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.account-photo-actions {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.account-photo-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.account-photo-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.account-photo-upload-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 0;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.account-photo-upload-button:hover {
+  background: var(--surface-muted);
+}
+
+.account-photo-file-name {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
