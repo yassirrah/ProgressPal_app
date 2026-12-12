@@ -25,6 +25,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Instant;
 import java.time.Duration;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.UUID;
 
@@ -61,6 +62,11 @@ public class LiveSessionApiTest {
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
+
+    /** Postgres stores microseconds; the JVM clock can be finer on Linux, so truncate to keep round-trips exact. */
+    private static Instant now() {
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
+    }
 
     @BeforeEach
     void cleanDb() {
@@ -144,9 +150,9 @@ public class LiveSessionApiTest {
         User user = persistUser();
         ActivityType type = persistActivityType("Study");
         Session live = sessionRepo.save(session(user, type, Visibility.PUBLIC,
-                Instant.now().minusSeconds(600),
+                now().minusSeconds(600),
                 null));
-        Instant previousHeartbeat = Instant.now().minusSeconds(300);
+        Instant previousHeartbeat = now().minusSeconds(300);
         live.setLastSentHeartBeat(previousHeartbeat);
         sessionRepo.save(live);
 
@@ -163,8 +169,8 @@ public class LiveSessionApiTest {
     void heartbeat_afterStaleCutoff_autoPausesAtCutoff_andReturns409() throws Exception {
         User user = persistUser();
         ActivityType type = persistActivityType("Study");
-        Instant startedAt = Instant.now().minus(Duration.ofMinutes(40));
-        Instant previousHeartbeat = Instant.now().minus(Duration.ofMinutes(20));
+        Instant startedAt = now().minus(Duration.ofMinutes(40));
+        Instant previousHeartbeat = now().minus(Duration.ofMinutes(20));
         Instant expectedCutoff = previousHeartbeat.plus(Duration.ofMinutes(15));
 
         Session live = session(user, type, Visibility.PUBLIC, startedAt, null);
@@ -185,9 +191,9 @@ public class LiveSessionApiTest {
         User user = persistUser();
         ActivityType type = persistActivityType("Study");
         Session live = session(user, type, Visibility.PUBLIC,
-                Instant.now().minus(Duration.ofMinutes(40)),
+                now().minus(Duration.ofMinutes(40)),
                 null);
-        Instant previousHeartbeat = Instant.now().minus(Duration.ofMinutes(20));
+        Instant previousHeartbeat = now().minus(Duration.ofMinutes(20));
         live.setLastSentHeartBeat(previousHeartbeat);
         live = sessionRepo.save(live);
 
@@ -203,7 +209,7 @@ public class LiveSessionApiTest {
     void heartbeat_uses_startedAt_cutoff_when_lastHeartbeat_missing() throws Exception {
         User user = persistUser();
         ActivityType type = persistActivityType("Study");
-        Instant startedAt = Instant.now().minus(Duration.ofMinutes(20));
+        Instant startedAt = now().minus(Duration.ofMinutes(20));
         Instant expectedCutoff = startedAt.plus(Duration.ofMinutes(15));
 
         Session live = session(user, type, Visibility.PUBLIC, startedAt, null);
@@ -225,7 +231,7 @@ public class LiveSessionApiTest {
         User otherUser = persistUser();
         ActivityType type = persistActivityType("Study");
         Session live = sessionRepo.save(session(owner, type, Visibility.PUBLIC,
-                Instant.now().minusSeconds(600),
+                now().minusSeconds(600),
                 null));
 
         mockMvc.perform(patch("/api/sessions/{id}/heartbeat", live.getId())
@@ -238,9 +244,9 @@ public class LiveSessionApiTest {
         User owner = persistUser();
         ActivityType type = persistActivityType("Study");
         Session live = session(owner, type, Visibility.PUBLIC,
-                Instant.now().minusSeconds(600),
+                now().minusSeconds(600),
                 null);
-        live.setPausedAt(Instant.now().minusSeconds(30));
+        live.setPausedAt(now().minusSeconds(30));
         live = sessionRepo.save(live);
 
         mockMvc.perform(patch("/api/sessions/{id}/heartbeat", live.getId())
@@ -253,8 +259,8 @@ public class LiveSessionApiTest {
         User owner = persistUser();
         ActivityType type = persistActivityType("Study");
         Session stopped = sessionRepo.save(session(owner, type, Visibility.PUBLIC,
-                Instant.now().minusSeconds(600),
-                Instant.now().minusSeconds(60)));
+                now().minusSeconds(600),
+                now().minusSeconds(60)));
 
         mockMvc.perform(patch("/api/sessions/{id}/heartbeat", stopped.getId())
                         .header("X-User-Id", owner.getId().toString()))
@@ -265,8 +271,8 @@ public class LiveSessionApiTest {
     void live_normalizes_stale_session_into_paused_session() throws Exception {
         User user = persistUser();
         ActivityType type = persistActivityType("Study");
-        Instant startedAt = Instant.now().minus(Duration.ofMinutes(40));
-        Instant lastHeartbeat = Instant.now().minus(Duration.ofMinutes(20));
+        Instant startedAt = now().minus(Duration.ofMinutes(40));
+        Instant lastHeartbeat = now().minus(Duration.ofMinutes(20));
         Instant expectedCutoff = lastHeartbeat.plus(Duration.ofMinutes(15));
 
         Session live = session(user, type, Visibility.PUBLIC, startedAt, null);
@@ -291,8 +297,8 @@ public class LiveSessionApiTest {
     void staleSweeper_autoPausesAtCutoff_andDurationStopsGrowing() {
         User user = persistUser();
         ActivityType type = persistActivityType("Study");
-        Instant startedAt = Instant.now().minus(Duration.ofMinutes(50));
-        Instant lastHeartbeat = Instant.now().minus(Duration.ofMinutes(25));
+        Instant startedAt = now().minus(Duration.ofMinutes(50));
+        Instant lastHeartbeat = now().minus(Duration.ofMinutes(25));
         Instant expectedCutoff = lastHeartbeat.plus(Duration.ofMinutes(15));
 
         Session live = session(user, type, Visibility.PUBLIC, startedAt, null);
@@ -314,8 +320,8 @@ public class LiveSessionApiTest {
     void resume_afterStaleAutoPause_reseedsHeartbeat_and_preservesPausedDuration() throws Exception {
         User user = persistUser();
         ActivityType type = persistActivityType("Study");
-        Instant startedAt = Instant.now().minus(Duration.ofMinutes(50));
-        Instant lastHeartbeat = Instant.now().minus(Duration.ofMinutes(25));
+        Instant startedAt = now().minus(Duration.ofMinutes(50));
+        Instant lastHeartbeat = now().minus(Duration.ofMinutes(25));
         Instant expectedCutoff = lastHeartbeat.plus(Duration.ofMinutes(15));
 
         Session live = session(user, type, Visibility.PUBLIC, startedAt, null);
