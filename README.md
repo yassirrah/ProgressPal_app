@@ -200,7 +200,6 @@ Notification endpoints support scoped reads for navbar-visible notifications and
 - PostgreSQL for ProgressPal data
 - Optional Keycloak 26.5.5 service for OIDC auth
 - Separate optional PostgreSQL service for local Keycloak data
-- Optional Redis service from Docker Compose
 
 ## Local Development
 

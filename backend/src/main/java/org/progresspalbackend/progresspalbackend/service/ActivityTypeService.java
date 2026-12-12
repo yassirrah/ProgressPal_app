@@ -4,7 +4,6 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.progresspalbackend.progresspalbackend.domain.ActivityType;
 import org.progresspalbackend.progresspalbackend.domain.MetricKind;
-
 import org.progresspalbackend.progresspalbackend.domain.User;
 import org.progresspalbackend.progresspalbackend.dto.activitytype.ActivityTypeCreateDto;
 import org.progresspalbackend.progresspalbackend.dto.activitytype.ActivityTypeDto;
@@ -27,12 +26,11 @@ public class ActivityTypeService {
     private final ActivityTypeRepository repo;
     private final UserRepository userRepo;
     private final ActivityTypeMapper mapper;
-    private final ActivityTypeRepository activityTypeRepository;
     private final SessionRepository sessionRepository;
 
-    public ActivityTypeDto create(ActivityTypeCreateDto dto, UUID user_id) {
-        User user = userRepo.findById(user_id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-        if(activityTypeRepository.existsByNameIgnoreCaseAndCreatedBy(dto.name(), user)){
+    public ActivityTypeDto create(ActivityTypeCreateDto dto, UUID userId) {
+        User user = userRepo.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        if(repo.existsByNameIgnoreCaseAndCreatedBy(dto.name(), user)){
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This activity type already exists");
         }
         ActivityType entity = mapper.toEntity(dto);
@@ -40,7 +38,6 @@ public class ActivityTypeService {
         entity.setCreatedBy(user);
         entity.setCustom(true);
         ActivityType savedEntity = repo.save(entity);
-        System.out.println("saved custom = " + savedEntity.isCustom());
         return mapper.toDto(savedEntity);
     }
 
@@ -99,7 +96,7 @@ public class ActivityTypeService {
 
     @Transactional
     public void delete(UUID userId, UUID id) {
-        ActivityType type = activityTypeRepository.findById(id)
+        ActivityType type = repo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ActivityType not found"));
 
         // block defaults
@@ -116,7 +113,7 @@ public class ActivityTypeService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "ActivityType is in use");
         }
 
-        activityTypeRepository.delete(type);
+        repo.delete(type);
     }
 
     private void normalizeMetric(ActivityType type) {

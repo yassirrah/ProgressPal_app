@@ -77,20 +77,20 @@ public class SessionService {
     private final SessionReactionRepository sessionReactionRepository;
     private final SessionCommentRepository sessionCommentRepository;
 
-    public SessionDto create(SessionCreateDto dto, UUID user_id) {
+    public SessionDto create(SessionCreateDto dto, UUID userId) {
         if(dto.activityTypeId() == null){
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "activityTypeId cannot be null");
         }
         Session entity = mapper.toEntity(dto);
 
-        User user = userRepo.findById(user_id).
+        User user = userRepo.findById(userId).
                 orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         ActivityType activityType = activityTypeRepository.findById(dto.activityTypeId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ActivityType not found"));
 
 
-        if(sessionRepo.existsByUser_IdAndEndedAtIsNull(user_id)){
+        if(sessionRepo.existsByUser_IdAndEndedAtIsNull(userId)){
             throw new ResponseStatusException(HttpStatus.CONFLICT, "User already has a live session");
         }
 
@@ -104,32 +104,11 @@ public class SessionService {
         entity.setLastSentHeartBeat(now);
         Session saved = sessionRepo.save(entity);
         notifyFriendsAboutSessionStart(saved, user, dto.notifyFriends());
-        return toSessionDtoWithSocial(saved, user_id);
+        return toSessionDtoWithSocial(saved, userId);
     }
 
     public List<SessionDto> findAll() {
         return sessionRepo.findAll().stream().map(mapper::toDto).toList();
-    }
-
-    public SessionDto update(UUID id, SessionCreateDto dto, UUID actor_user_id) {
-        Session existing = sessionRepo.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found"));
-
-        // simple field updates
-        existing.setTitle(dto.title());
-        existing.setDescription(dto.description());
-        existing.setVisibility(dto.visibility());
-
-        // relation updates (only if changed)
-        if (!existing.getUser().getId().equals(actor_user_id)) {
-            existing.setUser(userRepo.getReferenceById(actor_user_id));
-        }
-        if (!existing.getActivityType().getId().equals(dto.activityTypeId())) {
-            existing.setActivityType(typeRepo.getReferenceById(dto.activityTypeId()));
-        }
-        validateAndApplyGoal(existing, dto.goalType(), dto.goalTarget(), dto.goalNote());
-
-        return toSessionDtoWithSocial(sessionRepo.save(existing), actor_user_id);
     }
 
     @Transactional
