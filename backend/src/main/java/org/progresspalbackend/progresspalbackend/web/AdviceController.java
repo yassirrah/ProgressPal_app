@@ -1,5 +1,7 @@
 package org.progresspalbackend.progresspalbackend.web;
 
+import jakarta.servlet.ServletException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.progresspalbackend.progresspalbackend.dto.error.ErrorResponse;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -55,6 +57,23 @@ public class AdviceController{
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
         return build(HttpStatus.CONFLICT, "Data conflict", request.getRequestURI());
+    }
+
+    /**
+     * Spring's own web exceptions (missing request parameter, unknown route, wrong method, ...)
+     * carry their intended status. Without this they fall through to the catch-all handler and
+     * surface as 500.
+     */
+    @ExceptionHandler(ServletException.class)
+    public ResponseEntity<ErrorResponse> handleServlet(ServletException ex, HttpServletRequest request) {
+        if (ex instanceof org.springframework.web.ErrorResponse springError) {
+            HttpStatus status = HttpStatus.valueOf(springError.getStatusCode().value());
+            String msg = ex instanceof MissingServletRequestParameterException missing
+                    ? "Missing request parameter '" + missing.getParameterName() + "'"
+                    : status.getReasonPhrase();
+            return build(status, msg, request.getRequestURI());
+        }
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected Error", request.getRequestURI());
     }
 
     @ExceptionHandler(Exception.class)
