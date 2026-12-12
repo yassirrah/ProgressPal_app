@@ -93,13 +93,12 @@ const StartSessionCard = ({
               }}
             />
             <span className="home-notify-switch" aria-hidden="true" />
-            <span className="home-notify-label">Notify my friends when this session starts</span>
+            <span className="home-notify-label">
+              {sessionForm.visibility === 'PRIVATE'
+                ? 'Notify friends (not available for private sessions)'
+                : 'Notify my friends when this session starts'}
+            </span>
           </label>
-          <p className="message-muted home-notify-helper">
-            {sessionForm.visibility === 'PRIVATE'
-              ? 'Private sessions cannot notify friends.'
-              : 'Friends will be notified when this session starts.'}
-          </p>
         </div>
 
         {activityTypes.length === 0 && (
