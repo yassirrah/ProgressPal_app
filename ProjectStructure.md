@@ -29,6 +29,7 @@ ProgressPal_app/
    ├─ public/                static assets, _redirects
    └─ src/
       ├─ main.jsx, App.jsx   entry and router/auth state
+      ├─ hooks/              custom hooks (useRoomPanel: live-session room state and polling)
       ├─ components/         pages and modals (feed/, home/, my-sessions/, friends/ and activity-types/ hold page sub-components; AppToast is shared)
       └─ lib/                api.js (axios client), oidc.js (Keycloak OIDC),
                              requestTelemetry.js (dev-only), liveSession.js (shared

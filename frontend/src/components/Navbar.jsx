@@ -18,71 +18,10 @@ import {
   getStoredKeycloakSession,
   hasStoredKeycloakSession,
 } from '../lib/oidc';
-
-const formatRelativeFromNow = (value) => {
-  const now = Date.now();
-  const ts = new Date(value).getTime();
-  const diffSeconds = Math.max(0, Math.floor((now - ts) / 1000));
-  if (diffSeconds < 60) return `${diffSeconds}s ago`;
-  const diffMinutes = Math.floor(diffSeconds / 60);
-  if (diffMinutes < 60) return `${diffMinutes}m ago`;
-  const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  return `${diffDays}d ago`;
-};
-
-const notificationDisplay = (notification) => {
-  const actorUsername = (notification?.actorUsername || '').trim();
-  const rawMessage = String(notification?.message || '').trim();
-  if (!actorUsername || !rawMessage) {
-    return {
-      actorUsername: actorUsername || 'User',
-      message: rawMessage || 'New notification',
-    };
-  }
-
-  const normalizedPrefix = `${actorUsername} `;
-  const message = rawMessage.startsWith(normalizedPrefix)
-    ? rawMessage.slice(normalizedPrefix.length)
-    : rawMessage;
-
-  return {
-    actorUsername,
-    message: message || rawMessage,
-  };
-};
-
-const notificationPath = (notification) => {
-  const type = String(notification?.type || '').toUpperCase();
-  const resourceType = String(notification?.resourceType || '').toUpperCase();
-
-  if (
-    type === 'FRIEND_REQUEST_RECEIVED'
-    || type === 'FRIEND_REQUEST_ACCEPTED'
-    || resourceType === 'FRIEND_REQUEST'
-  ) {
-    return '/friends';
-  }
-
-  if (
-    type === 'SESSION_JOIN_REQUEST_ACCEPTED'
-  ) {
-    return '/feed';
-  }
-
-  if (
-    type === 'SESSION_COMMENT'
-    || type === 'SESSION_LIKE'
-    || resourceType === 'COMMENT'
-    || resourceType === 'REACTION'
-    || resourceType === 'SESSION'
-  ) {
-    return '/feed';
-  }
-
-  return '/friends';
-};
+import { notificationPath } from '../lib/notificationHelpers';
+import NavSearch from './navbar/NavSearch';
+import NotificationsMenu from './navbar/NotificationsMenu';
+import UserMenu from './navbar/UserMenu';
 
 const Navbar = () => {
   const location = useLocation();
@@ -560,220 +499,44 @@ const Navbar = () => {
 
         {user ? (
           <div className="nav-zone nav-zone-right nav-user-actions">
-            <div className="nav-search" ref={searchRef}>
-              <button
-                type="button"
-                className={`nav-search-button${searchOpen ? ' active' : ''}`}
-                onClick={handleToggleSearch}
-                aria-expanded={searchOpen}
-                aria-haspopup="dialog"
-                aria-label="Open search"
-              >
-                <svg viewBox="0 0 24 24" className="nav-search-icon" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
-                  <path d="m16.5 16.5 4.2 4.2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-              </button>
-              {searchOpen && (
-                <div className="nav-search-panel" role="dialog" aria-label="Search">
-                  <div className="nav-search-input-row">
-                    <input
-                      ref={searchInputRef}
-                      type="search"
-                      className="nav-search-input"
-                      placeholder="Search users, friends, activity types, sessions..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && filteredSearchTargets.length > 0) {
-                          handleSearchSelect(filteredSearchTargets[0].path);
-                        }
-                      }}
-                    />
-                  </div>
-                  <p className="nav-search-hint">{searchHintLabel}</p>
-                  {searchError && <p className="nav-search-empty">{searchError}</p>}
-                  {!searchError && searchLoading && <p className="nav-search-empty">Searching...</p>}
-                  {!searchError && !searchLoading && filteredSearchTargets.length === 0 ? (
-                    <>
-                      <p className="nav-search-empty">No matches</p>
-                      <ul className="nav-search-results">
-                        {fallbackSearchTargets.map((target) => (
-                          <li key={target.id}>
-                            <button
-                              type="button"
-                              className="nav-search-result-item"
-                              onClick={() => handleSearchSelect(target.path)}
-                            >
-                              <span className="nav-search-result-main">{target.label}</span>
-                              <span className="nav-search-result-sub">{target.hint}</span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  ) : (
-                    !searchLoading && !searchError && (
-                      <ul className="nav-search-results">
-                      {filteredSearchTargets.map((target) => (
-                        <li key={target.id}>
-                          <button
-                            type="button"
-                            className="nav-search-result-item"
-                            onClick={() => handleSearchSelect(target.path)}
-                          >
-                            <span className="nav-search-result-main">{target.label}</span>
-                            <span className="nav-search-result-sub">{target.category} • {target.hint}</span>
-                          </button>
-                        </li>
-                      ))}
-                      </ul>
-                    )
-                  )}
-                </div>
-              )}
-            </div>
+            <NavSearch
+              fallbackSearchTargets={fallbackSearchTargets}
+              filteredSearchTargets={filteredSearchTargets}
+              handleSearchSelect={handleSearchSelect}
+              handleToggleSearch={handleToggleSearch}
+              searchError={searchError}
+              searchHintLabel={searchHintLabel}
+              searchInputRef={searchInputRef}
+              searchLoading={searchLoading}
+              searchOpen={searchOpen}
+              searchQuery={searchQuery}
+              searchRef={searchRef}
+              setSearchQuery={setSearchQuery}
+            />
 
-            <div className="nav-notifications" ref={notificationsRef}>
-              <button
-                type="button"
-                className="nav-notification-button"
-                onClick={handleToggleNotifications}
-                aria-expanded={notificationsOpen}
-                aria-haspopup="menu"
-                aria-label="Open notifications"
-              >
-                <span className="nav-notification-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" focusable="false">
-                    <path
-                      d="M15.8 17.5H8.2c-1 0-1.6-1.1-1-2l1-1.4V10a3.8 3.8 0 1 1 7.6 0v4.1l1 1.4c.6.9 0 2-1 2z"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M10.2 18.5a1.8 1.8 0 0 0 3.6 0"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </span>
-                {unreadCount > 0 && (
-                  <span className="nav-notification-badge" aria-label={`${unreadCount} unread notifications`}>
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </span>
-                )}
-              </button>
-              {notificationsOpen && (
-                <div className="nav-notifications-dropdown" role="menu">
-                  <div className="nav-notifications-head">
-                    <p>Notifications</p>
-                    <div className="nav-notifications-actions">
-                      <button
-                        type="button"
-                        className="nav-notifications-mark-all"
-                        onClick={handleMarkAllRead}
-                        disabled={unreadCount === 0}
-                      >
-                        Mark all read
-                      </button>
-                      <button
-                        type="button"
-                        className="nav-notifications-clear"
-                        onClick={handleClearAll}
-                        disabled={notifications.length === 0}
-                      >
-                        Clear
-                      </button>
-                    </div>
-                  </div>
+            <NotificationsMenu
+              handleClearAll={handleClearAll}
+              handleMarkAllRead={handleMarkAllRead}
+              handleNotificationClick={handleNotificationClick}
+              handleToggleNotifications={handleToggleNotifications}
+              notifications={notifications}
+              notificationsError={notificationsError}
+              notificationsLoading={notificationsLoading}
+              notificationsOpen={notificationsOpen}
+              notificationsRef={notificationsRef}
+              unreadCount={unreadCount}
+            />
 
-                  {notificationsError && <p className="nav-notifications-error">{notificationsError}</p>}
-                  {notificationsLoading && <p className="nav-notifications-empty">Loading...</p>}
-                  {!notificationsLoading && notifications.length === 0 && (
-                    <p className="nav-notifications-empty">No notifications yet.</p>
-                  )}
-
-                  {notifications.length > 0 && (
-                    <ul className="nav-notifications-list">
-                      {notifications.map((notification) => {
-                        const display = notificationDisplay(notification);
-                        return (
-                          <li key={notification.id}>
-                            <button
-                              type="button"
-                              className={`nav-notification-item ${notification.readAt ? '' : 'unread'}`}
-                              onClick={() => handleNotificationClick(notification)}
-                            >
-                              <span className="nav-notification-header">
-                                {notification.actorProfileImage ? (
-                                  <img
-                                    src={notification.actorProfileImage}
-                                    alt=""
-                                    className="nav-notification-avatar-image"
-                                    aria-hidden="true"
-                                  />
-                                ) : (
-                                  <span className="nav-notification-avatar" aria-hidden="true">
-                                    {display.actorUsername.charAt(0).toUpperCase()}
-                                  </span>
-                                )}
-                                <span className="nav-notification-actor">{display.actorUsername}</span>
-                              </span>
-                              <span className="nav-notification-message">{display.message}</span>
-                              <span className="nav-notification-time">{formatRelativeFromNow(notification.createdAt)}</span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="nav-user-menu" ref={menuRef}>
-              <button
-                type="button"
-                className="nav-user-chip nav-user-chip-button"
-                title={user.username}
-                onClick={() => {
-                  setNotificationsOpen(false);
-                  setSearchOpen(false);
-                  setMenuOpen((prev) => !prev);
-                }}
-                aria-expanded={menuOpen}
-                aria-haspopup="menu"
-              >
-                <span className="nav-user-avatar" aria-hidden="true">{userInitial}</span>
-                <span className="nav-user-name">{user.username}</span>
-                <span className="nav-user-caret" aria-hidden="true">{menuOpen ? '▴' : '▾'}</span>
-              </button>
-              {menuOpen && (
-                <div className="nav-user-dropdown" role="menu">
-                  <Link
-                    to="/account"
-                    className="nav-user-dropdown-item"
-                    role="menuitem"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Account settings
-                  </Link>
-                  <button
-                    type="button"
-                    className="nav-user-dropdown-item nav-user-dropdown-button"
-                    role="menuitem"
-                    onClick={handleLogout}
-                  >
-                    Logout
-                  </button>
-                </div>
-              )}
-            </div>
+            <UserMenu
+              handleLogout={handleLogout}
+              menuOpen={menuOpen}
+              menuRef={menuRef}
+              setMenuOpen={setMenuOpen}
+              setNotificationsOpen={setNotificationsOpen}
+              setSearchOpen={setSearchOpen}
+              user={user}
+              userInitial={userInitial}
+            />
           </div>
         ) : (
           <div className="nav-zone nav-zone-right" />
