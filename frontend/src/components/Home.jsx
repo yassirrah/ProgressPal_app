@@ -18,11 +18,11 @@ import {
   updateSessionProgress,
 } from '../lib/api';
 import AppToast from './AppToast';
+import RoomPanel from './home/RoomPanel';
 import GoalReachedModal from './home/GoalReachedModal';
 import SessionCompleteModal from './home/SessionCompleteModal';
 import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT, STALE_PAUSED_NOTICE_KEY } from '../lib/liveSession';
 import { countSessionsWithinDays, formatCompactDuration, formatDurationLabel, formatNumber, formatTimeHmsFromMinutes, getCurrentStreak, getLongestStreakThisMonth, normalizeRoomMessages, parseTimeTargetToMinutes } from '../lib/homeHelpers';
-import { toInitials } from '../lib/text';
 
 const Home = () => {
   const user = useMemo(() => getStoredUser(), []);
@@ -1006,12 +1006,6 @@ const Home = () => {
     ...(roomHost ? [{ ...roomHost, roleLabel: 'Host', roleKey: 'host' }] : []),
     ...roomParticipants.map((participant) => ({ ...participant, roleLabel: 'Participant', roleKey: 'participant' })),
   ];
-  const formatRoomClock = (value) => {
-    if (!value) return '-';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '-';
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  };
   const roomAlertBadgeCount = pendingRequestCount;
   const openRoomPanel = () => {
     if (!roomPanelOpen) {
@@ -1956,186 +1950,27 @@ const Home = () => {
       )}
 
       {roomPanelOpen && liveSession && (
-        <aside className="home-room-panel" aria-label="Live room panel">
-          <div className="home-room-panel-head">
-            <div className="home-room-panel-head-main">
-              <p className="friends-section-kicker">ROOM PANEL</p>
-              <h2>Session Room</h2>
-              <p className="home-room-panel-summary">
-                <span>{roomMemberCount} member{roomMemberCount === 1 ? '' : 's'}</span>
-                <span>{pendingRequestCount} pending request{pendingRequestCount === 1 ? '' : 's'}</span>
-              </p>
-            </div>
-            <button
-              type="button"
-              className="secondary-button compact-button"
-              onClick={() => setRoomPanelOpen(false)}
-            >
-              Close
-            </button>
-          </div>
-
-          <div className="home-room-panel-tabs" role="tablist" aria-label="Session room sections">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={roomPanelTab === 'requests'}
-              className={`home-room-panel-tab${roomPanelTab === 'requests' ? ' active' : ''}`}
-              onClick={() => setRoomPanelTab('requests')}
-            >
-              Requests
-              {pendingRequestCount > 0 && <span className="home-room-panel-tab-count">{pendingRequestCount}</span>}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={roomPanelTab === 'participants'}
-              className={`home-room-panel-tab${roomPanelTab === 'participants' ? ' active' : ''}`}
-              onClick={() => setRoomPanelTab('participants')}
-            >
-              Participants
-              {roomMemberCount > 0 && <span className="home-room-panel-tab-count home-room-panel-tab-count--participants">{roomMemberCount}</span>}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={roomPanelTab === 'chat'}
-              className={`home-room-panel-tab${roomPanelTab === 'chat' ? ' active' : ''}`}
-              onClick={() => setRoomPanelTab('chat')}
-            >
-              Chat
-            </button>
-          </div>
-
-          <div className="home-room-panel-body">
-            {roomPanelError && <p className="message-error">{roomPanelError}</p>}
-            {roomPanelLoading && <p className="message-muted">Loading room panel...</p>}
-
-            {!roomPanelLoading && (
-              <div className={`home-room-panel-tab-content${roomPanelTab === 'chat' ? ' home-room-panel-tab-content--chat' : ''}`}>
-                {roomPanelTab === 'requests' && (
-                  <section className="home-room-panel-section home-room-panel-section--requests">
-                    <h3>Pending Requests</h3>
-                    {incomingJoinRequests.length === 0 ? (
-                      <p className="home-room-empty-muted">No pending join requests right now.</p>
-                    ) : (
-                      <div className="home-room-request-list">
-                        {incomingJoinRequests.map((request) => (
-                          <article key={request.id} className="home-room-request-item">
-                            <div className="home-room-request-meta">
-                              <p>{request.requesterUsername || 'User'}</p>
-                              <span>Requested {formatRoomClock(request.createdAt)}</span>
-                            </div>
-                            <div className="home-room-request-actions">
-                              <button
-                                type="button"
-                                className="compact-button"
-                                onClick={() => handleJoinRequestDecision(request.id, 'ACCEPT')}
-                                disabled={decidingJoinRequestId === request.id}
-                              >
-                                {decidingJoinRequestId === request.id ? 'Saving...' : 'Accept'}
-                              </button>
-                              <button
-                                type="button"
-                                className="compact-button secondary-button"
-                                onClick={() => handleJoinRequestDecision(request.id, 'REJECT')}
-                                disabled={decidingJoinRequestId === request.id}
-                              >
-                                Reject
-                              </button>
-                            </div>
-                          </article>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                )}
-
-                {roomPanelTab === 'participants' && (
-                  <section className="home-room-panel-section">
-                    <h3>Participants</h3>
-                    {roomPanelParticipants.length === 0 ? (
-                      <p className="home-room-empty-muted">No participants available yet.</p>
-                    ) : (
-                      <ul className="home-room-participant-list">
-                        {roomPanelParticipants.map((participant) => (
-                          <li key={`${participant.roleKey}-${participant.id}`}>
-                            <div className="home-room-participant-main">
-                              {participant.profileImage ? (
-                                <img
-                                  src={participant.profileImage}
-                                  alt={`${participant.username || participant.roleLabel} avatar`}
-                                  className="home-room-avatar"
-                                />
-                              ) : (
-                                <span className="home-room-avatar home-room-avatar--fallback" aria-hidden="true">
-                                  {toInitials(participant.username || participant.roleLabel)}
-                                </span>
-                              )}
-                              <strong>{participant.username || participant.roleLabel}</strong>
-                            </div>
-                            <span className={`home-room-role-badge${participant.roleKey === 'host' ? ' host' : ''}`}>
-                              {participant.roleLabel}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-                )}
-
-                {roomPanelTab === 'chat' && (
-                  <section className="home-room-panel-section home-room-panel-section--chat">
-                    <h3>Room Chat</h3>
-                    <div className="home-room-chat-shell">
-                      <div className="home-room-chat-list" aria-live="polite" ref={roomPanelChatListRef}>
-                        {roomMessages.length === 0 ? (
-                          <p className="home-room-empty-muted">No room messages yet.</p>
-                        ) : (
-                          roomMessages.map((message, index) => {
-                            const previous = roomMessages[index - 1];
-                            const startsGroup = !previous || previous.senderId !== message.senderId;
-                            return (
-                              <article
-                                key={message.id}
-                                className={`home-room-chat-item${message.senderId === user.id ? ' own' : ''}${startsGroup ? ' group-start' : ''}`}
-                              >
-                                {startsGroup && (
-                                  <div className="home-room-chat-head">
-                                    <strong>{message.senderUsername || 'User'}</strong>
-                                    <span>{formatRoomClock(message.createdAt)}</span>
-                                  </div>
-                                )}
-                                <p>{message.content}</p>
-                              </article>
-                            );
-                          })
-                        )}
-                      </div>
-                      <form className="home-room-chat-composer" onSubmit={handleSendRoomPanelMessage}>
-                        <input
-                          type="text"
-                          ref={roomPanelMessageInputRef}
-                          maxLength={1000}
-                          value={roomMessageDraft}
-                          onChange={(event) => setRoomMessageDraft(event.target.value)}
-                          placeholder="Write a message..."
-                        />
-                        <button
-                          type="submit"
-                          className="compact-button"
-                          disabled={sendingRoomMessage || !roomMessageDraft.trim()}
-                        >
-                          {sendingRoomMessage ? 'Sending...' : 'Send'}
-                        </button>
-                      </form>
-                    </div>
-                  </section>
-                )}
-              </div>
-            )}
-          </div>
-        </aside>
+        <RoomPanel
+          memberCount={roomMemberCount}
+          pendingCount={pendingRequestCount}
+          activeTab={roomPanelTab}
+          onTabChange={setRoomPanelTab}
+          onClose={() => setRoomPanelOpen(false)}
+          error={roomPanelError}
+          loading={roomPanelLoading}
+          joinRequests={incomingJoinRequests}
+          decidingRequestId={decidingJoinRequestId}
+          onDecideRequest={handleJoinRequestDecision}
+          participants={roomPanelParticipants}
+          messages={roomMessages}
+          currentUserId={user.id}
+          chatListRef={roomPanelChatListRef}
+          messageInputRef={roomPanelMessageInputRef}
+          draft={roomMessageDraft}
+          onDraftChange={setRoomMessageDraft}
+          sendingMessage={sendingRoomMessage}
+          onSendMessage={handleSendRoomPanelMessage}
+        />
       )}
 
       {goalReachedPromptOpen && liveSession && (

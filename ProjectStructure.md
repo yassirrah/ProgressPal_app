@@ -8,6 +8,7 @@ ProgressPal_app/
 ├─ contract.md               API contract
 ├─ backend/                  Spring Boot 3.4 / Java 17 (Maven)
 │  ├─ pom.xml, mvnw, Dockerfile, docker-compose.yml
+│  ├─ env/                   *.example templates for local env files
 │  ├─ keycloak/import/       Keycloak realm import (progresspal-realm.json)
 │  └─ src/
 │     ├─ main/java/org/progresspalbackend/progresspalbackend/
@@ -28,7 +29,7 @@ ProgressPal_app/
    ├─ public/                static assets, _redirects
    └─ src/
       ├─ main.jsx, App.jsx   entry and router/auth state
-      ├─ components/         pages and modals (feed/ and home/ hold sub-components; AppToast is shared)
+      ├─ components/         pages and modals (feed/ and home/ hold sub-components, e.g. home/RoomPanel; AppToast is shared)
       └─ lib/                api.js (axios client), oidc.js (Keycloak OIDC),
                              requestTelemetry.js (dev-only), liveSession.js (shared
                              constants), feedHelpers.js / homeHelpers.js / text.js (pure helpers)
