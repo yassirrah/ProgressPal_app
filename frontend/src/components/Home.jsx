@@ -18,11 +18,15 @@ import {
   updateSessionProgress,
 } from '../lib/api';
 import AppToast from './AppToast';
+import HomeContextRail from './home/HomeContextRail';
+import LiveSessionCard from './home/LiveSessionCard';
 import RoomPanel from './home/RoomPanel';
+import SessionToolsCard from './home/SessionToolsCard';
+import StartSessionCard from './home/StartSessionCard';
 import GoalReachedModal from './home/GoalReachedModal';
 import SessionCompleteModal from './home/SessionCompleteModal';
 import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT, STALE_PAUSED_NOTICE_KEY } from '../lib/liveSession';
-import { countSessionsWithinDays, formatCompactDuration, formatDurationLabel, formatNumber, formatTimeHmsFromMinutes, getCurrentStreak, getLongestStreakThisMonth, normalizeRoomMessages, parseTimeTargetToMinutes } from '../lib/homeHelpers';
+import { countSessionsWithinDays, formatDurationLabel, formatNumber, formatTimeHmsFromMinutes, getCurrentStreak, getLongestStreakThisMonth, normalizeRoomMessages, parseTimeTargetToMinutes } from '../lib/homeHelpers';
 
 const Home = () => {
   const user = useMemo(() => getStoredUser(), []);
@@ -1157,792 +1161,109 @@ const Home = () => {
       {user && (
         <>
           {liveSession && (
-            <section className={`home-card live-session-card ${liveCardAccentClass}`}>
-              {sessionError && <p className="message-error">{sessionError}</p>}
-              {sessionNotice && <p className="message-muted live-inline-feedback">{sessionNotice}</p>}
-              <div className="live-session-card-header">
-                <span className="live-session-card-kicker">
-                  <span className="live-page-kicker-icon" aria-hidden="true">
-                    <svg viewBox="0 0 16 16" role="img" focusable="false">
-                      <path d="M8.7 1.3 3.9 8h3l-.7 6.7L12.1 8H9.2l-.5-6.7Z" />
-                    </svg>
-                  </span>
-                  <span>Activity</span>
-                </span>
-                <h1 className="live-session-card-title">{liveSessionType?.name || 'Live session'}</h1>
-              </div>
-              <div className="live-hero-layout">
-                <div className="live-session-stage">
-                  <aside className="live-session-facts" aria-label="Session details">
-                    <div className="live-session-fact">
-                      <span className="live-session-fact-label">Status</span>
-                      <strong className={`live-session-fact-value live-session-fact-value--status${isSessionPaused ? ' is-paused' : ''}`}>
-                        <span className="live-session-fact-dot" aria-hidden="true" />
-                        <span>{isSessionPaused ? 'Paused' : 'Live now'}</span>
-                      </strong>
-                    </div>
-                    <div className="live-session-fact">
-                      <span className="live-session-fact-label">Started</span>
-                      <strong className="live-session-fact-value">{liveStartedAtLabel}</strong>
-                    </div>
-                    <div className="live-session-fact">
-                      <span className="live-session-fact-label">Visibility</span>
-                      <strong className="live-session-fact-value">{liveVisibilityLabel}</strong>
-                    </div>
-                    <div className="live-session-fact">
-                      <span className="live-session-fact-label">Tracking</span>
-                      <strong className="live-session-fact-value">{liveTrackingLabel}</strong>
-                    </div>
-                  </aside>
-
-                  <div className="live-session-focus">
-                    <div className="live-timer-ring-shell" aria-label={`Focused for ${liveTimerDisplay}`}>
-                      <svg
-                        className="live-timer-ring-svg"
-                        viewBox="0 0 180 180"
-                        role="img"
-                        aria-hidden="true"
-                      >
-                        <circle
-                          className="live-timer-ring-track"
-                          cx="90"
-                          cy="90"
-                          r={liveRingRadius}
-                        />
-                        <circle
-                          className="live-timer-ring-progress"
-                          cx="90"
-                          cy="90"
-                          r={liveRingRadius}
-                          strokeDasharray={liveRingCircumference}
-                          strokeDashoffset={liveRingDashOffset}
-                        />
-                      </svg>
-                      <div className="live-timer-ring-center">
-                        <span className="live-timer-value live-timer-value--hero">{liveTimerDisplay}</span>
-                        <span className="live-timer-subtle">Focused</span>
-                      </div>
-                    </div>
-                    <div className="live-phase-indicator" aria-label="Session phase progress">
-                      {livePhaseStates.map((state, index) => (
-                        <span
-                          key={`phase-${index + 1}`}
-                          className={`live-phase-segment live-phase-segment--${state}`}
-                          aria-hidden="true"
-                        />
-                      ))}
-                    </div>
-                    <div className="live-hero-meta-cluster" aria-label="Session status">
-                      <span className="live-hero-meta-pill live-hero-meta-pill--streak">
-                        <span className="live-hero-streak-dot" aria-hidden="true" />
-                        <span className="live-hero-streak-value">{homeMomentumStats.streak}-day streak</span>
-                      </span>
-                      <span className="live-hero-meta-pill live-hero-meta-pill--status">{liveFocusLabel}</span>
-                      <button
-                        type="button"
-                        className={`live-hero-room-button${roomPanelOpen ? ' is-open' : ''}`}
-                        onClick={openRoomPanel}
-                      >
-                      <span className="live-hero-room-button-icon" aria-hidden="true">
-                        <svg viewBox="0 0 16 16" role="img" focusable="false">
-                          <path d="M5.2 8.3a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2Zm0-4.1a1.5 1.5 0 1 0 0 3.1 1.5 1.5 0 0 0 0-3.1Zm5.6 3.3a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4Zm0-3.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2ZM1.3 13c0-2.1 2.1-3.3 3.9-3.3s3.9 1.2 3.9 3.3v.4H1.3V13Zm6.6-.7c-.3-1.1-1.6-1.5-2.7-1.5-1 0-2.4.4-2.7 1.5H8Zm.9 1.1c0-1.6 1.6-2.5 3-2.5s3 1 3 2.5v.1H8.8v-.1Zm4.7-.9c-.3-.7-1.2-.9-1.8-.9-.6 0-1.5.2-1.8.9h3.6Z" />
-                        </svg>
-                      </span>
-                      <span>Open Room</span>
-                      {roomAlertBadgeCount > 0 && (
-                        <span className="live-hero-room-button-badge" aria-label={`${roomAlertBadgeCount} room alert${roomAlertBadgeCount === 1 ? '' : 's'}`}>
-                          {roomAlertBadgeCount}
-                        </span>
-                      )}
-                    </button>
-                    </div>
-                  </div>
-
-                  <aside className="live-session-today" aria-label="Today's sessions">
-                    <span className="live-session-today-label">Today&apos;s sessions</span>
-                    <div className="live-session-mini-chart" aria-hidden="true">
-                      {liveSessionInsights.bars.map((bar) => (
-                        <span
-                          key={bar.key}
-                          className={`live-session-mini-bar${bar.isToday ? ' is-today' : ''}${bar.totalSeconds > 0 ? ' is-active' : ''}`}
-                          style={{ '--bar-height': `${bar.height}` }}
-                        />
-                      ))}
-                    </div>
-                    <strong className="live-session-today-total">
-                      {formatCompactDuration(liveSessionInsights.todayTotalSeconds)}
-                    </strong>
-                    <span className="live-session-today-subtitle">total today</span>
-                  </aside>
-                </div>
-
-                {!stopPanelOpen && (
-                  <div className="live-session-action-bar">
-                    <button
-                      type="button"
-                      className="live-ghost-button compact-button live-action-button"
-                      onClick={handleTogglePauseState}
-                      disabled={savingPauseState}
-                    >
-                      {savingPauseState ? 'Saving...' : (isSessionPaused ? 'Resume Session' : 'Pause Session')}
-                    </button>
-                    <button
-                      type="button"
-                      className="live-primary-button compact-button live-end-button live-action-button"
-                      onClick={handleStopClick}
-                    >
-                      <span className="danger-soft-button-icon" aria-hidden="true">■</span>
-                      <span>End Session</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {stopPanelOpen && (
-                <div className="home-subpanel home-stop-panel">
-                  <p className="message-muted" style={{ marginTop: 0 }}>
-                    {showStopMetricInput ? 'Add results before ending.' : 'Confirm end session.'}
-                  </p>
-                  {showStopMetricInput && (
-                    <div>
-                      <label>
-                        {liveMetricLabel} ({liveMetricKind === 'INTEGER' ? 'whole number' : 'decimal allowed'}):
-                      </label>
-                      <input
-                        type="number"
-                        step={liveMetricKind === 'INTEGER' ? '1' : 'any'}
-                        value={stopMetricValue}
-                        onChange={(e) => setStopMetricValue(e.target.value)}
-                        placeholder={`Optional ${liveMetricLabel}`}
-                      />
-                      <p className="message-muted" style={{ margin: '4px 0 0' }}>
-                        Optional. Leave empty to use your current live progress.
-                      </p>
-                    </div>
-                  )}
-                  <div className="home-row">
-                    <button type="button" className="danger-soft-button live-end-button" onClick={handleStopSession}>
-                      <span className="danger-soft-button-icon" aria-hidden="true">■</span>
-                      <span>Save &amp; End</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      onClick={() => setStopPanelOpen(false)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {goalPanelOpen && (
-                <div className="home-subpanel live-goal-editor-panel">
-                  <p className="message-muted" style={{ marginTop: 0 }}>
-                    Update your session goal.
-                  </p>
-                  <div>
-                    <label>Goal type</label>
-                    <select
-                      value={liveGoalForm.goalType}
-                      onChange={(e) => {
-                        const nextGoalType = e.target.value;
-                        setLiveGoalForm((prev) => ({
-                          ...prev,
-                          goalType: nextGoalType,
-                          goalTarget: nextGoalType === prev.goalType ? prev.goalTarget : '',
-                        }));
-                      }}
-                    >
-                      <option value="NONE">None</option>
-                      <option value="TIME">Time</option>
-                      <option value="METRIC" disabled={liveMetricKind === 'NONE'}>
-                        Metric ({liveMetricLabel || 'unit'})
-                      </option>
-                    </select>
-                  </div>
-                  {liveGoalForm.goalType !== 'NONE' && (
-                    <div>
-                      <label>
-                        Target {liveGoalForm.goalType === 'TIME' ? '(e.g. 5h20m1s or 1:30:00)' : `(${liveMetricLabel || 'units'})`}
-                      </label>
-                      <input
-                        type={liveGoalForm.goalType === 'TIME' ? 'text' : 'number'}
-                        min={liveGoalForm.goalType === 'TIME' ? undefined : '0'}
-                        step={liveGoalForm.goalType === 'METRIC' && liveMetricKind === 'INTEGER' ? '1' : 'any'}
-                        value={liveGoalForm.goalTarget}
-                        onChange={(e) => setLiveGoalForm((prev) => ({ ...prev, goalTarget: e.target.value }))}
-                        placeholder={liveGoalForm.goalType === 'TIME' ? 'e.g. 5h20m1s, 20m5s, 5m, or 1:30:00' : 'e.g. 10'}
-                      />
-                    </div>
-                  )}
-                  <div>
-                    <label>Goal note (optional)</label>
-                    <input
-                      type="text"
-                      maxLength={255}
-                      value={liveGoalForm.goalNote}
-                      onChange={(e) => setLiveGoalForm((prev) => ({ ...prev, goalNote: e.target.value }))}
-                      placeholder="e.g. finish chapter 3"
-                    />
-                  </div>
-                  <div className="home-row">
-                    <button type="button" onClick={handleSaveLiveGoal} disabled={savingGoal}>
-                      {savingGoal ? 'Saving...' : 'Save Goal'}
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      onClick={() => setGoalPanelOpen(false)}
-                      disabled={savingGoal}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-            </section>
+            <LiveSessionCard
+              goalPanelOpen={goalPanelOpen}
+              handleSaveLiveGoal={handleSaveLiveGoal}
+              handleStopClick={handleStopClick}
+              handleStopSession={handleStopSession}
+              handleTogglePauseState={handleTogglePauseState}
+              homeMomentumStats={homeMomentumStats}
+              isSessionPaused={isSessionPaused}
+              liveCardAccentClass={liveCardAccentClass}
+              liveFocusLabel={liveFocusLabel}
+              liveGoalForm={liveGoalForm}
+              liveMetricKind={liveMetricKind}
+              liveMetricLabel={liveMetricLabel}
+              livePhaseStates={livePhaseStates}
+              liveRingCircumference={liveRingCircumference}
+              liveRingDashOffset={liveRingDashOffset}
+              liveRingRadius={liveRingRadius}
+              liveSessionInsights={liveSessionInsights}
+              liveSessionType={liveSessionType}
+              liveStartedAtLabel={liveStartedAtLabel}
+              liveTimerDisplay={liveTimerDisplay}
+              liveTrackingLabel={liveTrackingLabel}
+              liveVisibilityLabel={liveVisibilityLabel}
+              openRoomPanel={openRoomPanel}
+              roomAlertBadgeCount={roomAlertBadgeCount}
+              roomPanelOpen={roomPanelOpen}
+              savingGoal={savingGoal}
+              savingPauseState={savingPauseState}
+              sessionError={sessionError}
+              sessionNotice={sessionNotice}
+              setGoalPanelOpen={setGoalPanelOpen}
+              setLiveGoalForm={setLiveGoalForm}
+              setStopMetricValue={setStopMetricValue}
+              setStopPanelOpen={setStopPanelOpen}
+              showStopMetricInput={showStopMetricInput}
+              stopMetricValue={stopMetricValue}
+              stopPanelOpen={stopPanelOpen}
+            />
           )}
 
           {liveSession && (
-            <section className={`home-card session-tools-card${sessionToolsOpen ? ' is-open' : ' is-collapsed'}`}>
-              <button
-                type="button"
-                className="session-tools-toggle"
-                onClick={() => setSessionToolsOpen((isOpen) => !isOpen)}
-                aria-expanded={sessionToolsOpen}
-                aria-controls="home-session-tools-content"
-              >
-                <span className="session-tools-toggle-copy">
-                  <span className="session-tools-section-label">Session tools</span>
-                  <span className="session-tools-preview">
-                    {sessionToolsGoalPreview} · {sessionToolsNotesPreview}
-                  </span>
-                </span>
-                <span className="session-tools-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 16 16" focusable="false">
-                    <path d="M4.2 6.2 8 10l3.8-3.8 1.1 1.1L8 12.2 3.1 7.3l1.1-1.1Z" />
-                  </svg>
-                </span>
-              </button>
-              <div
-                id="home-session-tools-content"
-                className={`session-tools-collapsible${sessionToolsOpen ? ' is-open' : ''}`}
-                aria-hidden={!sessionToolsOpen}
-                inert={!sessionToolsOpen}
-              >
-                <div className="session-tools-collapsible-inner">
-                  <div className="session-tools-grid">
-                    <article className={`session-tools-panel session-tools-panel--overview${!hasLiveGoal ? ' session-tools-panel--overview-empty' : ''}`}>
-                      <div className="session-tools-head">
-                        <h3>Goal status</h3>
-                        {!goalPanelOpen && (
-                          <button
-                            type="button"
-                            className="compact-button live-goal-tools-cta"
-                            onClick={() => setGoalPanelOpen(true)}
-                            aria-label={hasLiveGoal ? 'Edit goal' : 'Set goal'}
-                          >
-                            {hasLiveGoal ? 'Edit Goal' : 'Set Goal'}
-                          </button>
-                        )}
-                      </div>
-                  {hasLiveGoal ? (
-                    <>
-                      <div className="session-tools-stats">
-                        <div className="session-tools-stat">
-                          <span>Completed</span>
-                          <strong>{liveGoalPercentLabel}</strong>
-                        </div>
-                        <div className="session-tools-stat">
-                          <span>{liveGoalStatusSecondaryLabel}</span>
-                          <strong>{liveGoalStatusSecondaryValue}</strong>
-                        </div>
-                        <div className="session-tools-stat">
-                          <span>Target</span>
-                          <strong>{liveGoalTargetLabel}</strong>
-                        </div>
-                      </div>
-                      {liveGoalProgressPct != null && (
-                        <div className="live-goal-progress">
-                          <div className="live-goal-progress-row">
-                            <span className="live-goal-label">Progress</span>
-                            <span className="live-goal-value">
-                              {formatGoalValue(liveGoalDoneNumeric, liveSession.goalType, liveMetricLabel)} / {liveGoalTargetLabel}
-                            </span>
-                          </div>
-                          <div className="live-goal-progress-bar">
-                            <span style={{ width: `${liveGoalProgressPct}%` }} />
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="session-tools-empty">
-                      <p className="message-muted" style={{ margin: 0 }}>
-                        No goal set for this session. Add one to keep your effort measurable.
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="session-tools-details">
-                    <div className="session-tools-detail">
-                      <span>Status</span>
-                      <strong>{isSessionPaused ? 'Paused' : 'Live'}</strong>
-                    </div>
-                    <div className="session-tools-detail">
-                      <span>Started</span>
-                      <strong>{liveStartedAtLabel}</strong>
-                    </div>
-                    <div className="session-tools-detail">
-                      <span>Visibility</span>
-                      <strong>{liveVisibilityLabel}</strong>
-                    </div>
-                    <div className="session-tools-detail">
-                      <span>Tracking</span>
-                      <strong>{liveTrackingLabel}</strong>
-                    </div>
-                  </div>
-
-                  {liveMetricKind !== 'NONE' && (
-                    <div className="live-metric-tracker">
-                      <div className="live-metric-tracker-head">
-                        <span className="live-goal-label">{liveMetricLabel} progress</span>
-                      </div>
-                      {liveMetricKind === 'INTEGER' ? (
-                        <div className="live-metric-stepper">
-                          <button
-                            type="button"
-                            className="secondary-button compact-button"
-                            onClick={() => handleAdjustMetricProgress(-1)}
-                            disabled={savingProgress || isSessionPaused || Number(metricProgressDraft || 0) <= 0}
-                            aria-label={`Decrease ${liveMetricLabel} progress`}
-                          >
-                            -
-                          </button>
-                          <span className="live-metric-current">
-                            {metricProgressDraft === '' ? '0' : metricProgressDraft}
-                          </span>
-                          <button
-                            type="button"
-                            className="compact-button live-metric-plus"
-                            onClick={() => handleAdjustMetricProgress(1)}
-                            disabled={savingProgress || isSessionPaused}
-                            aria-label={`Increase ${liveMetricLabel} progress`}
-                          >
-                            +
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="live-metric-tracker-actions">
-                          <input
-                            type="number"
-                            min="0"
-                            step="any"
-                            value={metricProgressDraft}
-                            onChange={(e) => setMetricProgressDraft(e.target.value)}
-                            placeholder={`Current ${liveMetricLabel}`}
-                            disabled={isSessionPaused}
-                          />
-                          <button
-                            type="button"
-                            className="secondary-button compact-button"
-                            onClick={() => persistMetricProgress(metricProgressDraft, {
-                              previousValue: Number(liveSession.metricCurrentValue ?? 0),
-                              withUndo: true,
-                            })}
-                            disabled={savingProgress || isSessionPaused}
-                          >
-                            {savingProgress ? 'Saving...' : 'Save Progress'}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                    </article>
-
-                    <article className="session-tools-panel session-tools-panel--notes">
-                      <div className="session-tools-head">
-                        <h3>Quick notes</h3>
-                        <button
-                          type="button"
-                          className={`home-link-button session-tools-clear-button${hasLiveQuickNote ? ' active' : ''}`}
-                          onClick={() => setLiveQuickNote('')}
-                          disabled={!hasLiveQuickNote}
-                        >
-                          Clear
-                        </button>
-                      </div>
-                  <p className="session-tools-note-helper">
-                    Capture your intention, blockers, or next step while you stay in flow.
-                  </p>
-                  <div className="session-tools-note-field">
-                    <label htmlFor="live-quick-note" className="session-tools-note-label">Session note</label>
-                    <textarea
-                      id="live-quick-note"
-                      className="live-quick-note-textarea"
-                      value={liveQuickNote}
-                      onChange={(e) => setLiveQuickNote(e.target.value)}
-                      placeholder="What are you focusing on right now?"
-                    />
-                    <p className={`session-tools-note-save${quickNoteSaveState === 'saving' ? ' saving' : ''}`}>
-                      {quickNoteSaveState === 'saving' ? 'Auto-saving...' : 'Saved'}
-                    </p>
-                      </div>
-                    </article>
-
-                    <article className="session-tools-panel session-tools-panel--room">
-                      <div className="session-tools-room-copy">
-                        <div className="session-tools-head">
-                          <h3>Room</h3>
-                          {roomAlertBadgeCount > 0 && (
-                            <span className="session-tools-room-badge">
-                              {roomAlertBadgeCount}
-                            </span>
-                          )}
-                        </div>
-                        <p className="session-tools-note-helper">
-                          Review join requests, participants, and room chat without leaving your session.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        className={`secondary-button compact-button session-tools-room-button${roomPanelOpen ? ' is-open' : ''}`}
-                        onClick={openRoomPanel}
-                      >
-                        Open Room
-                      </button>
-                    </article>
-                  </div>
-                </div>
-              </div>
-            </section>
+            <SessionToolsCard
+              formatGoalValue={formatGoalValue}
+              goalPanelOpen={goalPanelOpen}
+              handleAdjustMetricProgress={handleAdjustMetricProgress}
+              hasLiveGoal={hasLiveGoal}
+              hasLiveQuickNote={hasLiveQuickNote}
+              isSessionPaused={isSessionPaused}
+              liveGoalDoneNumeric={liveGoalDoneNumeric}
+              liveGoalPercentLabel={liveGoalPercentLabel}
+              liveGoalProgressPct={liveGoalProgressPct}
+              liveGoalStatusSecondaryLabel={liveGoalStatusSecondaryLabel}
+              liveGoalStatusSecondaryValue={liveGoalStatusSecondaryValue}
+              liveGoalTargetLabel={liveGoalTargetLabel}
+              liveMetricKind={liveMetricKind}
+              liveMetricLabel={liveMetricLabel}
+              liveQuickNote={liveQuickNote}
+              liveSession={liveSession}
+              liveStartedAtLabel={liveStartedAtLabel}
+              liveTrackingLabel={liveTrackingLabel}
+              liveVisibilityLabel={liveVisibilityLabel}
+              metricProgressDraft={metricProgressDraft}
+              openRoomPanel={openRoomPanel}
+              persistMetricProgress={persistMetricProgress}
+              quickNoteSaveState={quickNoteSaveState}
+              roomAlertBadgeCount={roomAlertBadgeCount}
+              roomPanelOpen={roomPanelOpen}
+              savingProgress={savingProgress}
+              sessionToolsGoalPreview={sessionToolsGoalPreview}
+              sessionToolsNotesPreview={sessionToolsNotesPreview}
+              sessionToolsOpen={sessionToolsOpen}
+              setGoalPanelOpen={setGoalPanelOpen}
+              setLiveQuickNote={setLiveQuickNote}
+              setMetricProgressDraft={setMetricProgressDraft}
+              setSessionToolsOpen={setSessionToolsOpen}
+            />
           )}
 
           {!liveSession && (
             <section className="home-no-live-layout">
-              <section className="home-card home-no-live-card home-no-live-card--hero">
-                <div className="home-empty-state home-empty-state--hero">
-                  <div>
-                    <h2>Start a focused session</h2>
-                    <p className="message-muted">Choose your activity, set visibility, and begin.</p>
-                  </div>
-                </div>
-                {sessionError && <p className="message-error">{sessionError}</p>}
-                {sessionNotice && <p className="message-muted">{sessionNotice}</p>}
-                <form id="home-quick-start-form" onSubmit={handleStartSession} className="home-start-form">
-                  <div className="home-setup-flow">
-                    <div className="home-setup-step home-primary-field">
-                      <label htmlFor="home-activity-select">1. Activity</label>
-                      <select
-                        id="home-activity-select"
-                        value={sessionForm.activityTypeId}
-                        onChange={(e) => setSessionForm((prev) => ({ ...prev, activityTypeId: e.target.value }))}
-                        required
-                      >
-                        {activityTypes.map((type) => (
-                          <option key={type.id} value={type.id}>
-                            {type.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+              <StartSessionCard
+                activityTypes={activityTypes}
+                goalEnabled={goalEnabled}
+                handleStartSession={handleStartSession}
+                moreOptionsOpen={moreOptionsOpen}
+                notesOpen={notesOpen}
+                notesPreview={notesPreview}
+                selectedStartActivityType={selectedStartActivityType}
+                sessionError={sessionError}
+                sessionForm={sessionForm}
+                sessionNotice={sessionNotice}
+                setGoalEnabled={setGoalEnabled}
+                setMoreOptionsOpen={setMoreOptionsOpen}
+                setNotesOpen={setNotesOpen}
+                setSessionForm={setSessionForm}
+              />
 
-                    <div className="home-setup-step home-visibility-row">
-                      <label>2. Visibility</label>
-                      <div className="home-visibility-tabs home-visibility-tabs--segmented" role="group" aria-label="Session visibility">
-                        <button
-                          type="button"
-                          className={`home-visibility-tab ${sessionForm.visibility === 'PRIVATE' ? 'active' : ''}`}
-                          onClick={() => setSessionForm((prev) => ({ ...prev, visibility: 'PRIVATE', notifyFriends: false }))}
-                          aria-pressed={sessionForm.visibility === 'PRIVATE'}
-                        >
-                          Private
-                        </button>
-                        <button
-                          type="button"
-                          className={`home-visibility-tab ${sessionForm.visibility === 'FRIENDS' ? 'active' : ''}`}
-                          onClick={() => setSessionForm((prev) => ({ ...prev, visibility: 'FRIENDS' }))}
-                          aria-pressed={sessionForm.visibility === 'FRIENDS'}
-                        >
-                          Friends
-                        </button>
-                        <button
-                          type="button"
-                          className={`home-visibility-tab ${sessionForm.visibility === 'PUBLIC' ? 'active' : ''}`}
-                          onClick={() => setSessionForm((prev) => ({ ...prev, visibility: 'PUBLIC' }))}
-                          aria-pressed={sessionForm.visibility === 'PUBLIC'}
-                        >
-                          Public
-                        </button>
-                      </div>
-                    </div>
-                    <div className="home-setup-step home-notify-row">
-                      <label htmlFor="home-notify-friends">3. Notify friends</label>
-                      <label
-                        htmlFor="home-notify-friends"
-                        className={`home-notify-control${sessionForm.visibility === 'PRIVATE' ? ' is-disabled' : ''}`}
-                      >
-                        <input
-                          id="home-notify-friends"
-                          type="checkbox"
-                          className="home-notify-input"
-                          checked={!!sessionForm.notifyFriends}
-                          disabled={sessionForm.visibility === 'PRIVATE'}
-                          onChange={(e) => {
-                            const checked = e.target.checked;
-                            setSessionForm((prev) => ({
-                              ...prev,
-                              notifyFriends: prev.visibility === 'PRIVATE' ? false : checked,
-                            }));
-                          }}
-                        />
-                        <span className="home-notify-switch" aria-hidden="true" />
-                        <span className="home-notify-label">Notify my friends when this session starts</span>
-                      </label>
-                      <p className="message-muted home-notify-helper">
-                        {sessionForm.visibility === 'PRIVATE'
-                          ? 'Private sessions cannot notify friends.'
-                          : 'Friends will be notified when this session starts.'}
-                      </p>
-                    </div>
-
-                    {activityTypes.length === 0 && (
-                      <p className="message-muted" style={{ margin: 0 }}>
-                        Create an activity type first.
-                      </p>
-                    )}
-
-                    <div className={`home-subpanel home-more-options-accordion home-more-options-accordion--advanced ${moreOptionsOpen ? 'open' : ''}`}>
-                      <button
-                        type="button"
-                        className="home-more-options-header"
-                        onClick={() => setMoreOptionsOpen((prev) => !prev)}
-                        aria-expanded={moreOptionsOpen}
-                      >
-                        <span className="home-more-options-trigger">
-                          <span className="home-more-options-title">Advanced settings</span>
-                          <span className="home-more-options-meta">Title, notes, goal (optional)</span>
-                        </span>
-                        <span className="home-more-options-chevron" aria-hidden="true">
-                          {moreOptionsOpen ? '▲' : '▼'}
-                        </span>
-                      </button>
-                      {moreOptionsOpen && (
-                        <div className="home-more-options-panel">
-                          <div className="home-options-group">
-                            <p className="home-options-group-title">Title</p>
-                            <div>
-                              <label>Title (optional)</label>
-                              <input
-                                type="text"
-                                maxLength={120}
-                                value={sessionForm.title}
-                                onChange={(e) => setSessionForm((prev) => ({ ...prev, title: e.target.value }))}
-                              />
-                            </div>
-                          </div>
-
-                          <div className="home-options-group">
-                            <p className="home-options-group-title">Notes</p>
-                            {!notesOpen ? (
-                              <>
-                                <button
-                                  type="button"
-                                  className="home-link-button"
-                                  onClick={() => setNotesOpen(true)}
-                                >
-                                  {sessionForm.description ? 'Edit notes ▼' : 'Add notes ▼'}
-                                </button>
-                                {notesPreview && (
-                                  <p className="message-muted home-notes-preview">{notesPreview}</p>
-                                )}
-                              </>
-                            ) : (
-                              <>
-                                <div>
-                                  <label>Notes (optional)</label>
-                                  <textarea
-                                    value={sessionForm.description}
-                                    onChange={(e) => setSessionForm((prev) => ({ ...prev, description: e.target.value }))}
-                                  />
-                                </div>
-                                <button
-                                  type="button"
-                                  className="home-link-button"
-                                  onClick={() => setNotesOpen(false)}
-                                >
-                                  Done notes ▲
-                                </button>
-                              </>
-                            )}
-                          </div>
-
-                          <div className="home-options-group">
-                            <p className="home-options-group-title">Goal</p>
-                            <button
-                              type="button"
-                              className="secondary-button home-goal-toggle-button"
-                              onClick={() => {
-                                const enabled = !goalEnabled;
-                                setGoalEnabled(enabled);
-                                if (!enabled) {
-                                  setSessionForm((prev) => ({
-                                    ...prev,
-                                    goalType: 'NONE',
-                                    goalTarget: '',
-                                    goalNote: '',
-                                  }));
-                                } else if (sessionForm.goalType === 'NONE') {
-                                  setSessionForm((prev) => ({ ...prev, goalType: 'TIME', goalTarget: '' }));
-                                }
-                              }}
-                              aria-expanded={goalEnabled}
-                            >
-                              {goalEnabled ? 'Hide goal ▲' : 'Add a goal ▼'}
-                            </button>
-                            {goalEnabled && (
-                              <>
-                                <div className="home-options-grid">
-                                  <div>
-                                    <label>Goal type</label>
-                                    <select
-                                      value={sessionForm.goalType}
-                                      onChange={(e) => {
-                                        const nextGoalType = e.target.value;
-                                        setSessionForm((prev) => ({
-                                          ...prev,
-                                          goalType: nextGoalType,
-                                          goalTarget: nextGoalType === prev.goalType ? prev.goalTarget : '',
-                                        }));
-                                      }}
-                                    >
-                                      <option value="TIME">Time</option>
-                                      <option
-                                        value="METRIC"
-                                        disabled={!selectedStartActivityType || selectedStartActivityType.metricKind === 'NONE'}
-                                      >
-                                        Metric ({selectedStartActivityType?.metricLabel || 'unit'})
-                                      </option>
-                                    </select>
-                                  </div>
-                                  <div>
-                                    <label>
-                                      Goal value {sessionForm.goalType === 'TIME'
-                                        ? '(e.g. 5h20m1s or 1:30:00)'
-                                        : `(${selectedStartActivityType?.metricLabel || 'units'})`}
-                                    </label>
-                                    <input
-                                      type={sessionForm.goalType === 'TIME' ? 'text' : 'number'}
-                                      min={sessionForm.goalType === 'TIME' ? undefined : '0'}
-                                      step={sessionForm.goalType === 'METRIC' && selectedStartActivityType?.metricKind === 'INTEGER' ? '1' : 'any'}
-                                      value={sessionForm.goalTarget}
-                                      onChange={(e) => setSessionForm((prev) => ({ ...prev, goalTarget: e.target.value }))}
-                                      placeholder={sessionForm.goalType === 'TIME' ? 'e.g. 5h20m1s, 20m5s, 5m, or 1:30:00' : 'e.g. 10'}
-                                    />
-                                  </div>
-                                </div>
-                                <div>
-                                  <label>Goal note (optional)</label>
-                                  <input
-                                    type="text"
-                                    maxLength={255}
-                                    value={sessionForm.goalNote}
-                                    onChange={(e) => setSessionForm((prev) => ({ ...prev, goalNote: e.target.value }))}
-                                    placeholder="e.g. finish chapter 3"
-                                  />
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="home-start-cta-row">
-                      <button type="submit" className="home-start-submit home-start-submit--hero" disabled={activityTypes.length === 0}>
-                        Start Session
-                      </button>
-                    </div>
-                  </div>
-                </form>
-              </section>
-
-              <aside className="home-context-rail home-context-rail--secondary" aria-label="Profile and momentum">
-                <article className="feed-side-card home-context-card home-context-card--compact">
-                  <p className="feed-side-kicker">Profile</p>
-                  <div className="feed-identity-row">
-                    {user.profileImage ? (
-                      <img src={user.profileImage} alt="" className="feed-identity-avatar-image" aria-hidden="true" />
-                    ) : (
-                      <span className="feed-identity-avatar" aria-hidden="true">{getInitial(user.username)}</span>
-                    )}
-                    <div className="feed-identity-text">
-                      <p className="feed-identity-name">{user.username || 'User'}</p>
-                      <p className="feed-side-muted">Ready for your next focus block.</p>
-                    </div>
-                  </div>
-                  {!!user.bio?.trim() && <p className="feed-identity-bio">{user.bio.trim()}</p>}
-                </article>
-
-                <article className="feed-side-card home-context-card home-context-card--compact">
-                  <p className="feed-side-kicker">Momentum</p>
-                  <p className="feed-momentum-main">{homeMomentumStats.streak} day streak</p>
-                  <p className="feed-side-muted">Active on {homeMomentumStats.activeDaysLast7} of the last 7 days</p>
-                  <p className={`feed-momentum-trend ${homeMomentumStats.trendTone}`}>{homeMomentumStats.trendText}</p>
-                </article>
-
-                <article className="feed-side-card home-context-card home-context-card--compact home-active-days-card">
-                  <div className="home-active-days-head">
-                    <p className="feed-side-kicker">Active days</p>
-                    <span className="home-active-days-month">{activeDaysWidget.monthLabel}</span>
-                  </div>
-                  <div className="home-active-days-weekdays" aria-hidden="true">
-                    <span>S</span>
-                    <span>M</span>
-                    <span>T</span>
-                    <span>W</span>
-                    <span>T</span>
-                    <span>F</span>
-                    <span>S</span>
-                  </div>
-                  <div className="home-active-days-grid" role="grid" aria-label="Active days this month">
-                    {activeDaysWidget.cells.map((cell) => (
-                      cell.isEmpty ? (
-                        <span key={cell.key} className="home-active-day-cell home-active-day-cell--empty" aria-hidden="true" />
-                      ) : (
-                        <span
-                          key={cell.key}
-                          role="gridcell"
-                          title={cell.tooltip}
-                          className={`home-active-day-cell${cell.intensity !== 'none' ? ` is-${cell.intensity}` : ''}${cell.isToday ? ' is-today' : ''}`}
-                        >
-                          {cell.day}
-                        </span>
-                      )
-                    ))}
-                  </div>
-                  <div className="home-active-days-legend" aria-label="Active day legend">
-                    <div className="home-active-days-legend-items">
-                      <span className="home-active-days-legend-item">
-                        <span className="home-active-days-swatch is-low" aria-hidden="true" />
-                        <span>1 session</span>
-                      </span>
-                      <span className="home-active-days-legend-item">
-                        <span className="home-active-days-swatch is-high" aria-hidden="true" />
-                        <span>2+ sessions</span>
-                      </span>
-                      <span className="home-active-days-legend-item">
-                        <span className="home-active-days-swatch is-today" aria-hidden="true" />
-                        <span>today</span>
-                      </span>
-                    </div>
-                    <span className="home-active-days-count">
-                      {activeDaysWidget.activeDaysCount} day{activeDaysWidget.activeDaysCount === 1 ? '' : 's'}
-                    </span>
-                  </div>
-                </article>
-              </aside>
+              <HomeContextRail
+                activeDaysWidget={activeDaysWidget}
+                getInitial={getInitial}
+                homeMomentumStats={homeMomentumStats}
+                user={user}
+              />
             </section>
           )}
 
