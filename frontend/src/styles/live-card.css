@@ -1,0 +1,235 @@
+/* Home live session card: light, token-based. Loaded after index.css. */
+
+.live-card {
+  display: grid;
+  gap: var(--space-6, 1.5rem);
+  padding: var(--space-6, 1.5rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 12px);
+}
+
+.live-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4, 1rem);
+}
+
+.live-card-heading {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.live-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: fit-content;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong, var(--accent));
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.live-card-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: live-card-pulse 2s ease-in-out infinite;
+}
+
+.live-card.is-paused .live-card-status {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.live-card.is-paused .live-card-status-dot {
+  animation: none;
+}
+
+@keyframes live-card-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-card-status-dot {
+    animation: none;
+  }
+}
+
+.live-card-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+/* Room button */
+.live-hero-room-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: none;
+  min-height: 0;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.live-hero-room-button:hover,
+.live-hero-room-button.is-open {
+  background: var(--surface-muted);
+}
+
+.live-hero-room-button-icon,
+.live-hero-room-button-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: currentColor;
+}
+
+.live-hero-room-button-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--danger, #dc2626);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* Timer */
+.live-card-timer-block {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.live-card-timer {
+  margin: 0;
+  font-size: clamp(3rem, 9vw, 4.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.live-card.is-paused .live-card-timer {
+  color: var(--text-muted);
+}
+
+.live-card-progress {
+  width: min(360px, 100%);
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.live-card-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 1s linear;
+}
+
+.live-card-progress-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+/* Facts */
+.live-card-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--space-4, 1rem);
+  margin: 0;
+  padding-top: var(--space-4, 1rem);
+  border-top: 1px solid var(--border);
+}
+
+.live-card-fact {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.live-card-fact dt {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.live-card-fact dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Actions */
+.live-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3, 0.75rem);
+}
+
+.live-card-actions .live-action-button {
+  min-height: 0;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-md, 8px);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.live-card-actions .live-end-button {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.live-card-actions .live-end-button:hover {
+  background: var(--accent-strong, var(--accent));
+}
+
+.live-card .home-subpanel {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .live-card {
+    gap: var(--space-4, 1rem);
+    padding: var(--space-4, 1rem);
+  }
+
+  .live-card-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
