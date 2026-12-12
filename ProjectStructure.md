@@ -2,6 +2,7 @@
 
 ```
 ProgressPal_app/
+├─ .github/workflows/ci.yml  CI: backend verify, frontend lint + build
 ├─ README.md                 setup and usage
 ├─ Architecture.md           architecture and design patterns
 ├─ contract.md               API contract
@@ -27,7 +28,7 @@ ProgressPal_app/
    ├─ public/                static assets, _redirects
    └─ src/
       ├─ main.jsx, App.jsx   entry and router/auth state
-      ├─ components/         pages and modals
+      ├─ components/         pages and modals (feed/ holds Feed sub-components)
       └─ lib/                api.js (axios client), oidc.js (Keycloak OIDC),
                              requestTelemetry.js (dev-only), liveSession.js (shared
                              constants), feedHelpers.js / homeHelpers.js / text.js (pure helpers)

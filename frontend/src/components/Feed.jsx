@@ -17,7 +17,10 @@ import {
   sendFriendRequest,
   unlikeSession,
 } from '../lib/api';
-import { DEFAULT_EXPANDED_REPLY_LIMIT, SUGGEST_AVATAR_TONES, clampFloatingTimerPosition, ensureLeadingMention, getLikeSummaryState, getReplyFormKey, getReplySubmitContent, getReplyThreadKey, getSummaryCount, groupCommentsWithReplies, hasReplyDraftContent, isPrivateVisibility, isReplyComment, isSessionOngoing, isSessionPaused, normalizeLiveSession } from '../lib/feedHelpers';
+import { getInitial } from '../lib/text';
+import FeedSidebar from './feed/FeedSidebar';
+import SuggestedFriendsCard from './feed/SuggestedFriendsCard';
+import { DEFAULT_EXPANDED_REPLY_LIMIT, clampFloatingTimerPosition, formatDurationCompact, ensureLeadingMention, getLikeSummaryState, getReplyFormKey, getReplySubmitContent, getReplyThreadKey, getSummaryCount, groupCommentsWithReplies, hasReplyDraftContent, isPrivateVisibility, isReplyComment, isSessionOngoing, isSessionPaused, normalizeLiveSession } from '../lib/feedHelpers';
 import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT } from '../lib/liveSession';
 
 const Feed = () => {
@@ -328,16 +331,6 @@ const Feed = () => {
     return Math.max(0, rawSeconds - pausedSeconds);
   }, [now]);
 
-  const formatDurationCompact = (totalSeconds) => {
-    const seconds = Math.max(0, totalSeconds);
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const remainingSeconds = seconds % 60;
-
-    if (hours > 0) return `${hours}h ${minutes}m`;
-    if (minutes > 0) return `${minutes}m ${remainingSeconds}s`;
-    return `${remainingSeconds}s`;
-  };
 
   const formatDurationClock = (totalSeconds) => {
     const seconds = Math.max(0, Math.floor(totalSeconds || 0));
@@ -367,7 +360,6 @@ const Feed = () => {
     return `${item.metricValue} ${label}`;
   };
 
-  const getInitial = (text) => (text || '?').trim().charAt(0).toUpperCase() || '?';
 
   const renderCommentAvatar = (comment, className = '') => {
     const profileImage = comment?.authorProfileImage || comment?.profileImage || '';
@@ -399,17 +391,6 @@ const Feed = () => {
     );
   };
 
-  const getSuggestionAvatarTone = (candidate) => {
-    const seed = String(candidate?.userId || candidate?.username || '');
-    if (!seed) return SUGGEST_AVATAR_TONES[0];
-    let hash = 0;
-    for (let index = 0; index < seed.length; index += 1) {
-      hash = ((hash << 5) - hash) + seed.charCodeAt(index);
-      hash |= 0;
-    }
-    const toneIndex = Math.abs(hash) % SUGGEST_AVATAR_TONES.length;
-    return SUGGEST_AVATAR_TONES[toneIndex];
-  };
 
   const getActivityIconKey = (activityName) => {
     const value = (activityName || '').toLowerCase();
@@ -482,34 +463,6 @@ const Feed = () => {
     return metricText;
   };
 
-  const getSuggestedFriendSignal = (candidate) => {
-    if (!candidate) return '';
-    const signalParts = [];
-    if (candidate.mutualFriends > 0) {
-      signalParts.push(`${candidate.mutualFriends} mutual connection${candidate.mutualFriends === 1 ? '' : 's'}`);
-    }
-    if (candidate.sharedActivityTypes > 0) {
-      signalParts.push(`${candidate.sharedActivityTypes} shared habit${candidate.sharedActivityTypes === 1 ? '' : 's'}`);
-    }
-    if (candidate.interactionCount > 0) {
-      signalParts.push(`${candidate.interactionCount} recent interaction${candidate.interactionCount === 1 ? '' : 's'}`);
-    }
-    if (candidate.recentlyActive) {
-      signalParts.push('Active in live sessions');
-    }
-
-    if (signalParts.length > 0) {
-      return signalParts.slice(0, 2).join(' · ');
-    }
-
-    const reason = (Array.isArray(candidate.reasons) ? candidate.reasons : [])
-      .map((value) => String(value || '').trim())
-      .find((value) => {
-        const lower = value.toLowerCase();
-        return value && lower !== 'new to your network' && lower !== 'suggested for you';
-      });
-    return reason || '';
-  };
 
   const showToast = (text, options = {}) => {
     setToast({
@@ -973,76 +926,12 @@ const Feed = () => {
 
   return (
     <div className="feed-layout">
-      <aside className="feed-sidebar" aria-label="Identity and momentum">
-        <article className="feed-side-card">
-          <p className="feed-side-kicker">Profile</p>
-          <div className="feed-identity-row">
-            {currentUser?.profileImage ? (
-              <img
-                src={currentUser.profileImage}
-                alt=""
-                className="feed-identity-avatar-image"
-                aria-hidden="true"
-              />
-            ) : (
-              <span className="feed-identity-avatar" aria-hidden="true">
-                {getInitial(currentUser?.username)}
-              </span>
-            )}
-            <div className="feed-identity-text">
-              <p className="feed-identity-name">{currentUser?.username || 'Guest'}</p>
-              <p className="feed-side-muted">Small steps compound.</p>
-            </div>
-          </div>
-          {identityBio && <p className="feed-identity-bio">{identityBio}</p>}
-          {currentUser?.id && (
-            <button
-              type="button"
-              className="feed-profile-link"
-              onClick={() => navigate(`/users/${currentUser.id}/profile`)}
-            >
-              View profile →
-            </button>
-          )}
-        </article>
-
-        <article className="feed-side-card">
-          <p className="feed-side-kicker">Momentum</p>
-          <p className="feed-momentum-main feed-momentum-main--rich">
-            <span className="feed-momentum-icon" aria-hidden="true">
-              <svg viewBox="0 0 16 16" role="img" focusable="false">
-                <path d="M7.9 1.2c.3 2-.6 2.8-1.4 3.5-.8.7-1.5 1.3-1.5 2.8 0 1.5 1.2 2.7 2.8 2.7s2.8-1.2 2.8-2.7c0-.9-.4-1.5-.9-2.1-.5-.6-1-1.3-.8-2.2 2.1 1 3.4 3 3.4 5.2 0 3-2.4 5.4-5.3 5.4A5.4 5.4 0 0 1 1.7 8c0-2.9 2.1-5.4 5-6.1.5-.1.9-.4 1.2-.7Zm.2 7.2c.9.6 1.4 1.3 1.4 2.1 0 1-.8 1.8-1.8 1.8a1.8 1.8 0 0 1-1.8-1.8c0-.8.5-1.4 1.2-2 .4-.3.8-.7 1-1.3Z" />
-              </svg>
-            </span>
-            <span className="feed-momentum-count">{sidebarStats.streak}</span>
-            <span className="feed-momentum-label">day streak</span>
-          </p>
-          <p className="feed-side-muted">Active on {sidebarStats.activeDaysLast7} of the last 7 days</p>
-          <p className={`feed-momentum-trend ${sidebarStats.trendTone}`}>{sidebarStats.trendText}</p>
-        </article>
-
-        <article className="feed-side-card">
-          <p className="feed-side-kicker">This Week</p>
-          <div className="feed-quick-grid">
-            <div>
-              <span>Sessions</span>
-              <strong>{sidebarStats.sessionsLast7}</strong>
-            </div>
-            <div>
-              <span>Focus time</span>
-              <strong>{formatDurationCompact(sidebarStats.visibleDurationLast7)}</strong>
-            </div>
-            <div>
-              <span>Current status</span>
-              <strong>{sidebarStats.liveStatus}</strong>
-            </div>
-            <div>
-              <span>Total sessions</span>
-              <strong>{sidebarStats.totalSessions}</strong>
-            </div>
-          </div>
-        </article>
-      </aside>
+      <FeedSidebar
+        currentUser={currentUser}
+        identityBio={identityBio}
+        sidebarStats={sidebarStats}
+        onOpenProfile={(userId) => navigate(`/users/${userId}/profile`)}
+      />
 
       <div className="feed-page">
         <div className="feed-top">
@@ -1610,61 +1499,12 @@ const Feed = () => {
         )}
       </div>
 
-      <aside className="feed-rightbar" aria-label="Suggested friends">
-        <article className="feed-side-card">
-          <p className="feed-side-kicker">Suggested Friends</p>
-          {suggestedFriends.length === 0 ? (
-            <p className="feed-side-muted">No suggestions right now.</p>
-          ) : (
-            <div className="feed-suggest-list">
-              {suggestedFriends.map((candidate) => {
-                const candidateSignal = getSuggestedFriendSignal(candidate);
-                const avatarTone = getSuggestionAvatarTone(candidate);
-                return (
-                  <article key={candidate.userId} className="feed-suggest-item">
-                    <button
-                      type="button"
-                      className="feed-suggest-main feed-suggest-main-button"
-                      onClick={() => navigate(`/users/${candidate.userId}/profile`)}
-                      aria-label={`Open ${candidate.username || 'user'} profile`}
-                    >
-                      {candidate.profileImage ? (
-                        <img
-                          src={candidate.profileImage}
-                          alt=""
-                          className="feed-suggest-avatar-image"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <span className={`feed-suggest-avatar feed-suggest-avatar--${avatarTone}`} aria-hidden="true">
-                          {getInitial(candidate.username)}
-                        </span>
-                      )}
-                      <div className="feed-suggest-text">
-                        <p className="feed-suggest-name">{candidate.username || 'Unknown user'}</p>
-                        {candidateSignal && (
-                          <p className="feed-suggest-signal">{candidateSignal}</p>
-                        )}
-                        {candidate.bio && candidate.bio.trim() && (
-                          <p className="feed-suggest-bio">{candidate.bio.trim()}</p>
-                        )}
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      className="compact-button secondary-button feed-suggest-add-button"
-                      onClick={() => handleSendSuggestionRequest(candidate)}
-                      disabled={sendingSuggestionId === candidate.userId}
-                    >
-                      {sendingSuggestionId === candidate.userId ? 'Adding...' : 'Add'}
-                    </button>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </article>
-      </aside>
+      <SuggestedFriendsCard
+        suggestedFriends={suggestedFriends}
+        sendingSuggestionId={sendingSuggestionId}
+        onSendRequest={handleSendSuggestionRequest}
+        onOpenProfile={(userId) => navigate(`/users/${userId}/profile`)}
+      />
 
       {shouldShowFloatingTimer && (
         floatingTimerCollapsed ? (
