@@ -1,11 +1,7 @@
 package org.progresspalbackend.progresspalbackend.integration;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import org.junit.Before;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.progresspalbackend.progresspalbackend.dto.session.SessionCreateDto;
-import org.progresspalbackend.progresspalbackend.dto.session.SessionDto;
 import org.progresspalbackend.progresspalbackend.repository.ActivityTypeRepository;
 import org.progresspalbackend.progresspalbackend.repository.SessionRepository;
 import org.progresspalbackend.progresspalbackend.repository.UserRepository;

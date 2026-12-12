@@ -248,6 +248,8 @@ The backend imports local env files from `backend/env/` when started from the `b
 - `env/db.dev.env`
 - `env/app.dev.env`
 
+Copy the `*.example` templates in `backend/env/` to create them (they are gitignored). If you change the database password, update `spring.datasource.password` or set `SPRING_DATASOURCE_PASSWORD` to match.
+
 Required security env:
 
 ```bash

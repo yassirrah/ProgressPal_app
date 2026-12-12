@@ -105,3 +105,55 @@ export const groupCommentsWithReplies = (comments) => {
     replies: repliesByParentId.get(String(comment.id)) || [],
   }));
 };
+
+export const formatDurationCompact = (totalSeconds) => {
+  const seconds = Math.max(0, totalSeconds);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainingSeconds = seconds % 60;
+
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (minutes > 0) return `${minutes}m ${remainingSeconds}s`;
+  return `${remainingSeconds}s`;
+};
+
+export const getSuggestionAvatarTone = (candidate) => {
+  const seed = String(candidate?.userId || candidate?.username || '');
+  if (!seed) return SUGGEST_AVATAR_TONES[0];
+  let hash = 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = ((hash << 5) - hash) + seed.charCodeAt(index);
+    hash |= 0;
+  }
+  const toneIndex = Math.abs(hash) % SUGGEST_AVATAR_TONES.length;
+  return SUGGEST_AVATAR_TONES[toneIndex];
+};
+
+export const getSuggestedFriendSignal = (candidate) => {
+  if (!candidate) return '';
+  const signalParts = [];
+  if (candidate.mutualFriends > 0) {
+    signalParts.push(`${candidate.mutualFriends} mutual connection${candidate.mutualFriends === 1 ? '' : 's'}`);
+  }
+  if (candidate.sharedActivityTypes > 0) {
+    signalParts.push(`${candidate.sharedActivityTypes} shared habit${candidate.sharedActivityTypes === 1 ? '' : 's'}`);
+  }
+  if (candidate.interactionCount > 0) {
+    signalParts.push(`${candidate.interactionCount} recent interaction${candidate.interactionCount === 1 ? '' : 's'}`);
+  }
+  if (candidate.recentlyActive) {
+    signalParts.push('Active in live sessions');
+  }
+
+  if (signalParts.length > 0) {
+    return signalParts.slice(0, 2).join(' · ');
+  }
+
+  const reason = (Array.isArray(candidate.reasons) ? candidate.reasons : [])
+    .map((value) => String(value || '').trim())
+    .find((value) => {
+      const lower = value.toLowerCase();
+      return value && lower !== 'new to your network' && lower !== 'suggested for you';
+    });
+  return reason || '';
+};
