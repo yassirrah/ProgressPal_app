@@ -1,0 +1,275 @@
+/* Activity Types page. Loaded after index.css. */
+
+.activity-types-page-head {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.activity-types-page-subtitle,
+.activity-types-editor-subtitle,
+.activity-types-field-help {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.activity-types-shell {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.activity-types-shell-head h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.activity-types-manager {
+  display: grid;
+  gap: var(--space-4, 1rem);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .activity-types-manager {
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  }
+}
+
+.activity-types-list-panel,
+.activity-types-editor-panel {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  padding: var(--space-4, 1rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 12px);
+  min-width: 0;
+}
+
+.activity-types-list-head h3,
+.activity-types-editor-head h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.activity-types-search input {
+  min-height: 0;
+  padding: 0.45rem 0.7rem;
+}
+
+/* List */
+.activity-type-list {
+  display: grid;
+  gap: var(--space-2, 0.5rem);
+}
+
+.activity-type-list-item {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  box-shadow: none;
+}
+
+.activity-type-list-item:hover {
+  background: var(--surface-muted);
+}
+
+.activity-type-list-item.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.activity-type-list-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.activity-type-list-name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.activity-type-list-kind {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.activity-type-list-meta {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.activity-types-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  padding: var(--space-4, 1rem);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md, 8px);
+}
+
+.activity-types-empty-icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.activity-types-empty-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.activity-types-empty-copy {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.activity-types-empty-examples {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.activity-types-empty-label {
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.activity-types-empty-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.activity-types-empty-tag {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+/* Editor */
+.activity-types-editor-head {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.activity-types-editor-form {
+  display: grid;
+  gap: var(--space-4, 1rem);
+  max-width: 560px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.activity-type-name-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.activity-type-name-icon-preview {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface-muted);
+}
+
+.activity-type-icon-picker,
+.activity-type-color-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.activity-type-icon-option {
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.activity-type-icon-option:hover {
+  background: var(--surface-muted);
+}
+
+.activity-type-icon-option.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.activity-type-color-swatch {
+  background: var(--activity-swatch-color, var(--accent));
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.activity-type-color-swatch.active {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.activity-types-form-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.activity-type-submit-button {
+  min-height: 0;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md, 8px);
+  box-shadow: none;
+}
+
+.activity-types-editor-head {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+}
+
+.activity-types-editor-form label {
+  margin: 0 0 0.3rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
