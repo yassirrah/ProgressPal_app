@@ -47,8 +47,10 @@ public class ActivityTypeController {
     /* ── UPDATE ───────────────────────────── */
     @PutMapping("/{id}")
     public ActivityTypeDto update(@PathVariable UUID id,
-                                  @RequestBody ActivityTypeCreateDto dto) {
-        return service.update(id, dto);
+                                  @RequestBody ActivityTypeCreateDto dto,
+                                  Authentication authentication) {
+        UUID userId = currentUser.id(authentication);
+        return service.update(userId, id, dto);
     }
 
     @DeleteMapping("/{id}")

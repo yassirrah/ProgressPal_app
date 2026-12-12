@@ -67,10 +67,17 @@ public class ActivityTypeService {
                         HttpStatus.NOT_FOUND, "ActivityType not found")));
     }
 
-    public ActivityTypeDto update(UUID id, ActivityTypeCreateDto dto) {
+    public ActivityTypeDto update(UUID userId, UUID id, ActivityTypeCreateDto dto) {
         ActivityType existing = repo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "ActivityType not found"));
+
+        if (!existing.isCustom() || existing.getCreatedBy() == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Default activity types cannot be modified");
+        }
+        if (!userId.equals(existing.getCreatedBy().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not allowed to modify this activity type");
+        }
 
         MetricKind requestedMetricKind = dto.metricKind() == null ? MetricKind.NONE : dto.metricKind();
         String requestedMetricLabel = requestedMetricKind == MetricKind.NONE ? null : dto.metricLabel();

@@ -29,6 +29,7 @@ const FLOATING_TIMER_EDGE_GAP = 12;
 const DEFAULT_EXPANDED_REPLY_LIMIT = 5;
 
 const getSummaryCount = (value, fallback = 0) => {
+  if (value == null || value === '') return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? Math.max(0, parsed) : fallback;
 };
@@ -790,11 +791,13 @@ const Feed = () => {
       ...prev,
       [sessionId]: false,
     }));
+    const commentsNotLoaded = commentsBySession[sessionId] === undefined;
     setCommentComposerOpenBySession((prev) => ({
       ...prev,
-      [sessionId]: !prev[sessionId],
+      // First open (comments not fetched yet) must always open, never toggle closed mid-load.
+      [sessionId]: commentsNotLoaded ? true : !prev[sessionId],
     }));
-    if (commentsBySession[sessionId] !== undefined) return;
+    if (!commentsNotLoaded) return;
     void loadCommentsForSession(sessionId);
   };
 

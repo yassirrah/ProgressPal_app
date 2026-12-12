@@ -66,7 +66,8 @@ class ActivityTypeUpdateApiTest {
 
     @Test
     void update_metric_when_activity_type_already_used_returns409() throws Exception {
-        ActivityType type = persistType("Reading", MetricKind.INTEGER, "pages");
+        User owner = persistUser();
+        ActivityType type = persistType("Reading", MetricKind.INTEGER, "pages", owner);
         persistSession(type);
 
         String body = objectMapper.writeValueAsString(Map.of(
@@ -77,6 +78,7 @@ class ActivityTypeUpdateApiTest {
         ));
 
         mvc.perform(put("/api/activity-types/{id}", type.getId())
+                        .header("X-User-Id", owner.getId().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isConflict())
@@ -86,7 +88,8 @@ class ActivityTypeUpdateApiTest {
 
     @Test
     void update_non_metric_fields_when_activity_type_already_used_is_allowed() throws Exception {
-        ActivityType type = persistType("Reading", MetricKind.INTEGER, "pages");
+        User owner = persistUser();
+        ActivityType type = persistType("Reading", MetricKind.INTEGER, "pages", owner);
         persistSession(type);
 
         String renamed = "Reading Focused " + UUID.randomUUID();
@@ -98,6 +101,7 @@ class ActivityTypeUpdateApiTest {
         ));
 
         mvc.perform(put("/api/activity-types/{id}", type.getId())
+                        .header("X-User-Id", owner.getId().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
@@ -106,10 +110,65 @@ class ActivityTypeUpdateApiTest {
                 .andExpect(jsonPath("$.metricLabel").value("pages"));
     }
 
-    private ActivityType persistType(String baseName, MetricKind metricKind, String metricLabel) {
+    @Test
+    void update_without_auth_returns401() throws Exception {
+        User owner = persistUser();
+        ActivityType type = persistType("Reading", MetricKind.INTEGER, "pages", owner);
+
+        mvc.perform(put("/api/activity-types/{id}", type.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody("Renamed_" + UUID.randomUUID())))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void update_by_non_owner_returns403() throws Exception {
+        User owner = persistUser();
+        User other = persistUser();
+        ActivityType type = persistType("Reading", MetricKind.INTEGER, "pages", owner);
+
+        mvc.perform(put("/api/activity-types/{id}", type.getId())
+                        .header("X-User-Id", other.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody("Renamed_" + UUID.randomUUID())))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void update_default_type_returns403() throws Exception {
+        User user = persistUser();
+        ActivityType type = persistType("Reading", MetricKind.INTEGER, "pages", null);
+
+        mvc.perform(put("/api/activity-types/{id}", type.getId())
+                        .header("X-User-Id", user.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody("Renamed_" + UUID.randomUUID())))
+                .andExpect(status().isForbidden());
+    }
+
+    private String updateBody(String name) throws Exception {
+        return objectMapper.writeValueAsString(Map.of(
+                "name", name,
+                "iconUrl", "https://cdn.example.com/x.png",
+                "metricKind", MetricKind.INTEGER.name(),
+                "metricLabel", "pages"
+        ));
+    }
+
+    private User persistUser() {
+        User u = new User();
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        u.setUsername("o_" + suffix);
+        u.setEmail("o_" + suffix + "@test.com");
+        u.setPassword("x");
+        return userRepo.save(u);
+    }
+
+    private ActivityType persistType(String baseName, MetricKind metricKind, String metricLabel, User owner) {
         ActivityType t = new ActivityType();
         t.setName(baseName + "_" + UUID.randomUUID());
-        t.setCustom(false);
+        t.setCustom(owner != null);
+        t.setCreatedBy(owner);
         t.setMetricKind(metricKind);
         t.setMetricLabel(metricLabel);
         return activityTypeRepo.save(t);

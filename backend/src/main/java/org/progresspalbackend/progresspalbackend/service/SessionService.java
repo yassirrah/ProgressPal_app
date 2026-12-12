@@ -104,7 +104,7 @@ public class SessionService {
         entity.setLastSentHeartBeat(now);
         Session saved = sessionRepo.save(entity);
         notifyFriendsAboutSessionStart(saved, user, dto.notifyFriends());
-        return mapper.toDto(saved);
+        return toSessionDtoWithSocial(saved, user_id);
     }
 
     public List<SessionDto> findAll() {
@@ -129,7 +129,7 @@ public class SessionService {
         }
         validateAndApplyGoal(existing, dto.goalType(), dto.goalTarget(), dto.goalNote());
 
-        return mapper.toDto(sessionRepo.save(existing));
+        return toSessionDtoWithSocial(sessionRepo.save(existing), actor_user_id);
     }
 
     @Transactional
@@ -142,7 +142,7 @@ public class SessionService {
         }
 
         validateAndApplyGoal(session, goalDto.goalType(), goalDto.goalTarget(), goalDto.goalNote());
-        return mapper.toDto(sessionRepo.save(session));
+        return toSessionDtoWithSocial(sessionRepo.save(session), actorUserId);
     }
 
     @Transactional
@@ -169,7 +169,7 @@ public class SessionService {
 
         validateLiveMetricProgress(session.getActivityType(), body.metricCurrentValue());
         session.setMetricCurrentValue(body.metricCurrentValue());
-        return mapper.toDto(sessionRepo.save(session));
+        return toSessionDtoWithSocial(sessionRepo.save(session), actorUserId);
     }
 
     @Transactional
@@ -188,7 +188,7 @@ public class SessionService {
         }
 
         session.setPausedAt(Instant.now());
-        return mapper.toDto(sessionRepo.save(session));
+        return toSessionDtoWithSocial(sessionRepo.save(session), actorUserId);
     }
 
     @Transactional
@@ -210,7 +210,7 @@ public class SessionService {
         accruePausedDurationSeconds(session, resumedAt);
         session.setPausedAt(null);
         session.setLastSentHeartBeat(resumedAt);
-        return mapper.toDto(sessionRepo.save(session));
+        return toSessionDtoWithSocial(sessionRepo.save(session), actorUserId);
     }
 
     @Transactional
@@ -237,7 +237,7 @@ public class SessionService {
         }
         s.setEndedAt(endedAt);
         s.setMetricValue(finalMetricValue);
-        return mapper.toDto(sessionRepo.save(s));
+        return toSessionDtoWithSocial(sessionRepo.save(s), actorUserId);
     }
 
     public Page<SessionDto> findVisibleSessions(UUID actorUserId, UUID targetUserId, @Nullable Visibility visibility, Pageable pageable){
@@ -321,6 +321,10 @@ public class SessionService {
         );
     }
 
+    private SessionDto toSessionDtoWithSocial(Session session, UUID actorUserId) {
+        return toSessionDto(session, loadSocialSummaries(List.of(session), actorUserId));
+    }
+
     private FeedSessionDto toFeedSessionDto(Session session, SessionSocialSummaries summaries) {
         UUID sessionId = session.getId();
         return new FeedSessionDto(
@@ -376,7 +380,7 @@ public class SessionService {
         return sessionRepo.findFirstByUser_IdAndEndedAtIsNullOrderByStartedAtDesc(actorUserId)
                 .map(session -> {
                     autoPauseIfStale(session, Instant.now());
-                    return mapper.toDto(session);
+                    return toSessionDtoWithSocial(session, actorUserId);
                 });
     }
 
