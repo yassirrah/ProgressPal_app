@@ -180,16 +180,31 @@ nav button {
   min-width: 0;
 }
 
-.brand-logo {
-  height: 34px;
-  width: auto;
+.brand-mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
   display: block;
-  max-width: 140px;
+}
+
+.brand-mark rect {
+  fill: var(--accent);
+}
+
+.brand-mark path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .brand-text {
   color: var(--text);
-  font-weight: var(--font-weight-semibold);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .nav-user-chip {
@@ -637,21 +652,6 @@ nav button {
 
   .nav-zone-right:empty {
     display: none;
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  }
-
-  .brand-logo {
-    height: 42px;
-    max-width: 142px;
   
   
   

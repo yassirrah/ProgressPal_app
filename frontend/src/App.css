@@ -22,9 +22,13 @@
     padding: 0.5rem 0.75rem;
   }
 
-  .brand-logo {
-    height: 32px;
-    max-width: 120px;
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .brand-text {
+    font-size: 1rem;
   }
 
   .nav-user-name,

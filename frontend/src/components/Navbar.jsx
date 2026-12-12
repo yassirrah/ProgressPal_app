@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import BrandMark from './navbar/BrandMark';
 import {
   clearStoredUser,
   getActivityTypes,
@@ -32,7 +33,6 @@ const Navbar = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [logoMissing, setLogoMissing] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState('');
@@ -430,16 +430,7 @@ const Navbar = () => {
         <div className="nav-inner nav-inner--auth">
           <div className="nav-zone nav-zone-left">
             <Link to="/" className="brand-link" aria-label="ProgressPal home">
-              {!logoMissing ? (
-                <img
-                  src="/progresspal-logo.png"
-                  alt="ProgressPal"
-                  className="brand-logo"
-                  onError={() => setLogoMissing(true)}
-                />
-              ) : (
-                <span className="brand-text">ProgressPal</span>
-              )}
+              <BrandMark />
             </Link>
           </div>
           <div className="nav-zone nav-zone-right">
@@ -459,16 +450,7 @@ const Navbar = () => {
       <div className="nav-inner">
         <div className="nav-zone nav-zone-left">
           <Link to="/" className="brand-link" aria-label="ProgressPal home">
-            {!logoMissing ? (
-              <img
-                src="/progresspal-logo.png"
-                alt="ProgressPal"
-                className="brand-logo"
-                onError={() => setLogoMissing(true)}
-              />
-            ) : (
-              <span className="brand-text">ProgressPal</span>
-            )}
+            <BrandMark />
           </Link>
         </div>
 
