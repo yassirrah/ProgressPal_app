@@ -818,58 +818,48 @@ const Home = () => {
   }, [mySessions]);
 
   const activeDaysWidget = useMemo(() => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = today.getMonth();
-    const monthStart = new Date(year, month, 1);
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const leadingEmpty = monthStart.getDay();
-
+    const WEEKS = 12;
+    const dayKey = (date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
     const daySessionCounts = new Map();
     mySessions.forEach((session) => {
       if (!session?.startedAt) return;
       const started = new Date(session.startedAt);
       if (Number.isNaN(started.getTime())) return;
-      if (started.getFullYear() !== year || started.getMonth() !== month) return;
-      const day = started.getDate();
-      daySessionCounts.set(day, (daySessionCounts.get(day) || 0) + 1);
+      const key = dayKey(started);
+      daySessionCounts.set(key, (daySessionCounts.get(key) || 0) + 1);
     });
 
-    const monthLabel = monthStart.toLocaleDateString([], { month: 'long', year: 'numeric' });
-    const activeDaysCount = Array.from(daySessionCounts.values()).filter((count) => count > 0).length;
-    const cells = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    // Start on the Sunday WEEKS-1 weeks before this week's Sunday.
+    const start = new Date(today);
+    start.setDate(today.getDate() - today.getDay() - (WEEKS - 1) * 7);
 
-    for (let i = 0; i < leadingEmpty; i += 1) {
-      cells.push({
-        key: `empty-${i}`,
-        isEmpty: true,
-      });
+    const weeks = [];
+    let activeDaysCount = 0;
+    for (let w = 0; w < WEEKS; w += 1) {
+      const days = [];
+      for (let d = 0; d < 7; d += 1) {
+        const date = new Date(start);
+        date.setDate(start.getDate() + w * 7 + d);
+        const isFuture = date > today;
+        const sessions = isFuture ? 0 : (daySessionCounts.get(dayKey(date)) || 0);
+        if (sessions > 0) activeDaysCount += 1;
+        const label = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        days.push({
+          key: dayKey(date),
+          isFuture,
+          isToday: date.getTime() === today.getTime(),
+          level: sessions >= 3 ? 3 : sessions,
+          tooltip: isFuture
+            ? ''
+            : `${label}: ${sessions > 0 ? `${sessions} session${sessions === 1 ? '' : 's'}` : 'no sessions'}`,
+        });
+      }
+      weeks.push({ key: `week-${w}`, days });
     }
 
-    for (let day = 1; day <= daysInMonth; day += 1) {
-      const sessions = daySessionCounts.get(day) || 0;
-      const isToday = day === today.getDate();
-      const intensity = sessions >= 2 ? 'high' : sessions === 1 ? 'low' : 'none';
-      cells.push({
-        key: `day-${day}`,
-        day,
-        isEmpty: false,
-        isToday,
-        intensity,
-        sessions,
-        tooltip: isToday
-          ? `Today${sessions > 0 ? ` • ${sessions} session${sessions === 1 ? '' : 's'}` : ''}`
-          : sessions > 0
-            ? `${sessions} session${sessions === 1 ? '' : 's'}`
-            : 'No activity',
-      });
-    }
-
-    return {
-      monthLabel,
-      activeDaysCount,
-      cells,
-    };
+    return { weeks, activeDaysCount, weekCount: WEEKS };
   }, [mySessions]);
 
   const getInitial = (value) => (value || '?').trim().charAt(0).toUpperCase() || '?';
@@ -954,12 +944,6 @@ const Home = () => {
 
   return (
     <div className={`home-stack${liveSession ? ' focus-mode' : ''}${liveSession && roomPanelOpen ? ' room-panel-open' : ''}${sessionCompleteModal ? ' session-complete-open' : ''}`}>
-      {!liveSession && (
-        <h1 className="page-title">Home</h1>
-      )}
-      {!liveSession && (
-        <p className="home-page-subtitle">Keep your streak alive today</p>
-      )}
       {!user && <p>Please <a href="/login">login</a> or <a href="/signup">sign up</a> to get started.</p>}
       {dashboardError && <p className="message-error">{dashboardError}</p>}
       {loading && <p>Loading...</p>}
