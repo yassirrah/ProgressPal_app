@@ -336,14 +336,6 @@ const Home = () => {
         : (liveGoalDoneNumeric / liveGoalTargetNumeric) * 100
     )))
     : null;
-  const liveCardAccentClass = (() => {
-    const value = (liveSessionType?.name || '').toLowerCase();
-    if (value.includes('read') || value.includes('study') || value.includes('learn')) return 'live-card-reading';
-    if (value.includes('code') || value.includes('dev') || value.includes('program')) return 'live-card-coding';
-    if (value.includes('chess')) return 'live-card-chess';
-    if (value.includes('gym') || value.includes('workout') || value.includes('fitness')) return 'live-card-gym';
-    return 'live-card-default';
-  })();
   const liveGoalRemainingNumeric = (
     hasLiveGoal
     && liveGoalTargetNumeric
@@ -397,21 +389,12 @@ const Home = () => {
 
   const liveElapsedSeconds = liveSession ? getElapsedDurationSeconds(liveSession) : 0;
   const liveTimerDisplay = liveSession ? formatLiveDuration(liveSession) : formatDuration(0);
-  const liveRingTargetMinutes = Number.isFinite(liveTimeGoalTargetMinutes) && liveTimeGoalTargetMinutes > 0
-    ? liveTimeGoalTargetMinutes
-    : 25;
-  const liveRingProgress = Math.min(1, Math.max(0, liveElapsedSeconds / (liveRingTargetMinutes * 60)));
-  const liveRingRadius = 74;
-  const liveRingCircumference = 2 * Math.PI * liveRingRadius;
-  const liveRingDashOffset = liveRingCircumference * (1 - liveRingProgress);
-  const livePhaseStates = Array.from({ length: 5 }, (_, index) => {
-    const elapsedMinutes = liveElapsedSeconds / 60;
-    const phaseStart = index * 5;
-    const phaseEnd = (index + 1) * 5;
-    if (elapsedMinutes >= phaseEnd) return 'done';
-    if (elapsedMinutes >= phaseStart) return 'current';
-    return 'upcoming';
-  });
+  const hasLiveTimeGoal = Number.isFinite(liveTimeGoalTargetMinutes) && liveTimeGoalTargetMinutes > 0;
+  const liveProgressTargetMinutes = hasLiveTimeGoal ? liveTimeGoalTargetMinutes : 25;
+  const liveProgress = Math.min(1, Math.max(0, liveElapsedSeconds / (liveProgressTargetMinutes * 60)));
+  const liveProgressLabel = hasLiveTimeGoal
+    ? `of ${formatTimeHmsFromMinutes(liveProgressTargetMinutes)} goal`
+    : 'of a 25 min focus block';
   const liveSessionInsights = useMemo(() => {
     const dedupedSessions = Array.from(
       new Map(
@@ -439,15 +422,8 @@ const Home = () => {
         isToday: index === 6,
       };
     });
-    const peakSeconds = dailyTotals.reduce((max, bucket) => Math.max(max, bucket.totalSeconds), 0);
     return {
       todayTotalSeconds: dailyTotals[6]?.totalSeconds || 0,
-      bars: dailyTotals.map((bucket) => ({
-        ...bucket,
-        height: bucket.totalSeconds > 0
-          ? Math.max(0.22, bucket.totalSeconds / (peakSeconds || bucket.totalSeconds || 1))
-          : 0.12,
-      })),
     };
   }, [getElapsedDurationSeconds, liveSession, mySessions, now]);
 
@@ -904,7 +880,6 @@ const Home = () => {
     ? `${liveSession.visibility.charAt(0)}${liveSession.visibility.slice(1).toLowerCase()}`
     : 'Private';
   const liveTrackingLabel = liveMetricKind === 'NONE' ? 'Time only' : `${liveMetricLabel} tracking`;
-  const liveFocusLabel = isSessionPaused ? 'Focus paused' : 'In flow';
   const hasLiveQuickNote = liveQuickNote.trim().length > 0;
   const sessionToolsGoalPreview = hasLiveGoal
     ? `Goal: ${liveGoalPercentLabel === '-' ? 'active' : `${liveGoalPercentLabel} complete`}`
@@ -1000,15 +975,11 @@ const Home = () => {
               handleTogglePauseState={handleTogglePauseState}
               homeMomentumStats={homeMomentumStats}
               isSessionPaused={isSessionPaused}
-              liveCardAccentClass={liveCardAccentClass}
-              liveFocusLabel={liveFocusLabel}
               liveGoalForm={liveGoalForm}
               liveMetricKind={liveMetricKind}
               liveMetricLabel={liveMetricLabel}
-              livePhaseStates={livePhaseStates}
-              liveRingCircumference={liveRingCircumference}
-              liveRingDashOffset={liveRingDashOffset}
-              liveRingRadius={liveRingRadius}
+              liveProgress={liveProgress}
+              liveProgressLabel={liveProgressLabel}
               liveSessionInsights={liveSessionInsights}
               liveSessionType={liveSessionType}
               liveStartedAtLabel={liveStartedAtLabel}
