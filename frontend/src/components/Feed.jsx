@@ -68,7 +68,7 @@ const Feed = () => {
     handleCancelReply,
     handlePostReply,
     handleToggleReplyThread,
-  } = useFeedComments({ currentUser });
+  } = useFeedComments({ currentUser, feedItems });
   const [suggestedFriends, setSuggestedFriends] = useState([]);
   const [sendingSuggestionId, setSendingSuggestionId] = useState('');
   const [outgoingJoinRequestsBySession, setOutgoingJoinRequestsBySession] = useState({});
