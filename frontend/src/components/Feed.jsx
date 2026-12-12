@@ -250,12 +250,27 @@ const Feed = () => {
     }
   }, [currentUser?.id]);
 
+  // Booleans derived from feedItems. The polling effects below depend on these instead of
+  // feedItems itself, so a silent refresh (a new array every few seconds) does not tear down
+  // and restart the intervals or fire an extra join-request fetch.
+  const hasJoinableLiveCards = useMemo(
+    () => feedItems.some(
+      (item) => (isSessionOngoing(item) || isSessionPaused(item)) && item.userId !== currentUser?.id,
+    ),
+    [feedItems, currentUser?.id],
+  );
+  const hasActiveFeedSessions = useMemo(
+    () => feedItems.some((item) => isSessionOngoing(item) || isSessionPaused(item)),
+    [feedItems],
+  );
+  const hasOngoingFeedSessions = useMemo(
+    () => feedItems.some((item) => isSessionOngoing(item)),
+    [feedItems],
+  );
+
   useEffect(() => {
     if (!currentUser?.id) return undefined;
 
-    const hasJoinableLiveCards = feedItems.some(
-      (item) => (isSessionOngoing(item) || isSessionPaused(item)) && item.userId !== currentUser.id,
-    );
     if (!hasJoinableLiveCards) {
       setOutgoingJoinRequestsBySession({});
       return undefined;
@@ -278,13 +293,12 @@ const Feed = () => {
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [currentUser?.id, feedItems, loadOutgoingJoinRequests]);
+  }, [currentUser?.id, hasJoinableLiveCards, loadOutgoingJoinRequests]);
 
   useEffect(() => {
     if (!currentUser?.id) return undefined;
 
-    const hasActiveSessions = feedItems.some((item) => isSessionOngoing(item) || isSessionPaused(item));
-    const pollIntervalMs = hasActiveSessions ? 4000 : 15000;
+    const pollIntervalMs = hasActiveFeedSessions ? 4000 : 15000;
 
     const refreshSilently = () => {
       if (document.visibilityState !== 'visible') return;
@@ -307,11 +321,10 @@ const Feed = () => {
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [currentUser, feedItems, refreshFeed]);
+  }, [currentUser?.id, hasActiveFeedSessions, refreshFeed]);
 
   useEffect(() => {
-    const hasLiveSessions = feedItems.some((item) => isSessionOngoing(item))
-      || Boolean(feedLiveSession?.id);
+    const hasLiveSessions = hasOngoingFeedSessions || Boolean(feedLiveSession?.id);
     if (!hasLiveSessions) return;
 
     const intervalId = window.setInterval(() => {
@@ -319,7 +332,7 @@ const Feed = () => {
     }, 1000);
 
     return () => window.clearInterval(intervalId);
-  }, [feedItems, feedLiveSession?.id]);
+  }, [hasOngoingFeedSessions, feedLiveSession?.id]);
 
   useEffect(() => {
     if (!toast) return undefined;

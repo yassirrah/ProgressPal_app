@@ -1,20 +1,23 @@
 import { BrowserRouter as Router, Navigate, Route, Routes } from 'react-router-dom';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import Login from './components/Login';
-import Signup from './components/Signup';
 import AuthCallback from './components/AuthCallback';
 import Home from './components/Home';
-import Feed from './components/Feed';
-import Friends from './components/Friends';
-import Account from './components/Account';
-import MySessions from './components/MySessions';
-import ActivityTypes from './components/ActivityTypes';
-import UserProfile from './components/UserProfile';
-import SessionRoom from './components/SessionRoom';
 import Navbar from './components/Navbar';
 import { getLiveSession, getStoredUser, sendSessionHeartbeat } from './lib/api';
 import './App.css';
 import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT, STALE_PAUSED_NOTICE_KEY } from './lib/liveSession';
+
+// Home, Login and the OIDC callback are the entry points, so they ship in the main bundle.
+// Every other page is loaded on first visit.
+const Signup = lazy(() => import('./components/Signup'));
+const Feed = lazy(() => import('./components/Feed'));
+const Friends = lazy(() => import('./components/Friends'));
+const Account = lazy(() => import('./components/Account'));
+const MySessions = lazy(() => import('./components/MySessions'));
+const ActivityTypes = lazy(() => import('./components/ActivityTypes'));
+const UserProfile = lazy(() => import('./components/UserProfile'));
+const SessionRoom = lazy(() => import('./components/SessionRoom'));
 
 const THEME_STORAGE_KEY = 'progresspal-theme';
 const HEARTBEAT_INTERVAL_MS = 45000;
@@ -208,6 +211,7 @@ function App() {
       <div className="app-shell">
         <Navbar />
         <main className="app-main">
+          <Suspense fallback={<div className="route-loading" aria-busy="true" />}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/my-sessions" element={<MySessions />} />
@@ -221,6 +225,7 @@ function App() {
             <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
             <Route path="/signup" element={user ? <Navigate to="/" replace /> : <Signup />} />
           </Routes>
+          </Suspense>
         </main>
       </div>
     </Router>

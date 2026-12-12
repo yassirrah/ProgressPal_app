@@ -46,10 +46,25 @@ public interface SessionReactionRepository extends JpaRepository<SessionReaction
             @Param("type") ReactionType type
     );
 
-    long countByUser_IdAndSession_User_IdAndTypeAndCreatedAtAfter(
-            UUID userId,
-            UUID sessionOwnerId,
-            ReactionType type,
-            Instant createdAt
-    );
+    /** Reactions the user gave on other people's sessions since the cutoff, grouped by session owner. */
+    @Query("""
+            select r.session.user.id as userId, count(r.id) as count
+            from SessionReaction r
+            where r.user.id = :userId and r.type = :type and r.createdAt > :cutoff
+            group by r.session.user.id
+            """)
+    List<UserAggregateCount> countByUserGroupedBySessionOwner(@Param("userId") UUID userId,
+                                                             @Param("type") ReactionType type,
+                                                             @Param("cutoff") Instant cutoff);
+
+    /** Reactions on the owner's sessions since the cutoff, grouped by reacting user. */
+    @Query("""
+            select r.user.id as userId, count(r.id) as count
+            from SessionReaction r
+            where r.session.user.id = :ownerId and r.type = :type and r.createdAt > :cutoff
+            group by r.user.id
+            """)
+    List<UserAggregateCount> countOnOwnerSessionsGroupedByUser(@Param("ownerId") UUID ownerId,
+                                                              @Param("type") ReactionType type,
+                                                              @Param("cutoff") Instant cutoff);
 }
