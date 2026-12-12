@@ -613,6 +613,7 @@ nav button {
   
   
   
+  
   }
 
   .nav-inner {
@@ -621,6 +622,7 @@ nav button {
     align-items: center;
     flex-wrap: wrap;
     gap: 0.45rem;
+  
   
   
   
@@ -641,11 +643,13 @@ nav button {
   
   
   
+  
   }
 
   .brand-logo {
     height: 42px;
     max-width: 142px;
+  
   
   
   
@@ -668,11 +672,13 @@ nav button {
   
   
   
+  
   }
 
   .nav-zone-right {
     order: 2;
     margin-left: 0;
+  
   
   
   
@@ -693,10 +699,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-user-menu {
     margin-left: 0;
+  
   
   
   
@@ -725,10 +733,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-links.open {
     display: flex;
+  
   
   
   
@@ -750,10 +760,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-link.active::after {
     bottom: 0.1rem;
+  
   
   
   
@@ -779,6 +791,7 @@ nav button {
   
   
   
+  
   }
 
   .nav-search-panel {
@@ -796,10 +809,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-notifications-list {
     max-height: min(52vh, 380px);
+  
   
   
   
@@ -1168,6 +1183,7 @@ form {
   
   
   
+  
   }
 
   .live-companion-grid {
@@ -1180,10 +1196,12 @@ form {
   
   
   
+  
   }
 
   .live-companion-panel--goal .live-companion-stats {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -1603,10 +1621,12 @@ form {
   
   
   
+  
   }
 
   .home-live-actions {
     justify-content: flex-start;
+  
   
   
   
@@ -2592,11 +2612,13 @@ form {
   
   
   
+  
   }
 
   .home-stack.room-panel-open > .home-room-panel {
     grid-column: 1;
     grid-row: auto;
+  
   
   
   
@@ -2620,10 +2642,12 @@ form {
   
   
   
+  
   }
 
   .home-room-panel-tabs {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -2644,6 +2668,7 @@ form {
   
   
   
+  
   }
 
   .session-room-status-line > span:not(.session-room-live-pill)::before {
@@ -2656,10 +2681,12 @@ form {
   
   
   
+  
   }
 
   .session-room-chat-item {
     max-width: 92%;
+  
   
   
   
@@ -2681,10 +2708,12 @@ form {
   
   
   
+  
   }
 
   .session-room-chat-bubble {
     max-width: 92%;
+  
   
   
   
@@ -2960,11 +2989,13 @@ form {
   
   
   
+  
   }
 
   .session-tools-stats,
   .session-tools-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  
   
   
   
@@ -2987,11 +3018,13 @@ form {
   
   
   
+  
   }
 
   .session-tools-stat:not(:last-child) {
     border-right: 0;
     padding-right: 0;
+  
   
   
   
@@ -3014,6 +3047,7 @@ form {
   
   
   
+  
   }
 }
 
@@ -3028,10 +3062,12 @@ form {
   
   
   
+  
   }
 
   .session-tools-panel {
     padding: 0.78rem;
+  
   
   
   
@@ -3053,10 +3089,12 @@ form {
   
   
   
+  
   }
 
   .session-tools-panel--notes .live-quick-note-textarea {
     min-height: 150px;
+  
   
   
   
@@ -3078,10 +3116,12 @@ form {
   
   
   
+  
   }
 
   .session-tools-room-button {
     width: 100%;
+  
   
   
   
@@ -3199,11 +3239,13 @@ form {
   
   
   
+  
   }
 
   .home-action-cluster {
     display: grid;
     gap: 0.55rem;
+  
   
   
   
@@ -3224,6 +3266,7 @@ form {
   
   
   
+  
   }
 
   .home-quick-start-row button {
@@ -3236,10 +3279,12 @@ form {
   
   
   
+  
   }
 
   .home-inline-fields {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -3261,11 +3306,13 @@ form {
   
   
   
+  
   }
 
   .my-sessions-toolbar {
     align-items: stretch;
     width: 100%;
+  
   
   
   
@@ -3287,6 +3334,7 @@ form {
   
   
   
+  
   }
 
   .my-sessions-date-actions {
@@ -3299,10 +3347,12 @@ form {
   
   
   
+  
   }
 
   .my-sessions-date-actions .secondary-button {
     width: 100%;
+  
   
   
   
@@ -4605,542 +4655,12 @@ form {
   
   
   
+  
   }
 
   .feed-floating-live-pill {
     justify-content: flex-start;
   
-  
-  
-  
-  
-  
-  
-  
-  }
-}
-
-.user-profile-page {
-  display: grid;
-  gap: 0.8rem;
-}
-
-.user-profile-header {
-  display: grid;
-  gap: 0.85rem;
-  padding: 0.95rem 1rem;
-  border-color: rgba(214, 225, 220, 0.84);
-  background:
-    radial-gradient(120% 100% at 100% 0%, rgba(14, 165, 168, 0.08) 0%, rgba(14, 165, 168, 0) 58%),
-    rgba(255, 255, 255, 0.92);
-}
-
-.user-profile-header-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 254px);
-  gap: 0.85rem;
-  align-items: start;
-}
-
-.user-profile-identity {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: start;
-  gap: 0.78rem;
-}
-
-.user-profile-image,
-.user-profile-avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  border: 1px solid rgba(215, 225, 232, 0.88);
-  object-fit: cover;
-}
-
-.user-profile-avatar {
-  display: grid;
-  place-items: center;
-  font-size: 1.2rem;
-  font-weight: var(--font-weight-medium);
-  color: var(--accent-strong);
-  background: rgba(14, 165, 168, 0.1);
-}
-
-.user-profile-text {
-  min-width: 0;
-  display: grid;
-  gap: 0.34rem;
-}
-
-.user-profile-title-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.user-profile-title-row .page-title {
-  margin-right: 0.15rem;
-}
-
-.user-profile-bio {
-  margin: 0;
-}
-
-.user-profile-context-line {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  line-height: 1.35;
-}
-
-.user-profile-scope {
-  width: fit-content;
-  align-self: center;
-}
-
-.user-profile-meta-chip {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  padding: 0.2rem 0.52rem;
-  border-radius: 999px;
-  border: 1px solid rgba(208, 220, 228, 0.9);
-  background: rgba(247, 251, 252, 0.88);
-  color: var(--text-muted);
-  font-size: 0.76rem;
-  font-weight: var(--font-weight-medium);
-}
-
-.user-profile-actions {
-  margin-top: 0.16rem;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.user-profile-inline-feedback {
-  color: var(--text-muted);
-  font-size: 0.76rem;
-}
-
-.user-profile-header-summary {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.42rem;
-}
-
-.user-profile-summary-item {
-  border: 1px solid rgba(214, 225, 230, 0.78);
-  border-radius: 10px;
-  background: rgba(250, 252, 251, 0.9);
-  padding: 0.48rem 0.56rem;
-  display: grid;
-  gap: 0.12rem;
-}
-
-.user-profile-summary-item span {
-  color: var(--text-muted);
-  font-size: 0.68rem;
-  font-weight: var(--font-weight-medium);
-  line-height: 1.2;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.user-profile-summary-item strong {
-  color: var(--text);
-  font-size: 0.84rem;
-  line-height: 1.2;
-}
-
-.user-profile-stats-card {
-  display: grid;
-  gap: 0.68rem;
-}
-
-.user-profile-section-head {
-  display: grid;
-  gap: 0.18rem;
-}
-
-.user-profile-section-head h2 {
-  margin: 0;
-}
-
-.user-profile-section-head .message-muted {
-  margin: 0;
-}
-
-.user-profile-stats-grid {
-  display: grid;
-  gap: 0.55rem;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.user-profile-stat-card {
-  border: 1px solid rgba(214, 224, 231, 0.78);
-  border-radius: 12px;
-  padding: 0.64rem 0.72rem;
-  background:
-    radial-gradient(circle at top right, rgba(14, 165, 168, 0.06), transparent 62%),
-    rgba(255, 255, 255, 0.9);
-  display: grid;
-  gap: 0.2rem;
-}
-
-.user-profile-stat-label {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.user-profile-stat-value {
-  color: var(--text);
-  font-size: 1.06rem;
-  line-height: 1.2;
-}
-
-.user-profile-stat-value--text {
-  font-size: 0.86rem;
-  font-weight: var(--font-weight-medium);
-}
-
-.user-profile-list {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.user-profile-row {
-  border: 1px solid rgba(216, 224, 231, 0.74);
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.76);
-  padding: 0.6rem 0.68rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.72rem;
-}
-
-.user-profile-row-session {
-  align-items: flex-start;
-}
-
-.user-profile-session-right {
-  display: grid;
-  justify-items: end;
-  gap: 0.2rem;
-  flex-shrink: 0;
-}
-
-.user-profile-visibility {
-  font-size: 0.74rem;
-  text-transform: capitalize;
-}
-
-.user-profile-chart-card {
-  overflow: hidden;
-  display: grid;
-  gap: 0.68rem;
-}
-
-.user-profile-chart-card h2 {
-  margin: 0;
-}
-
-.user-profile-chart-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.68rem;
-}
-
-.user-profile-chart-panel {
-  border: 1px solid rgba(215, 224, 230, 0.72);
-  border-radius: 14px;
-  background:
-    radial-gradient(circle at top right, rgba(14, 165, 168, 0.07), transparent 50%),
-    rgba(255, 255, 255, 0.92);
-  padding: 0.7rem;
-  display: grid;
-  gap: 0.55rem;
-}
-
-.user-profile-chart-title {
-  margin: 0;
-  font-size: 0.88rem;
-  color: var(--text-muted);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.01em;
-}
-
-.user-profile-donut-wrap {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 0.7rem;
-}
-
-.user-profile-donut {
-  width: 124px;
-  height: 124px;
-  border-radius: 50%;
-  padding: 10px;
-  display: grid;
-  place-items: center;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
-}
-
-.user-profile-donut-center {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: #fff;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  padding: 0.35rem;
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
-}
-
-.user-profile-donut-center strong {
-  color: var(--text);
-  font-size: 0.9rem;
-}
-
-.user-profile-donut-center span {
-  color: var(--text-muted);
-  font-size: 0.7rem;
-}
-
-.user-profile-donut-legend {
-  display: grid;
-  gap: 0.3rem;
-}
-
-.user-profile-donut-legend-item {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.82rem;
-}
-
-.user-profile-donut-legend-item strong {
-  color: var(--text);
-}
-
-.user-profile-donut-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-
-.user-profile-sparkline {
-  width: 100%;
-  height: 88px;
-  display: block;
-  border-radius: 10px;
-  background:
-    linear-gradient(to bottom, rgba(14, 165, 168, 0.08), rgba(14, 165, 168, 0.01));
-  border: 1px solid rgba(14, 165, 168, 0.16);
-}
-
-.user-profile-sparkline polyline {
-  fill: none;
-  stroke: #0ea5a8;
-  stroke-width: 2.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.user-profile-sparkline-axis {
-  display: flex;
-  justify-content: space-between;
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: var(--font-weight-medium);
-}
-
-.user-profile-bars {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.user-profile-bar-row {
-  display: grid;
-  gap: 0.2rem;
-}
-
-.user-profile-bar-label-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.79rem;
-  color: var(--text);
-}
-
-.user-profile-bar-track {
-  height: 7px;
-  border-radius: 999px;
-  background: #e9eff3;
-  overflow: hidden;
-}
-
-.user-profile-bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  transition: width 280ms ease-out;
-}
-
-.user-profile-empty-state {
-  border: 1px solid rgba(214, 224, 230, 0.72);
-  border-radius: 11px;
-  background: rgba(247, 251, 250, 0.88);
-  padding: 0.56rem 0.64rem;
-  display: grid;
-  gap: 0.16rem;
-}
-
-.user-profile-empty-state--compact {
-  padding: 0.58rem 0.68rem;
-  margin-top: -0.06rem;
-}
-
-.user-profile-empty-title {
-  margin: 0;
-  color: var(--text);
-  font-size: 0.85rem;
-  font-weight: var(--font-weight-medium);
-}
-
-.user-profile-empty-state .message-muted {
-  margin: 0;
-  font-size: 0.8rem;
-}
-
-.user-profile-detail-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.76rem;
-  align-items: start;
-}
-
-.user-profile-detail-card {
-  padding: 0.9rem 0.95rem;
-}
-
-.user-profile-detail-card h2 {
-  margin: 0 0 0.56rem;
-}
-
-@media (max-width: 980px) {
-  .user-profile-header-grid {
-    grid-template-columns: 1fr;
-  
-  
-  
-  
-  
-  
-  
-  
-  }
-
-  .user-profile-header-summary {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  
-  
-  
-  
-  
-  
-  
-  
-  }
-
-  .user-profile-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  
-  
-  
-  
-  
-  
-  
-  
-  }
-
-  .user-profile-detail-grid {
-    grid-template-columns: 1fr;
-  
-  
-  
-  
-  
-  
-  
-  
-  }
-}
-
-@media (max-width: 680px) {
-  .user-profile-header-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  
-  
-  
-  
-  
-  
-  
-  
-  }
-
-  .user-profile-stats-grid {
-    grid-template-columns: 1fr;
-  
-  
-  
-  
-  
-  
-  
-  
-  }
-
-  .user-profile-chart-grid {
-    grid-template-columns: 1fr;
-  
-  
-  
-  
-  
-  
-  
-  
-  }
-
-  .user-profile-donut-wrap {
-    grid-template-columns: 1fr;
-    justify-items: center;
-  
-  
-  
-  
-  
-  
-  
-  
-  }
-
-  .user-profile-donut-legend {
-    width: 100%;
   
   
   
@@ -5583,11 +5103,13 @@ form {
   
   
   
+  
   }
 
   .session-complete-check {
     width: 3.7rem;
     height: 3.7rem;
+  
   
   
   
@@ -5608,10 +5130,12 @@ form {
   
   
   
+  
   }
 
   .session-complete-actions {
     flex-direction: column-reverse;
+  
   
   
   
@@ -5633,10 +5157,12 @@ form {
   
   
   
+  
   }
 
   .goal-reached-actions {
     flex-direction: column-reverse;
+  
   
   
   
@@ -5650,6 +5176,7 @@ form {
   .goal-reached-actions button {
     width: 100%;
     justify-content: center;
+  
   
   
   
@@ -6135,6 +5662,7 @@ li {
   
   
   
+  
   }
 }
 
@@ -6150,15 +5678,7 @@ li {
 :root[data-theme="dark"] .live-engagement-expand-button,
 :root[data-theme="dark"] .live-engagement-count-chip,
 :root[data-theme="dark"] .nav-search-input-row,
-:root[data-theme="dark"] .nav-search-input,
-:root[data-theme="dark"] .user-profile-header,
-:root[data-theme="dark"] .user-profile-meta-chip,
-:root[data-theme="dark"] .user-profile-summary-item,
-:root[data-theme="dark"] .user-profile-stat-card,
-:root[data-theme="dark"] .user-profile-row,
-:root[data-theme="dark"] .user-profile-chart-panel,
-:root[data-theme="dark"] .user-profile-empty-state,
-:root[data-theme="dark"] .user-profile-donut-center {
+:root[data-theme="dark"] .nav-search-input {
   background: var(--surface-muted);
   border-color: var(--border);
   color: var(--text);
@@ -6170,8 +5690,7 @@ li {
 }
 
 :root[data-theme="dark"] .live-goal-progress-bar,
-:root[data-theme="dark"] .trend-bar-track,
-:root[data-theme="dark"] .user-profile-bar-track {
+:root[data-theme="dark"] .trend-bar-track {
   background: var(--surface-soft);
   border-color: var(--border-soft);
 }
@@ -6300,6 +5819,7 @@ li {
   .my-sessions-panel-head {
     align-items: stretch;
     flex-direction: column;
+  
   
   
   
