@@ -398,3 +398,102 @@
   padding: 0.75rem var(--feed-card-pad) var(--feed-card-pad);
   background: var(--surface-muted, rgba(0, 0, 0, 0.03));
 }
+
+/* Below desktop: posts come first. The sidebar stats live on Home and the
+   profile page, so they are hidden here; suggestions follow the posts. */
+@media (max-width: 1079px) {
+  .feed-sidebar {
+    display: none;
+  }
+
+  .feed-page {
+    order: -1;
+  }
+}
+
+/* Phones: dock the live timer to the bottom edge instead of floating over posts. */
+@media (max-width: 640px) {
+  .feed-floating-live-card,
+  .feed-floating-live-pill,
+  .feed-floating-live-card.is-moved,
+  .feed-floating-live-pill.is-moved {
+    top: auto;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+  }
+
+  .feed-floating-live-drag-handle {
+    display: none;
+  }
+
+  .feed-layout {
+    padding-bottom: 6rem;
+  }
+
+  .feed-card {
+    --feed-card-pad: 0.9rem;
+  }
+}
+
+/* Phones: the docked timer is one compact row: title + time | action | collapse. */
+@media (max-width: 640px) {
+  .feed-floating-live-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.25rem 0.6rem;
+    padding: 0.6rem 0.6rem 0.6rem 0.9rem;
+  }
+
+  .feed-floating-live-card .feed-floating-live-body {
+    order: 1;
+    display: grid;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .feed-floating-live-card .feed-floating-live-label {
+    display: none;
+  }
+
+  .feed-floating-live-card .feed-floating-live-title {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .feed-floating-live-card .feed-floating-live-time {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  .feed-floating-live-card .feed-floating-live-action {
+    order: 2;
+    width: auto;
+    min-height: 0;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.875rem;
+  }
+
+  .feed-floating-live-card .feed-floating-live-head {
+    order: 3;
+  }
+
+  .feed-floating-live-card .feed-floating-live-status {
+    display: none;
+  }
+
+  .feed-floating-live-card .feed-floating-live-error {
+    order: 4;
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}
