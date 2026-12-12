@@ -1,0 +1,327 @@
+/* My Sessions page. Loaded after index.css. */
+
+.my-sessions-page {
+  display: grid;
+  gap: var(--space-6, 1.5rem);
+}
+
+.my-sessions-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4, 1rem);
+  flex-wrap: wrap;
+}
+
+.my-sessions-page-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.my-sessions-page-subtitle {
+  margin: 0.2rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.my-sessions-cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md, 8px);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.my-sessions-cta:hover {
+  background: var(--accent-strong, var(--accent));
+  color: #fff;
+}
+
+/* Date range */
+.my-sessions-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.my-sessions-filter-label,
+.my-sessions-date-separator {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.my-sessions-date-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.my-sessions-date-group input {
+  width: auto;
+  min-height: 0;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.875rem;
+}
+
+.my-sessions-filter-clear,
+.my-sessions-filter-toggle,
+.my-sessions-page-button {
+  min-height: 0;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.my-sessions-filter-clear:hover,
+.my-sessions-filter-toggle:hover,
+.my-sessions-page-button:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
+.my-sessions-page-button:disabled {
+  opacity: 0.45;
+}
+
+/* Sections */
+.my-sessions-section {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+}
+
+.my-sessions-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3, 0.75rem);
+}
+
+.my-sessions-section-head h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.my-sessions-section-head p {
+  margin: 0.15rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+/* Stats */
+.my-sessions-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3, 0.75rem);
+}
+
+.my-sessions-stat-card {
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+  padding: var(--space-4, 1rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 12px);
+}
+
+.my-sessions-stat-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.my-sessions-stat-value {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 650;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.my-sessions-stat-value--compact,
+.my-sessions-stat-value--activity {
+  font-size: 1.25rem;
+  line-height: 1.6;
+}
+
+.my-sessions-stat-sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.my-sessions-progress-track {
+  height: 4px;
+  margin-top: 0.4rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.my-sessions-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+/* History list */
+.my-sessions-list {
+  display: grid;
+  gap: var(--space-2, 0.5rem);
+}
+
+.my-session-item {
+  display: grid;
+  gap: 0.6rem;
+  padding: var(--space-4, 1rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 12px);
+}
+
+.my-session-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3, 0.75rem);
+}
+
+.my-session-card-title {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.my-session-activity-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.my-session-timeline {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.my-session-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.my-session-status-badge.live {
+  background: var(--accent-soft);
+  color: var(--accent-strong, var(--accent));
+}
+
+.my-session-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.my-session-subtitle {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.9375rem;
+}
+
+.my-session-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+.my-session-fact {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.my-session-fact span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.my-session-fact strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.my-session-fact strong.live {
+  color: var(--accent-strong, var(--accent));
+}
+
+/* Filters panel, pagination and states */
+.my-sessions-history-filters {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  padding: var(--space-4, 1rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 12px);
+}
+
+.my-sessions-history-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3, 0.75rem);
+}
+
+.my-sessions-history-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.my-sessions-pagination-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 0.75rem);
+  padding-top: var(--space-2, 0.5rem);
+}
+
+.my-sessions-pagination-meta,
+.my-sessions-state,
+.my-sessions-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.my-sessions-empty {
+  padding: var(--space-6, 1.5rem);
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg, 12px);
+}
+
+.my-sessions-pagination-actions {
+  display: inline-flex;
+  gap: 0.5rem;
+}

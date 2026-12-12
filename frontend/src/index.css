@@ -608,6 +608,7 @@ nav button {
   
   
   
+  
   }
 
   .nav-inner {
@@ -619,10 +620,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-zone-right:empty {
     display: none;
+  
   
   
   
@@ -631,6 +634,7 @@ nav button {
   .brand-logo {
     height: 42px;
     max-width: 142px;
+  
   
   
   
@@ -643,11 +647,13 @@ nav button {
   
   
   
+  
   }
 
   .nav-zone-right {
     order: 2;
     margin-left: 0;
+  
   
   
   
@@ -658,10 +664,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-user-menu {
     margin-left: 0;
+  
   
   
   
@@ -680,10 +688,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-links.open {
     display: flex;
+  
   
   
   
@@ -695,10 +705,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-link.active::after {
     bottom: 0.1rem;
+  
   
   
   
@@ -714,6 +726,7 @@ nav button {
   
   
   
+  
   }
 
   .nav-search-panel {
@@ -726,10 +739,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-notifications-list {
     max-height: min(52vh, 380px);
+  
   
   
   
@@ -1010,6 +1025,7 @@ form {
   
   
   
+  
   }
 }
 
@@ -1226,6 +1242,7 @@ form {
   
   
   
+  
   }
 
   .live-companion-grid {
@@ -1233,10 +1250,12 @@ form {
   
   
   
+  
   }
 
   .live-companion-panel--goal .live-companion-stats {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -1737,10 +1756,12 @@ form {
   
   
   
+  
   }
 
   .live-session-layout.live-session-layout--stacked {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -1753,11 +1774,13 @@ form {
   
   
   
+  
   }
 
   .live-timer-block {
     justify-items: end;
     text-align: right;
+  
   
   
   
@@ -1769,6 +1792,7 @@ form {
   
   
   
+  
   }
 
   .live-session-actions {
@@ -1776,10 +1800,12 @@ form {
   
   
   
+  
   }
 
   .home-live-actions {
     justify-content: flex-start;
+  
   
   
   
@@ -2176,6 +2202,7 @@ form {
   
   
   
+  
   }
 
   .live-session-facts,
@@ -2183,6 +2210,7 @@ form {
     justify-items: start;
     padding-left: 0;
     padding-right: 0;
+  
   
   
   
@@ -2194,6 +2222,7 @@ form {
   
   
   
+  
   }
 
   .live-session-focus {
@@ -2201,10 +2230,12 @@ form {
   
   
   
+  
   }
 
   .live-session-today {
     gap: 0.5rem;
+  
   
   
   
@@ -3301,11 +3332,13 @@ form {
   
   
   
+  
   }
 
   .home-stack.room-panel-open > .home-room-panel {
     grid-column: 1;
     grid-row: auto;
+  
   
   
   
@@ -3319,10 +3352,12 @@ form {
   
   
   
+  
   }
 
   .home-room-panel-tabs {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -3333,6 +3368,7 @@ form {
   
   
   
+  
   }
 
   .session-room-status-line > span:not(.session-room-live-pill)::before {
@@ -3340,10 +3376,12 @@ form {
   
   
   
+  
   }
 
   .session-room-chat-item {
     max-width: 92%;
+  
   
   
   
@@ -3355,10 +3393,12 @@ form {
   
   
   
+  
   }
 
   .session-room-chat-bubble {
     max-width: 92%;
+  
   
   
   
@@ -3624,11 +3664,13 @@ form {
   
   
   
+  
   }
 
   .session-tools-stats,
   .session-tools-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  
   
   
   
@@ -3641,11 +3683,13 @@ form {
   
   
   
+  
   }
 
   .session-tools-stat:not(:last-child) {
     border-right: 0;
     padding-right: 0;
+  
   
   
   
@@ -3655,6 +3699,7 @@ form {
     border-radius: 9px;
     background: rgba(242, 249, 246, 0.86);
     padding: 0.42rem 0.48rem;
+  
   
   
   
@@ -3669,11 +3714,13 @@ form {
   
   
   
+  
   }
 
   .live-hero-meta-cluster {
     justify-content: center;
     width: 100%;
+  
   
   
   
@@ -3684,10 +3731,12 @@ form {
   
   
   
+  
   }
 
   .live-timer-ring-shell {
     width: min(100%, 190px);
+  
   
   
   
@@ -3699,11 +3748,13 @@ form {
   
   
   
+  
   }
 
   .live-session-today {
     justify-items: center;
     width: 100%;
+  
   
   
   
@@ -3718,10 +3769,12 @@ form {
   
   
   
+  
   }
 
   .live-session-action-bar button {
     width: 100%;
+  
   
   
   
@@ -3732,10 +3785,12 @@ form {
   
   
   
+  
   }
 
   .session-tools-panel {
     padding: 0.78rem;
+  
   
   
   
@@ -3747,10 +3802,12 @@ form {
   
   
   
+  
   }
 
   .session-tools-panel--notes .live-quick-note-textarea {
     min-height: 150px;
+  
   
   
   
@@ -3762,10 +3819,12 @@ form {
   
   
   
+  
   }
 
   .session-tools-room-button {
     width: 100%;
+  
   
   
   
@@ -4185,25 +4244,6 @@ form {
   flex-shrink: 0;
 }
 
-.my-sessions-cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.54rem 0.86rem;
-  border-radius: 11px;
-  border: 1px solid transparent;
-  background: var(--action-primary-bg);
-  color: var(--action-primary-text);
-  text-decoration: none;
-  font-weight: var(--font-weight-medium);
-  box-shadow: 0 8px 16px rgba(133, 79, 11, 0.2);
-}
-
-.my-sessions-cta:hover {
-  background: var(--action-primary-hover);
-  color: var(--action-primary-text);
-}
-
 .my-sessions-toolbar-card {
   border-color: rgba(209, 221, 228, 0.78);
   background:
@@ -4266,11 +4306,13 @@ form {
   
   
   
+  
   }
 
   .home-action-cluster {
     display: grid;
     gap: 0.55rem;
+  
   
   
   
@@ -4281,6 +4323,7 @@ form {
   
   
   
+  
   }
 
   .home-quick-start-row button {
@@ -4288,10 +4331,12 @@ form {
   
   
   
+  
   }
 
   .home-inline-fields {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -4303,11 +4348,13 @@ form {
   
   
   
+  
   }
 
   .my-sessions-toolbar {
     align-items: stretch;
     width: 100%;
+  
   
   
   
@@ -4319,10 +4366,12 @@ form {
   
   
   
+  
   }
 
   .my-sessions-date-actions {
     align-items: stretch;
+  
   
   
   
@@ -4333,10 +4382,12 @@ form {
   
   
   
+  
   }
 
   .activity-types-manager {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -4348,11 +4399,13 @@ form {
   
   
   
+  
   }
 
   .activity-types-list-panel,
   .activity-types-editor-panel {
     padding: 0.74rem 0.74rem 0.78rem;
+  
   
   
   
@@ -4364,10 +4417,12 @@ form {
   
   
   
+  
   }
 
   .activity-types-editor-form {
     max-width: none;
+  
   
   
   
@@ -4521,23 +4576,6 @@ form {
   white-space: nowrap;
 }
 
-.my-sessions-list {
-  display: grid;
-  gap: 0.6rem;
-  margin-top: 0.65rem;
-}
-
-.my-session-item {
-  border: 1px solid rgba(212, 223, 229, 0.8);
-  border-radius: 12px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(250, 252, 251, 0.92));
-  padding: 0.72rem 0.76rem;
-  box-shadow: 0 8px 20px rgba(14, 29, 43, 0.06);
-  display: grid;
-  gap: 0.44rem;
-}
-
 .my-session-head {
   display: flex;
   justify-content: space-between;
@@ -4580,128 +4618,6 @@ form {
   border-color: var(--action-secondary-border);
   color: var(--action-secondary-text);
   background: var(--action-secondary-hover-bg);
-}
-
-.my-sessions-history-filters {
-  margin-top: 0.52rem;
-  border: 1px solid rgba(211, 223, 230, 0.8);
-  border-radius: 12px;
-  background: rgba(249, 252, 252, 0.9);
-  padding: 0.58rem 0.62rem;
-  display: grid;
-  gap: 0.2rem;
-}
-
-.my-sessions-history-filter-grid {
-  gap: 0.58rem;
-}
-
-.my-sessions-history-filter-grid label {
-  margin-bottom: 0.2rem;
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.my-sessions-history-filter-actions {
-  justify-content: flex-end;
-}
-
-.my-session-history-item {
-  gap: 0.36rem;
-}
-
-.my-session-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.62rem;
-}
-
-.my-session-card-title {
-  min-width: 0;
-  display: grid;
-  gap: 0.14rem;
-}
-
-.my-session-activity-name {
-  margin: 0;
-  color: var(--text);
-  font-size: 0.96rem;
-  font-weight: var(--font-weight-medium);
-}
-
-.my-session-subtitle {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  line-height: 1.28;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.my-session-timeline {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-  color: var(--text-muted);
-  font-size: 0.78rem;
-}
-
-.my-session-timeline span {
-  display: inline-flex;
-  align-items: center;
-}
-
-.my-session-timeline span + span::before {
-  content: "·";
-  margin-right: 0.4rem;
-  color: rgba(109, 129, 142, 0.62);
-}
-
-.my-session-facts {
-  display: grid;
-  gap: 0.42rem;
-  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
-}
-
-.my-session-fact {
-  border: 1px solid rgba(215, 225, 231, 0.72);
-  border-radius: 10px;
-  background: rgba(253, 255, 255, 0.92);
-  padding: 0.42rem 0.5rem;
-  display: grid;
-  gap: 0.08rem;
-}
-
-.my-session-fact span {
-  color: var(--text-muted);
-  font-size: 0.69rem;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.my-session-fact strong {
-  color: var(--text);
-  font-size: 0.82rem;
-  line-height: 1.24;
-}
-
-.my-sessions-pagination-row {
-  margin-top: 0.64rem;
-  border-top: 1px solid rgba(214, 225, 231, 0.84);
-  padding-top: 0.58rem;
-}
-
-.my-sessions-pagination-meta {
-  font-size: 0.8rem;
 }
 
 .secondary-button {
@@ -5403,11 +5319,13 @@ form {
   
   
   
+  
   }
 
   .friend-row-actions {
     width: 100%;
     justify-content: flex-end;
+  
   
   
   
@@ -5418,10 +5336,12 @@ form {
   
   
   
+  
   }
 
   .friends-top {
     padding: 0.66rem 0.7rem 0.58rem;
+  
   
   
   
@@ -6272,10 +6192,12 @@ form {
   
   
   
+  
   }
 
   .feed-floating-live-pill {
     justify-content: flex-start;
+  
   
   
   
@@ -6707,10 +6629,12 @@ form {
   
   
   
+  
   }
 
   .user-profile-header-summary {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  
   
   
   
@@ -6721,10 +6645,12 @@ form {
   
   
   
+  
   }
 
   .user-profile-detail-grid {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -6737,6 +6663,7 @@ form {
   
   
   
+  
   }
 
   .user-profile-stats-grid {
@@ -6744,10 +6671,12 @@ form {
   
   
   
+  
   }
 
   .user-profile-chart-grid {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -6759,10 +6688,12 @@ form {
   
   
   
+  
   }
 
   .user-profile-donut-legend {
     width: 100%;
+  
   
   
   
@@ -7195,11 +7126,13 @@ form {
   
   
   
+  
   }
 
   .session-complete-check {
     width: 3.7rem;
     height: 3.7rem;
+  
   
   
   
@@ -7210,10 +7143,12 @@ form {
   
   
   
+  
   }
 
   .session-complete-actions {
     flex-direction: column-reverse;
+  
   
   
   
@@ -7225,10 +7160,12 @@ form {
   
   
   
+  
   }
 
   .goal-reached-actions {
     flex-direction: column-reverse;
+  
   
   
   
@@ -7237,6 +7174,7 @@ form {
   .goal-reached-actions button {
     width: 100%;
     justify-content: center;
+  
   
   
   
@@ -7684,9 +7622,7 @@ li {
 :root[data-theme="dark"] .my-sessions-toolbar-card,
 :root[data-theme="dark"] .my-sessions-stats-card,
 :root[data-theme="dark"] .my-sessions-history-card,
-:root[data-theme="dark"] .my-sessions-history-filters,
 :root[data-theme="dark"] .summary-stat-card,
-:root[data-theme="dark"] .my-session-item,
 :root[data-theme="dark"] .activity-types-list-panel,
 :root[data-theme="dark"] .activity-types-editor-panel,
 :root[data-theme="dark"] .activity-type-list-item,
@@ -7713,9 +7649,7 @@ li {
 :root:not([data-theme="light"]) .my-sessions-toolbar-card,
 :root:not([data-theme="light"]) .my-sessions-stats-card,
 :root:not([data-theme="light"]) .my-sessions-history-card,
-:root:not([data-theme="light"]) .my-sessions-history-filters,
 :root:not([data-theme="light"]) .summary-stat-card,
-:root:not([data-theme="light"]) .my-session-item,
 :root:not([data-theme="light"]) .activity-types-list-panel,
 :root:not([data-theme="light"]) .activity-types-editor-panel,
 :root:not([data-theme="light"]) .activity-type-list-item,
@@ -7736,12 +7670,12 @@ li {
   
   
   
+  
   }
 }
 
 /* Dark Surface Safety Patch (inner controls) */
 
-:root[data-theme="dark"] .my-session-fact,
 :root[data-theme="dark"] .home-live-primary-group,
 :root[data-theme="dark"] .live-goal-summary,
 :root[data-theme="dark"] .live-goal-progress,
@@ -7829,239 +7763,6 @@ li {
 
 /* My Sessions v3 polish */
 
-.my-sessions-page {
-  display: grid;
-  gap: 1.15rem;
-}
-
-.my-sessions-page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.my-sessions-page-title {
-  margin: 0;
-  color: var(--text);
-  font-size: clamp(1.55rem, 3vw, 2rem);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: -0.035em;
-  line-height: 1.12;
-}
-
-.my-sessions-page-subtitle {
-  margin: 0.25rem 0 0;
-  color: var(--text-subtle);
-  font-size: 0.9rem;
-}
-
-.my-sessions-cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.35rem;
-  padding: 0.55rem 0.95rem;
-  border: 0.5px solid color-mix(in srgb, var(--action-primary-bg) 72%, var(--border));
-  border-radius: 8px;
-  background: var(--action-primary-bg);
-  color: var(--action-primary-text);
-  font-size: 0.92rem;
-  font-weight: var(--font-weight-medium);
-  line-height: 1;
-  text-decoration: none;
-  box-shadow: none;
-  white-space: nowrap;
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-
-.my-sessions-cta:hover {
-  background: var(--action-primary-hover);
-  border-color: var(--action-primary-hover);
-  color: var(--action-primary-text);
-}
-
-.my-sessions-filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.72rem;
-  flex-wrap: wrap;
-  padding: 0.78rem 0.92rem;
-  border: 0.5px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-muted);
-}
-
-.my-sessions-filter-label,
-.my-sessions-date-group label,
-.my-sessions-history-filter-grid label,
-.my-session-fact span {
-  color: var(--text-subtle);
-  font-size: 0.68rem;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-}
-
-.my-sessions-date-group {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.my-sessions-date-group label {
-  display: inline-flex;
-  margin: 0;
-}
-
-.my-sessions-date-group input {
-  width: 142px;
-  min-height: 2.1rem;
-  padding: 0.42rem 0.58rem;
-  border: 0.5px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text-muted);
-  font-size: 0.84rem;
-}
-
-.my-sessions-date-group input:hover {
-  border-color: color-mix(in srgb, var(--text-subtle) 44%, var(--border));
-}
-
-.my-sessions-date-group input:focus {
-  outline: none;
-  border-color: var(--action-secondary-border);
-  background: color-mix(in srgb, var(--status-amber-bg) 35%, var(--surface));
-}
-
-.my-sessions-date-separator {
-  color: var(--text-subtle);
-  font-size: 0.8rem;
-}
-
-.my-sessions-filter-clear,
-.my-sessions-filter-toggle,
-.my-sessions-page-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.12rem;
-  padding: 0.45rem 0.78rem;
-  border: 0.5px solid color-mix(in srgb, var(--action-secondary-border) 42%, var(--border));
-  border-radius: 8px;
-  background: transparent;
-  color: var(--action-secondary-text);
-  font-size: 0.82rem;
-  font-weight: var(--font-weight-medium);
-  box-shadow: none;
-  white-space: nowrap;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-
-.my-sessions-filter-clear:hover,
-.my-sessions-filter-toggle:hover,
-.my-sessions-filter-toggle.open,
-.my-sessions-page-button:hover:not(:disabled) {
-  border-color: var(--action-secondary-border);
-  background: var(--action-secondary-hover-bg);
-  color: var(--action-secondary-text);
-}
-
-.my-sessions-section {
-  display: grid;
-  gap: 0.8rem;
-}
-
-.my-sessions-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.7rem;
-}
-
-.my-sessions-stat-card {
-  display: grid;
-  gap: 0.28rem;
-  min-width: 0;
-  padding: 0.92rem 1rem;
-  border: 0.5px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-muted);
-  box-shadow: none;
-}
-
-.my-sessions-stat-label {
-  margin: 0 0 0.1rem;
-  color: var(--text-subtle);
-  font-size: 0.68rem;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.my-sessions-stat-value {
-  margin: 0;
-  color: var(--text);
-  font-size: 1.45rem;
-  font-weight: var(--font-weight-medium);
-  letter-spacing: -0.035em;
-  line-height: 1.05;
-}
-
-.my-sessions-stat-value--compact {
-  font-size: clamp(1.05rem, 1.8vw, 1.25rem);
-  letter-spacing: -0.025em;
-}
-
-.my-sessions-stat-value--activity {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 1rem;
-  letter-spacing: -0.015em;
-}
-
-.my-sessions-stat-sub {
-  margin: 0;
-  color: var(--action-secondary-text);
-  font-size: 0.76rem;
-}
-
-.my-sessions-stat-sub.muted {
-  color: var(--text-subtle);
-}
-
-.my-sessions-progress-track {
-  height: 2px;
-  margin-top: 0.32rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--border) 82%, transparent);
-}
-
-.my-sessions-progress-fill {
-  display: block;
-  height: 100%;
-  min-width: 0;
-  border-radius: inherit;
-}
-
-.my-sessions-progress-fill.amber {
-  background: var(--action-primary-bg);
-}
-
-.my-sessions-progress-fill.teal {
-  background: var(--tone-teal-text);
-}
-
-.my-sessions-history-section {
-  padding-top: 0.15rem;
-}
-
-.my-sessions-section-head,
 .my-sessions-panel-head {
   display: flex;
   align-items: flex-start;
@@ -8069,7 +7770,6 @@ li {
   gap: 0.9rem;
 }
 
-.my-sessions-section-head h2,
 .my-sessions-panel-head h3 {
   margin: 0;
   color: var(--text);
@@ -8082,136 +7782,10 @@ li {
   font-size: 0.92rem;
 }
 
-.my-sessions-section-head p,
 .my-sessions-tight-copy {
   margin: 0.15rem 0 0;
   color: var(--text-subtle);
   font-size: 0.82rem;
-}
-
-.my-sessions-history-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.my-sessions-history-filters {
-  margin-top: 0;
-  padding: 0.72rem;
-  border: 0.5px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-muted);
-  box-shadow: none;
-}
-
-.my-sessions-history-filter-grid {
-  margin-top: 0;
-  gap: 0.62rem;
-}
-
-.my-sessions-history-filter-grid label {
-  display: block;
-  margin: 0 0 0.25rem;
-}
-
-.my-sessions-history-filter-grid select {
-  min-height: 2.12rem;
-  padding: 0.42rem 0.58rem;
-  border: 0.5px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.86rem;
-}
-
-.my-sessions-history-filter-grid select:focus {
-  outline: none;
-  border-color: var(--action-secondary-border);
-}
-
-.my-sessions-history-filter-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 0.62rem;
-}
-
-.my-sessions-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.52rem;
-  margin-top: 0;
-}
-
-.my-session-item {
-  display: grid;
-  gap: 0.68rem;
-  padding: 0.9rem 1rem;
-  border: 0.5px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: none;
-}
-
-.my-session-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.8rem;
-}
-
-.my-session-card-title {
-  display: grid;
-  gap: 0.16rem;
-  min-width: 0;
-}
-
-.my-session-activity-name {
-  margin: 0;
-  color: var(--text);
-  font-size: 0.98rem;
-  font-weight: var(--font-weight-medium);
-  line-height: 1.2;
-}
-
-.my-session-timeline {
-  margin: 0;
-  color: var(--text-subtle);
-  font-size: 0.8rem;
-  line-height: 1.35;
-}
-
-.my-session-status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.34rem;
-  flex-shrink: 0;
-  padding: 0.22rem 0.58rem;
-  border: 0.5px solid transparent;
-  border-radius: 999px;
-  font-size: 0.74rem;
-  font-weight: var(--font-weight-medium);
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.my-session-status-badge.live {
-  border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
-  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
-  color: var(--danger);
-}
-
-.my-session-status-badge.completed {
-  border-color: color-mix(in srgb, var(--tone-teal-text) 26%, var(--border));
-  background: var(--tone-teal-bg);
-  color: var(--tone-teal-text);
-}
-
-.my-session-live-dot {
-  width: 0.38rem;
-  height: 0.38rem;
-  border-radius: 999px;
-  background: currentColor;
-  animation: mySessionLivePulse 1.8s ease-in-out infinite;
 }
 
 @keyframes mySessionLivePulse {
@@ -8226,52 +7800,6 @@ li {
   }
 }
 
-.my-session-subtitle {
-  margin: 0;
-  padding: 0.52rem 0.65rem;
-  border-left: 2px solid color-mix(in srgb, var(--border) 78%, var(--text-subtle));
-  border-radius: 6px;
-  background: var(--surface-muted);
-  color: var(--text-muted);
-  font-size: 0.83rem;
-  font-style: italic;
-  line-height: 1.35;
-}
-
-.my-session-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.my-session-fact {
-  display: grid;
-  gap: 0.16rem;
-  flex: 1 1 150px;
-  min-width: 0;
-  padding: 0.55rem 0.68rem;
-  border: 0.5px solid var(--border-soft);
-  border-radius: 8px;
-  background: var(--surface-muted);
-  box-shadow: none;
-}
-
-.my-session-fact span {
-  margin: 0;
-}
-
-.my-session-fact strong {
-  color: var(--text);
-  font-size: 0.92rem;
-  font-weight: var(--font-weight-medium);
-  line-height: 1.2;
-}
-
-.my-session-fact strong.live {
-  color: var(--danger);
-}
-
-.my-session-fact strong.done,
 .my-session-visibility--public {
   color: var(--tone-teal-text);
 }
@@ -8279,45 +7807,6 @@ li {
 .my-session-visibility--friends,
 .my-session-visibility--private {
   color: var(--text-muted);
-}
-
-.my-sessions-pagination-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
-  margin-top: 0;
-  padding-top: 0.68rem;
-  border-top: 0.5px solid var(--border);
-}
-
-.my-sessions-pagination-meta {
-  margin: 0;
-  color: var(--text-subtle);
-  font-size: 0.82rem;
-}
-
-.my-sessions-pagination-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.my-sessions-page-button:disabled {
-  border-color: var(--border-soft);
-  background: transparent;
-  color: var(--text-subtle);
-}
-
-.my-sessions-state,
-.my-sessions-empty {
-  margin: 0;
-  padding: 0.82rem 0.92rem;
-  border: 0.5px solid var(--border-soft);
-  border-radius: 12px;
-  background: var(--surface-muted);
-  color: var(--text-muted);
-  font-size: 0.9rem;
 }
 
 .my-sessions-insights-section {
@@ -8362,112 +7851,11 @@ li {
   background: var(--tone-teal-text);
 }
 
-@media (max-width: 900px) {
-  .my-sessions-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  
-  
-  
-  }
-}
-
 @media (max-width: 640px) {
-  .my-sessions-page-header,
-  .my-sessions-section-head,
-  .my-sessions-panel-head,
-  .my-sessions-pagination-row {
+  .my-sessions-panel-head {
     align-items: stretch;
     flex-direction: column;
   
-  
-  
-  }
-
-  .my-sessions-cta,
-  .my-sessions-filter-clear,
-  .my-sessions-filter-toggle {
-    width: 100%;
-  
-  
-  
-  }
-
-  .my-sessions-filter-bar {
-    align-items: stretch;
-  
-  
-  
-  }
-
-  .my-sessions-date-group {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    width: 100%;
-  
-  
-  
-  }
-
-  .my-sessions-date-group input {
-    width: 100%;
-  
-  
-  
-  }
-
-  .my-sessions-date-separator {
-    display: none;
-  
-  
-  
-  }
-
-  .my-session-card-top {
-    align-items: flex-start;
-  
-  
-  
-  }
-
-  .my-sessions-pagination-actions {
-    width: 100%;
-  
-  
-  
-  }
-
-  .my-sessions-page-button {
-    flex: 1;
-  
-  
-  
-  }
-}
-
-@media (max-width: 420px) {
-  .my-sessions-stats-grid {
-    grid-template-columns: 1fr;
-  
-  
-  
-  }
-
-  .my-session-card-top {
-    flex-direction: column;
-  
-  
-  
-  }
-
-  .my-session-status-badge {
-    align-self: flex-start;
-  
-  
-  
-  }
-
-  .my-session-fact {
-    flex-basis: 100%;
   
   
   
@@ -8966,6 +8354,7 @@ li {
   
   
   
+  
   }
 
   .friends-toolbar {
@@ -8973,10 +8362,12 @@ li {
   
   
   
+  
   }
 
   .friends-toolbar-button {
     flex: 1 1 auto;
+  
   
   
   
@@ -8990,6 +8381,7 @@ li {
   
   
   
+  
   }
 
   .friend-row-actions,
@@ -9000,6 +8392,7 @@ li {
   
   
   
+  
   }
 
   .friend-row-actions .compact-button {
@@ -9007,10 +8400,12 @@ li {
   
   
   
+  
   }
 
   .friend-meta--single-line {
     max-width: 100%;
+  
   
   
   
@@ -9023,11 +8418,13 @@ li {
   
   
   
+  
   }
 
   .friends-stat-pill {
     flex: 1 1 100%;
     justify-content: center;
+  
   
   
   
@@ -9038,11 +8435,13 @@ li {
   
   
   
+  
   }
 
   .friends-section-card--accent,
   .friends-section-card--requests {
     padding: 0.72rem;
+  
   
   
   
