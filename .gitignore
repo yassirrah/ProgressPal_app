@@ -53,3 +53,9 @@ docker-compose.override.yml
 .idea/
 *.iml
 .vscode/
+
+# OS / IDE
+.DS_Store
+.idea/
+*.iml
+.vscode/

@@ -6,6 +6,7 @@ import {
   getStoredUser,
   postSessionRoomMessage,
 } from '../lib/api';
+import { toInitials } from '../lib/text';
 
 const normalizeRoomMessages = (payload) => {
   const rows = Array.isArray(payload?.content) ? payload.content : (Array.isArray(payload) ? payload : []);
@@ -42,17 +43,6 @@ const formatVisibilityLabel = (value) => {
   const raw = String(value).trim();
   if (!raw) return '';
   return `${raw.charAt(0)}${raw.slice(1).toLowerCase()}`;
-};
-
-const toInitials = (value) => {
-  const words = String(value || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (words.length === 0) return '?';
-  const first = words[0]?.[0] || '';
-  const second = words.length > 1 ? words[1]?.[0] || '' : words[0]?.[1] || '';
-  return `${first}${second}`.toUpperCase();
 };
 
 const SessionRoom = () => {

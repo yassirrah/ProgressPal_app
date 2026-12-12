@@ -89,8 +89,7 @@ Clients send heartbeats (`PATCH /api/sessions/{id}/heartbeat`). `app.sessions.fr
 
 - **PostgreSQL 15**, schema owned by **Flyway** (`db/migration`, V1 to V20). Hibernate runs with `ddl-auto: validate`.
 - **Keycloak 26** (optional, docker-compose `auth` profile) with its own Postgres; the realm is imported from `backend/keycloak/import/progresspal-realm.json`.
-- **Redis 7** is defined in docker-compose and `application.yml`, but no application code currently uses it.
-- `spring-boot-starter-websocket` is on the classpath, but there are no WebSocket/SSE endpoints; room updates are fetched over REST.
+- There are no WebSocket/SSE endpoints; room updates are fetched over REST.
 - springdoc OpenAPI (Swagger UI) and Spring Actuator are enabled; Tomcat access logs are configurable via `SERVER_TOMCAT_ACCESSLOG_*`.
 - Multi-stage `backend/Dockerfile` (JDK 17 build, JRE 17 runtime, `PORT` and `JAVA_OPTS` configurable).
 
