@@ -14,13 +14,7 @@ import org.progresspalbackend.progresspalbackend.domain.Session;
 
 import org.progresspalbackend.progresspalbackend.domain.User;
 import org.progresspalbackend.progresspalbackend.domain.Visibility;
-import org.progresspalbackend.progresspalbackend.dto.dashboard.DurationTrendPointDto;
 import org.progresspalbackend.progresspalbackend.dto.feed.FeedSessionDto;
-import org.progresspalbackend.progresspalbackend.dto.dashboard.MeDashboardByActivityTypeDto;
-import org.progresspalbackend.progresspalbackend.dto.dashboard.MeDashboardSummaryDto;
-import org.progresspalbackend.progresspalbackend.dto.dashboard.MeDashboardTrendsDto;
-import org.progresspalbackend.progresspalbackend.dto.dashboard.MetricTrendPointDto;
-import org.progresspalbackend.progresspalbackend.dto.dashboard.TopActivityTypeByTimeDto;
 import org.progresspalbackend.progresspalbackend.dto.session.SessionCreateDto;
 import org.progresspalbackend.progresspalbackend.dto.session.SessionDto;
 import org.progresspalbackend.progresspalbackend.dto.session.SessionGoalUpdateDto;
@@ -44,21 +38,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.Duration;
-import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.temporal.TemporalAdjusters;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -402,188 +388,12 @@ public class SessionService {
                                           @Nullable Visibility visibility,
                                           @Nullable String status,
                                           Pageable pageable) {
-        validateDateRange(from, to);
-        SessionStatusFilter statusFilter = parseStatus(status);
-        Specification<Session> spec = buildMySessionsSpec(userId, from, to, activityTypeId, visibility, statusFilter);
+        SessionQuerySupport.validateDateRange(from, to);
+        SessionQuerySupport.SessionStatusFilter statusFilter = SessionQuerySupport.parseStatus(status);
+        Specification<Session> spec = SessionQuerySupport.buildMySessionsSpec(userId, from, to, activityTypeId, visibility, statusFilter);
         Page<Session> sessions = sessionRepo.findAll(spec, pageable);
         SessionSocialSummaries summaries = loadSocialSummaries(sessions.getContent(), userId);
         return sessions.map(session -> toSessionDto(session, summaries));
-    }
-
-    @Transactional
-    public MeDashboardSummaryDto getMyDashboardSummary(UUID userId,
-                                                       @Nullable LocalDate from,
-                                                       @Nullable LocalDate to) {
-        validateDateRange(from, to);
-
-        Specification<Session> spec = buildMySessionsSpec(
-                userId,
-                from,
-                to,
-                null,
-                null,
-                SessionStatusFilter.ALL
-        );
-
-        List<Session> sessions = sessionRepo.findAll(spec);
-        Instant now = Instant.now();
-
-        long totalDurationSeconds = 0;
-        Set<LocalDate> activeDays = new HashSet<>();
-        Map<UUID, Long> durationByTypeId = new HashMap<>();
-
-        for (Session session : sessions) {
-            activeDays.add(session.getStartedAt().atOffset(ZoneOffset.UTC).toLocalDate());
-
-            long durationSeconds = computeSessionDurationSeconds(session, now);
-            totalDurationSeconds += durationSeconds;
-
-            UUID activityTypeId = session.getActivityType().getId();
-            durationByTypeId.merge(activityTypeId, durationSeconds, Long::sum);
-        }
-
-        Map<UUID, String> typeNamesById = typeRepo.findAllById(durationByTypeId.keySet()).stream()
-                .collect(Collectors.toMap(ActivityType::getId, ActivityType::getName, (a, b) -> a));
-
-        List<TopActivityTypeByTimeDto> top = durationByTypeId.entrySet().stream()
-                .sorted(
-                        Comparator.<Map.Entry<UUID, Long>>comparingLong(Map.Entry::getValue)
-                                .reversed()
-                                .thenComparing(entry -> typeNamesById.getOrDefault(entry.getKey(), ""))
-                                .thenComparing(Map.Entry::getKey)
-                )
-                .limit(3)
-                .map(entry -> new TopActivityTypeByTimeDto(
-                        entry.getKey(),
-                        typeNamesById.getOrDefault(entry.getKey(), "Unknown"),
-                        entry.getValue()
-                ))
-                .toList();
-
-        return new MeDashboardSummaryDto(
-                sessions.size(),
-                totalDurationSeconds,
-                activeDays.size(),
-                top
-        );
-    }
-
-    @Transactional
-    public List<MeDashboardByActivityTypeDto> getMyDashboardByActivityType(UUID userId,
-                                                                           @Nullable LocalDate from,
-                                                                           @Nullable LocalDate to) {
-        validateDateRange(from, to);
-
-        Specification<Session> spec = buildMySessionsSpec(
-                userId,
-                from,
-                to,
-                null,
-                null,
-                SessionStatusFilter.ALL
-        );
-
-        List<Session> sessions = sessionRepo.findAll(spec);
-        Instant now = Instant.now();
-        Map<UUID, ActivityTypeAggregate> aggregates = new HashMap<>();
-
-        for (Session session : sessions) {
-            ActivityType activityType = session.getActivityType();
-            UUID activityTypeId = activityType.getId();
-            MetricKind metricKind = activityType.getMetricKind() == null ? MetricKind.NONE : activityType.getMetricKind();
-
-            ActivityTypeAggregate aggregate = aggregates.computeIfAbsent(activityTypeId, ignoredId ->
-                    new ActivityTypeAggregate(
-                            activityTypeId,
-                            activityType.getName(),
-                            metricKind,
-                            metricKind == MetricKind.NONE ? null : activityType.getMetricLabel()
-                    )
-            );
-
-            aggregate.totalSessions++;
-            aggregate.totalDurationSeconds += computeSessionDurationSeconds(session, now);
-
-            if (aggregate.metricKind != MetricKind.NONE && session.getMetricValue() != null) {
-                aggregate.totalMetricValue = aggregate.totalMetricValue.add(session.getMetricValue());
-            }
-        }
-
-        return aggregates.values().stream()
-                .sorted(
-                        Comparator.comparingLong(ActivityTypeAggregate::getTotalDurationSeconds).reversed()
-                                .thenComparing(ActivityTypeAggregate::getName)
-                                .thenComparing(ActivityTypeAggregate::getActivityTypeId)
-                )
-                .map(ActivityTypeAggregate::toDto)
-                .toList();
-    }
-
-    @Transactional
-    public MeDashboardTrendsDto getMyDashboardTrends(UUID userId,
-                                                     @Nullable LocalDate from,
-                                                     @Nullable LocalDate to,
-                                                     String bucketRaw,
-                                                     @Nullable UUID metricActivityTypeId) {
-        validateDateRange(from, to);
-        TrendBucket bucket = parseTrendBucket(bucketRaw);
-
-        Specification<Session> spec = buildMySessionsSpec(
-                userId,
-                from,
-                to,
-                null,
-                null,
-                SessionStatusFilter.ALL
-        );
-
-        List<Session> sessions = sessionRepo.findAll(spec);
-        Instant now = Instant.now();
-
-        Map<LocalDate, Long> durationByBucket = new TreeMap<>();
-        for (Session session : sessions) {
-            LocalDate bucketStart = bucketStartOf(session.getStartedAt(), bucket);
-            durationByBucket.merge(bucketStart, computeSessionDurationSeconds(session, now), Long::sum);
-        }
-
-        List<DurationTrendPointDto> durationSeries = durationByBucket.entrySet().stream()
-                .map(entry -> new DurationTrendPointDto(entry.getKey(), entry.getValue()))
-                .toList();
-
-        String metricLabel = null;
-        List<MetricTrendPointDto> metricSeries = null;
-
-        if (metricActivityTypeId != null) {
-            ActivityType metricActivityType = typeRepo.findById(metricActivityTypeId)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ActivityType not found"));
-            MetricKind metricKind = metricActivityType.getMetricKind() == null ? MetricKind.NONE : metricActivityType.getMetricKind();
-
-            if (metricKind != MetricKind.NONE) {
-                metricLabel = metricActivityType.getMetricLabel();
-                Map<LocalDate, BigDecimal> metricByBucket = new TreeMap<>();
-                for (Session session : sessions) {
-                    if (!session.getActivityType().getId().equals(metricActivityTypeId)) {
-                        continue;
-                    }
-                    if (session.getMetricValue() == null) {
-                        continue;
-                    }
-                    LocalDate bucketStart = bucketStartOf(session.getStartedAt(), bucket);
-                    metricByBucket.merge(bucketStart, session.getMetricValue(), BigDecimal::add);
-                }
-                metricSeries = metricByBucket.entrySet().stream()
-                        .map(entry -> new MetricTrendPointDto(entry.getKey(), entry.getValue()))
-                        .toList();
-            }
-        }
-
-        return new MeDashboardTrendsDto(
-                bucket.name(),
-                durationSeries,
-                metricActivityTypeId,
-                metricLabel,
-                metricSeries
-        );
     }
 
     private void validateStopMetric(ActivityType activityType, BigDecimal metricValue) {
@@ -678,20 +488,6 @@ public class SessionService {
         session.setGoalNote(goalNote);
     }
 
-    private Specification<Session> byUserId(UUID userId) {
-        return (root, query, cb) -> cb.equal(root.get("user").get("id"), userId);
-    }
-
-    private long computeSessionDurationSeconds(Session session, Instant now) {
-        Instant end = session.getEndedAt() == null ? now : session.getEndedAt();
-        long rawDurationSeconds = Math.max(0, Duration.between(session.getStartedAt(), end).getSeconds());
-        long pausedSeconds = session.getPausedDurationSeconds() == null ? 0L : session.getPausedDurationSeconds();
-        if (session.getPausedAt() != null) {
-            pausedSeconds += Math.max(0, Duration.between(session.getPausedAt(), end).getSeconds());
-        }
-        return Math.max(0, rawDurationSeconds - pausedSeconds);
-    }
-
     private void accruePausedDurationSeconds(Session session, Instant now) {
         if (session.getPausedAt() == null) {
             return;
@@ -720,126 +516,6 @@ public class SessionService {
                 ? session.getLastSentHeartBeat()
                 : session.getStartedAt();
         return freshnessBase.plus(sessionFreshnessProperties.getStaleAfter());
-    }
-
-    private LocalDate bucketStartOf(Instant instant, TrendBucket bucket) {
-        LocalDate day = instant.atOffset(ZoneOffset.UTC).toLocalDate();
-        if (bucket == TrendBucket.DAY) {
-            return day;
-        }
-        return day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-    }
-
-    private void validateDateRange(@Nullable LocalDate from, @Nullable LocalDate to) {
-        if (from != null && to != null && from.isAfter(to)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "'from' must be before or equal to 'to'");
-        }
-    }
-
-    private Specification<Session> buildMySessionsSpec(UUID userId,
-                                                       @Nullable LocalDate from,
-                                                       @Nullable LocalDate to,
-                                                       @Nullable UUID activityTypeId,
-                                                       @Nullable Visibility visibility,
-                                                       SessionStatusFilter statusFilter) {
-        Specification<Session> spec = Specification.where(byUserId(userId));
-
-        if (from != null) {
-            Instant fromInclusive = from.atStartOfDay().toInstant(ZoneOffset.UTC);
-            spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("startedAt"), fromInclusive));
-        }
-        if (to != null) {
-            Instant toExclusive = to.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
-            spec = spec.and((root, query, cb) -> cb.lessThan(root.get("startedAt"), toExclusive));
-        }
-        if (activityTypeId != null) {
-            spec = spec.and((root, query, cb) -> cb.equal(root.get("activityType").get("id"), activityTypeId));
-        }
-        if (visibility != null) {
-            spec = spec.and((root, query, cb) -> cb.equal(root.get("visibility"), visibility));
-        }
-        if (statusFilter == SessionStatusFilter.LIVE) {
-            spec = spec.and((root, query, cb) -> cb.isNull(root.get("endedAt")));
-        } else if (statusFilter == SessionStatusFilter.ENDED) {
-            spec = spec.and((root, query, cb) -> cb.isNotNull(root.get("endedAt")));
-        }
-
-        return spec;
-    }
-
-    private SessionStatusFilter parseStatus(@Nullable String raw) {
-        if (raw == null || raw.isBlank()) {
-            return SessionStatusFilter.ALL;
-        }
-        try {
-            return SessionStatusFilter.valueOf(raw.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid status. Use LIVE, ENDED, or ALL");
-        }
-    }
-
-    private enum SessionStatusFilter {
-        LIVE,
-        ENDED,
-        ALL
-    }
-
-    private TrendBucket parseTrendBucket(@Nullable String raw) {
-        if (raw == null || raw.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "bucket is required (DAY or WEEK)");
-        }
-        try {
-            return TrendBucket.valueOf(raw.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid bucket. Use DAY or WEEK");
-        }
-    }
-
-    private enum TrendBucket {
-        DAY,
-        WEEK
-    }
-
-    private static final class ActivityTypeAggregate {
-        private final UUID activityTypeId;
-        private final String name;
-        private final MetricKind metricKind;
-        private final String metricLabel;
-        private long totalDurationSeconds;
-        private long totalSessions;
-        private BigDecimal totalMetricValue;
-
-        private ActivityTypeAggregate(UUID activityTypeId, String name, MetricKind metricKind, String metricLabel) {
-            this.activityTypeId = activityTypeId;
-            this.name = name;
-            this.metricKind = metricKind;
-            this.metricLabel = metricLabel;
-            this.totalMetricValue = metricKind == MetricKind.NONE ? null : BigDecimal.ZERO;
-        }
-
-        private UUID getActivityTypeId() {
-            return activityTypeId;
-        }
-
-        private String getName() {
-            return name == null ? "" : name;
-        }
-
-        private long getTotalDurationSeconds() {
-            return totalDurationSeconds;
-        }
-
-        private MeDashboardByActivityTypeDto toDto() {
-            return new MeDashboardByActivityTypeDto(
-                    activityTypeId,
-                    name,
-                    null,
-                    totalDurationSeconds,
-                    totalSessions,
-                    metricKind == MetricKind.NONE ? null : totalMetricValue,
-                    metricKind == MetricKind.NONE ? null : metricLabel
-            );
-        }
     }
 
 }

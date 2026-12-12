@@ -9,6 +9,7 @@ import org.progresspalbackend.progresspalbackend.dto.dashboard.MeDashboardTrends
 import org.progresspalbackend.progresspalbackend.dto.session.SessionDto;
 import org.progresspalbackend.progresspalbackend.dto.user.UserAccountUpdateDto;
 import org.progresspalbackend.progresspalbackend.dto.user.UserDto;
+import org.progresspalbackend.progresspalbackend.service.MeDashboardService;
 import org.progresspalbackend.progresspalbackend.service.SessionService;
 import org.progresspalbackend.progresspalbackend.service.UserService;
 import org.springframework.data.domain.Page;
@@ -37,11 +38,13 @@ public class MeController {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final SessionService sessionService;
+    private final MeDashboardService meDashboardService;
     private final UserService userService;
     private final CurrentUser currentUser;
 
-    public MeController(SessionService sessionService, UserService userService, CurrentUser currentUser) {
+    public MeController(SessionService sessionService, MeDashboardService meDashboardService, UserService userService, CurrentUser currentUser) {
         this.sessionService = sessionService;
+        this.meDashboardService = meDashboardService;
         this.userService = userService;
         this.currentUser = currentUser;
     }
@@ -84,7 +87,7 @@ public class MeController {
                                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         UUID userId = currentUser.id(authentication);
-        return sessionService.getMyDashboardSummary(userId, from, to);
+        return meDashboardService.getMyDashboardSummary(userId, from, to);
     }
 
     @GetMapping("/dashboard/by-activity-type")
@@ -92,7 +95,7 @@ public class MeController {
                                                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         UUID userId = currentUser.id(authentication);
-        return sessionService.getMyDashboardByActivityType(userId, from, to);
+        return meDashboardService.getMyDashboardByActivityType(userId, from, to);
     }
 
     @GetMapping("/dashboard/trends")
@@ -102,7 +105,7 @@ public class MeController {
                                             @RequestParam String bucket,
                                             @RequestParam(required = false) UUID activityTypeId) {
         UUID userId = currentUser.id(authentication);
-        return sessionService.getMyDashboardTrends(userId, from, to, bucket, activityTypeId);
+        return meDashboardService.getMyDashboardTrends(userId, from, to, bucket, activityTypeId);
     }
 
     private Pageable clampPageable(Pageable pageable) {
