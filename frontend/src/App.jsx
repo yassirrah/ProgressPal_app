@@ -14,12 +14,10 @@ import SessionRoom from './components/SessionRoom';
 import Navbar from './components/Navbar';
 import { getLiveSession, getStoredUser, sendSessionHeartbeat } from './lib/api';
 import './App.css';
+import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT, STALE_PAUSED_NOTICE_KEY } from './lib/liveSession';
 
 const THEME_STORAGE_KEY = 'progresspal-theme';
 const HEARTBEAT_INTERVAL_MS = 45000;
-const LIVE_SESSION_REFRESHED_EVENT = 'progresspal-live-session-refreshed';
-const LIVE_SESSION_LOCAL_EVENT = 'progresspal-live-session-local';
-const STALE_PAUSED_NOTICE_KEY = 'progresspal-stale-paused-session-id';
 
 const resolveInitialTheme = () => {
   if (typeof window === 'undefined') return 'light';

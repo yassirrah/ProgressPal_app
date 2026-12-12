@@ -28,5 +28,7 @@ ProgressPal_app/
    └─ src/
       ├─ main.jsx, App.jsx   entry and router/auth state
       ├─ components/         pages and modals
-      └─ lib/                api.js (axios client), oidc.js (Keycloak OIDC)
+      └─ lib/                api.js (axios client), oidc.js (Keycloak OIDC),
+                             requestTelemetry.js (dev-only), liveSession.js (shared
+                             constants), feedHelpers.js / homeHelpers.js / text.js (pure helpers)
 ```
