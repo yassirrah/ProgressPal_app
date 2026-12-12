@@ -1,24 +1,17 @@
+/* App shell: a full-width top bar (see nav in index.css) above a centred content column. */
 .app-shell {
-  width: min(1240px, calc(100% - 1.5rem));
-  margin: 1.2rem auto 2rem;
+  min-height: 100vh;
 }
 
 .app-main {
-  margin-top: 1rem;
-  padding: 1.2rem;
-  border-radius: 18px;
-  border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  box-shadow: var(--shadow);
+  width: min(var(--page-max-width), calc(100% - 2rem));
+  margin: 0 auto;
+  padding: var(--space-6) 0 3rem;
 }
 
-body.focus-mode-active .app-shell {
-  width: min(1180px, calc(100% - 1rem));
-  margin: 0.85rem auto 1.35rem;
-}
-
-body.focus-mode-active .app-main {
-  margin-top: 0.5rem;
-  padding: 1rem 1.05rem;
-  border-radius: 18px;
+@media (max-width: 640px) {
+  .app-main {
+    width: calc(100% - 1.5rem);
+    padding-top: var(--space-5);
+  }
 }
