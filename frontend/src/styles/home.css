@@ -61,14 +61,8 @@
 }
 
 .home-start-form {
-  /* Opt out of the global form-as-card style. */
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  display: grid;
+  gap: 0.85rem;
 }
 
 .home-setup-flow {

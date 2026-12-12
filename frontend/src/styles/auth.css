@@ -266,14 +266,6 @@
 .auth-form {
   display: grid;
   gap: var(--space-3);
-  /* Opt out of the global form-as-card style. */
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
 }
 
 .auth-form label {

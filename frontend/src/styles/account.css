@@ -7,7 +7,7 @@
 .account-form {
   display: grid;
   gap: var(--space-4, 1rem);
-  margin: 0;
+  max-width: 560px;
   padding: var(--space-6, 1.5rem);
   background: var(--surface);
   border: 1px solid var(--border);
