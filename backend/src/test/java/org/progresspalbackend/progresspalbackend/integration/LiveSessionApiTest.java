@@ -11,6 +11,7 @@ import org.progresspalbackend.progresspalbackend.domain.Visibility;
 import org.progresspalbackend.progresspalbackend.repository.ActivityTypeRepository;
 import org.progresspalbackend.progresspalbackend.repository.SessionRepository;
 import org.progresspalbackend.progresspalbackend.repository.UserRepository;
+import org.progresspalbackend.progresspalbackend.service.MeDashboardService;
 import org.progresspalbackend.progresspalbackend.service.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -59,6 +60,7 @@ public class LiveSessionApiTest {
     @Autowired ActivityTypeRepository activityTypeRepo;
     @Autowired UserRepository userRepo;
     @Autowired SessionService sessionService;
+    @Autowired MeDashboardService meDashboardService;
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
@@ -311,7 +313,7 @@ public class LiveSessionApiTest {
         assertThat(paused.getPausedAt()).isEqualTo(expectedCutoff);
         assertThat(paused.getEndedAt()).isNull();
 
-        MeDashboardSummaryDto summary = sessionService.getMyDashboardSummary(user.getId(), null, null);
+        MeDashboardSummaryDto summary = meDashboardService.getMyDashboardSummary(user.getId(), null, null);
         long expectedDurationSeconds = Duration.between(startedAt, expectedCutoff).getSeconds();
         assertThat(summary.totalDurationSeconds()).isEqualTo(expectedDurationSeconds);
     }
