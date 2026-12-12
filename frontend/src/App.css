@@ -15,3 +15,36 @@
     padding-top: var(--space-5);
   }
 }
+
+/* Phones: keep the top bar on one row (logo, search, bell, avatar, menu). */
+@media (max-width: 640px) {
+  nav {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .brand-text {
+    font-size: 1rem;
+  }
+
+  .nav-user-name,
+  .nav-user-caret {
+    display: none;
+  }
+
+  .nav-user-chip {
+    padding: 2px;
+  }
+
+  .nav-user-actions {
+    gap: 0.35rem;
+  }
+
+  .app-main {
+    padding-inline: var(--space-3, 0.75rem);
+  }
+}
