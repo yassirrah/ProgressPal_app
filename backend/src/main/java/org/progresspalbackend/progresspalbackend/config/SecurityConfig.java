@@ -77,7 +77,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/users/search", "/api/users/*").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/users/*").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/users/*/profile").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/sessions").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/activity-types/*").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/activity-types/*").authenticated()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()

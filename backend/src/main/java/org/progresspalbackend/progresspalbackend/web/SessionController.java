@@ -15,7 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -25,9 +24,6 @@ public class SessionController {
 
     private final SessionService service;
     private final CurrentUser currentUser;
-
-    @GetMapping
-    public List<SessionDto> list() { return service.findAll(); }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

@@ -100,7 +100,8 @@ A flat React SPA built with Vite, Tailwind 4, axios and react-router 7.
 - `main.jsx` mounts `App.jsx`, which owns the router and auth/user state.
 - Routes: `/`, `/my-sessions`, `/activity-types`, `/feed`, `/friends`, `/account`, `/users/:userId/profile`, `/sessions/:sessionId/room`, `/auth/callback`, `/login`, `/signup`.
 - `components/`: page and modal components (Home, Feed, Friends, MySessions, SessionRoom, SessionDetailsModal, LiveSessionEngagement, SupportLiveViewModal, UserProfile, Account, ActivityTypes, Login, Signup, AuthCallback, Navbar, AuthValueColumn).
-- `lib/api.js`: axios client; `lib/oidc.js`: Keycloak OIDC flow.
+- `lib/api.js`: public API barrel. The axios client and interceptors live in `lib/apiClient.js`, token/user storage in `lib/authStorage.js`, and one module per domain in `lib/endpoints/`. `lib/oidc.js`: Keycloak OIDC flow.
+- Pages other than Home, Login and the OIDC callback are lazy-loaded per route (`React.lazy` in `App.jsx`).
 - `public/_redirects` supports SPA routing on static hosts.
 
 ## Testing

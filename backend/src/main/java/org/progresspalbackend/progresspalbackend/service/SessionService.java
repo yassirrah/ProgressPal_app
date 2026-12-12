@@ -93,10 +93,6 @@ public class SessionService {
         return toSessionDtoWithSocial(saved, userId);
     }
 
-    public List<SessionDto> findAll() {
-        return sessionRepo.findAll().stream().map(mapper::toDto).toList();
-    }
-
     @Transactional
     public SessionDto updateGoal(UUID id, UUID actorUserId, SessionGoalUpdateDto goalDto) {
         Session session = sessionRepo.findById(id)
@@ -231,11 +227,7 @@ public class SessionService {
     }
 
     public Page<FeedSessionDto> getFeedSessions(UUID actorUserId, Pageable pageable){
-        Set<UUID> friendIds = new LinkedHashSet<>();
-        friendRepository.findAllByUser_Id(actorUserId)
-                .forEach(friendship -> friendIds.add(friendship.getFriend().getId()));
-        friendRepository.findAllByFriend_Id(actorUserId)
-                .forEach(friendship -> friendIds.add(friendship.getUser().getId()));
+        Set<UUID> friendIds = new LinkedHashSet<>(friendRepository.findFriendIds(actorUserId));
 
         if (friendIds.isEmpty()) {
             return Page.empty(pageable);

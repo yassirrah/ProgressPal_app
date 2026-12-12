@@ -25,5 +25,23 @@ public interface SessionCommentRepository extends JpaRepository<SessionComment, 
             """)
     List<SessionAggregateCount> countBySessionIds(@Param("sessionIds") Collection<UUID> sessionIds);
 
-    long countByAuthor_IdAndSession_User_IdAndCreatedAtAfter(UUID authorId, UUID sessionOwnerId, Instant createdAt);
+    /** Comments the author wrote on other people's sessions since the cutoff, grouped by session owner. */
+    @Query("""
+            select c.session.user.id as userId, count(c.id) as count
+            from SessionComment c
+            where c.author.id = :authorId and c.createdAt > :cutoff
+            group by c.session.user.id
+            """)
+    List<UserAggregateCount> countByAuthorGroupedBySessionOwner(@Param("authorId") UUID authorId,
+                                                               @Param("cutoff") Instant cutoff);
+
+    /** Comments on the owner's sessions since the cutoff, grouped by author. */
+    @Query("""
+            select c.author.id as userId, count(c.id) as count
+            from SessionComment c
+            where c.session.user.id = :ownerId and c.createdAt > :cutoff
+            group by c.author.id
+            """)
+    List<UserAggregateCount> countOnOwnerSessionsGroupedByAuthor(@Param("ownerId") UUID ownerId,
+                                                                @Param("cutoff") Instant cutoff);
 }

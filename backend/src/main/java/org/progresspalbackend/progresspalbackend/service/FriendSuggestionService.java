@@ -1,16 +1,17 @@
 package org.progresspalbackend.progresspalbackend.service;
 
-import org.progresspalbackend.progresspalbackend.domain.Friendship;
 import org.progresspalbackend.progresspalbackend.domain.FriendshipStatus;
 import org.progresspalbackend.progresspalbackend.domain.ReactionType;
-import org.progresspalbackend.progresspalbackend.domain.Session;
 import org.progresspalbackend.progresspalbackend.domain.User;
 import org.progresspalbackend.progresspalbackend.dto.Friendship.FriendSuggestionDto;
 import org.progresspalbackend.progresspalbackend.repository.FriendRepository;
+import org.progresspalbackend.progresspalbackend.repository.FriendshipPair;
 import org.progresspalbackend.progresspalbackend.repository.FriendRequestRepository;
 import org.progresspalbackend.progresspalbackend.repository.SessionCommentRepository;
 import org.progresspalbackend.progresspalbackend.repository.SessionReactionRepository;
 import org.progresspalbackend.progresspalbackend.repository.SessionRepository;
+import org.progresspalbackend.progresspalbackend.repository.UserActivityTypeActivity;
+import org.progresspalbackend.progresspalbackend.repository.UserAggregateCount;
 import org.progresspalbackend.progresspalbackend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -52,9 +53,10 @@ public class FriendSuggestionService {
 
         int cappedLimit = Math.max(1, Math.min(limit, MAX_SUGGESTION_LIMIT));
 
-        List<Friendship> allFriendships = friendRepository.findAll();
-        Map<UUID, Set<UUID>> friendGraph = buildFriendGraph(allFriendships);
-        Set<UUID> actorFriendIds = friendGraph.getOrDefault(actorUserId, Set.of());
+        Set<UUID> actorFriendIds = new HashSet<>(friendRepository.findFriendIds(actorUserId));
+        Map<UUID, Set<UUID>> friendGraph = actorFriendIds.isEmpty()
+                ? Map.of()
+                : buildFriendGraph(friendRepository.findPairsTouching(actorFriendIds));
 
         Set<UUID> excludedIds = new HashSet<>(actorFriendIds);
         excludedIds.add(actorUserId);
@@ -79,19 +81,15 @@ public class FriendSuggestionService {
 
         Map<UUID, Set<UUID>> userActivityTypes = new HashMap<>();
         Set<UUID> recentlyActiveUserIds = new HashSet<>();
-        for (Session session : sessionRepository.findByStartedAtAfter(cutoff30d)) {
-            if (session.getUser() == null || session.getActivityType() == null) {
-                continue;
-            }
-            UUID userId = session.getUser().getId();
-            UUID activityTypeId = session.getActivityType().getId();
-            userActivityTypes.computeIfAbsent(userId, ignored -> new HashSet<>()).add(activityTypeId);
-
-            Instant startedAt = session.getStartedAt();
-            if (startedAt != null && !startedAt.isBefore(cutoff7d)) {
-                recentlyActiveUserIds.add(userId);
+        for (UserActivityTypeActivity row : sessionRepository.findActivityTypesStartedAfter(cutoff30d)) {
+            userActivityTypes.computeIfAbsent(row.getUserId(), ignored -> new HashSet<>()).add(row.getActivityTypeId());
+            Instant lastStartedAt = row.getLastStartedAt();
+            if (lastStartedAt != null && !lastStartedAt.isBefore(cutoff7d)) {
+                recentlyActiveUserIds.add(row.getUserId());
             }
         }
+
+        Map<UUID, Long> interactionsByUser = loadInteractionCounts(actorUserId, cutoff30d);
 
         Set<UUID> actorActivityTypes = userActivityTypes.getOrDefault(actorUserId, Set.of());
 
@@ -104,7 +102,7 @@ public class FriendSuggestionService {
                     actorActivityTypes,
                     userActivityTypes.getOrDefault(candidateId, Set.of())
             );
-            int interactionCount = countInteractions(actorUserId, candidateId, cutoff30d);
+            int interactionCount = (int) Math.min(Integer.MAX_VALUE, interactionsByUser.getOrDefault(candidateId, 0L));
             boolean recentlyActive = recentlyActiveUserIds.contains(candidateId);
 
             int score = (mutualFriends * MUTUAL_FRIEND_WEIGHT)
@@ -144,45 +142,36 @@ public class FriendSuggestionService {
                 .toList();
     }
 
-    private Map<UUID, Set<UUID>> buildFriendGraph(List<Friendship> friendships) {
+    private Map<UUID, Set<UUID>> buildFriendGraph(List<FriendshipPair> friendships) {
         Map<UUID, Set<UUID>> graph = new HashMap<>();
-        for (Friendship friendship : friendships) {
-            UUID userId = friendship.getUser().getId();
-            UUID friendId = friendship.getFriend().getId();
+        for (FriendshipPair friendship : friendships) {
+            UUID userId = friendship.getUserId();
+            UUID friendId = friendship.getFriendId();
             graph.computeIfAbsent(userId, ignored -> new HashSet<>()).add(friendId);
             graph.computeIfAbsent(friendId, ignored -> new HashSet<>()).add(userId);
         }
         return graph;
     }
 
-    private int countInteractions(UUID actorUserId, UUID candidateId, Instant cutoff) {
-        long comments = sessionCommentRepository.countByAuthor_IdAndSession_User_IdAndCreatedAtAfter(
-                actorUserId,
-                candidateId,
-                cutoff
-        ) + sessionCommentRepository.countByAuthor_IdAndSession_User_IdAndCreatedAtAfter(
-                candidateId,
-                actorUserId,
-                cutoff
+    /**
+     * Comments and likes exchanged between the actor and each other user since the cutoff,
+     * in both directions, keyed by the other user's id. Four grouped queries in total,
+     * instead of four count queries per candidate.
+     */
+    private Map<UUID, Long> loadInteractionCounts(UUID actorUserId, Instant cutoff) {
+        Map<UUID, Long> totals = new HashMap<>();
+        List<List<UserAggregateCount>> sources = List.of(
+                sessionCommentRepository.countByAuthorGroupedBySessionOwner(actorUserId, cutoff),
+                sessionCommentRepository.countOnOwnerSessionsGroupedByAuthor(actorUserId, cutoff),
+                sessionReactionRepository.countByUserGroupedBySessionOwner(actorUserId, ReactionType.LIKE, cutoff),
+                sessionReactionRepository.countOnOwnerSessionsGroupedByUser(actorUserId, ReactionType.LIKE, cutoff)
         );
-
-        long likes = sessionReactionRepository.countByUser_IdAndSession_User_IdAndTypeAndCreatedAtAfter(
-                actorUserId,
-                candidateId,
-                ReactionType.LIKE,
-                cutoff
-        ) + sessionReactionRepository.countByUser_IdAndSession_User_IdAndTypeAndCreatedAtAfter(
-                candidateId,
-                actorUserId,
-                ReactionType.LIKE,
-                cutoff
-        );
-
-        long total = comments + likes;
-        if (total > Integer.MAX_VALUE) {
-            return Integer.MAX_VALUE;
+        for (List<UserAggregateCount> rows : sources) {
+            for (UserAggregateCount row : rows) {
+                totals.merge(row.getUserId(), row.getCount(), Long::sum);
+            }
         }
-        return (int) total;
+        return totals;
     }
 
     private int countOverlap(Set<UUID> left, Set<UUID> right) {

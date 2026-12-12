@@ -109,10 +109,10 @@ class SessionApiTest {
                 .andExpect(jsonPath("$.userId").value(userId.toString()))
                 .andExpect(jsonPath("$.endedAt").doesNotExist());
 
-        // GET list (adjust if you return a paged envelope)
-        mvc.perform(get("/api/sessions").param("userId", userId.toString()))
+        // GET the owner's session list
+        mvc.perform(get("/api/users/{id}/sessions", userId).header("X-User-Id", userId.toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].title").value("JUnit post"));
+                .andExpect(jsonPath("$.content[0].title").value("JUnit post"));
 
         // repo sanity
         assertThat(sessionRepo.count()).isEqualTo(1);
