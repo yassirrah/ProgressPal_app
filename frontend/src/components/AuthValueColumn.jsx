@@ -42,21 +42,6 @@ const AuthValueColumn = () => (
         </div>
       </article>
     </div>
-
-    <div className="auth-login-stats">
-      <div className="auth-login-stat">
-        <strong>2.4k</strong>
-        <span>Active users</span>
-      </div>
-      <div className="auth-login-stat">
-        <strong>18k</strong>
-        <span>Sessions logged</span>
-      </div>
-      <div className="auth-login-stat">
-        <strong>94k</strong>
-        <span>Focus hours</span>
-      </div>
-    </div>
   </aside>
 );
 
