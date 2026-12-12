@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createSessionComment, getSessionComments } from '../lib/api';
 import {
   ensureLeadingMention,
@@ -13,7 +13,7 @@ import {
  * Comment and reply state for the feed cards: per-session comment lists,
  * composer and reply forms, and the handlers that load and post comments.
  */
-const useFeedComments = ({ currentUser }) => {
+const useFeedComments = ({ currentUser, feedItems }) => {
   const [commentsBySession, setCommentsBySession] = useState({});
   const [commentComposerOpenBySession, setCommentComposerOpenBySession] = useState({});
   const [commentDraftBySession, setCommentDraftBySession] = useState({});
@@ -48,6 +48,26 @@ const useFeedComments = ({ currentUser }) => {
       setCommentLoadingBySession((prev) => ({ ...prev, [sessionId]: false }));
     }
   }, [commentLoadingBySession, currentUser]);
+
+  // Keep loaded comment lists in step with the server. Once a session's comments are loaded the
+  // card shows the loaded list, so comments added or deleted by other people would never appear
+  // (or change the count) while the feed keeps polling. When a refresh reports a comment count that
+  // no longer matches the loaded list, reload that session's comments once for that count.
+  const syncedServerCountRef = useRef({});
+  useEffect(() => {
+    feedItems.forEach((item) => {
+      const loaded = commentsBySession[item.id];
+      const serverCount = item.commentCount;
+      if (!Array.isArray(loaded) || typeof serverCount !== 'number') return;
+      if (loaded.length === serverCount) {
+        delete syncedServerCountRef.current[item.id];
+        return;
+      }
+      if (syncedServerCountRef.current[item.id] === serverCount) return;
+      syncedServerCountRef.current[item.id] = serverCount;
+      void loadCommentsForSession(item.id);
+    });
+  }, [feedItems, commentsBySession, loadCommentsForSession]);
 
   const handleToggleCommentComposer = (sessionId) => {
     const loadedComments = commentsBySession[sessionId];
