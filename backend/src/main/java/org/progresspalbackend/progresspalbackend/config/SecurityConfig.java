@@ -70,7 +70,8 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/ping").permitAll()
+                        .requestMatchers("/api/ping", "/error").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users").authenticated()
@@ -98,7 +99,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/feed").authenticated()
                         .requestMatchers("/api/friends/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/users/*/sessions").authenticated()
-                        .anyRequest().permitAll())
+                        // Deny by default: a new endpoint needs a login unless it is listed as public above.
+                        .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(this::convertJwtAuthentication))
                         .authenticationEntryPoint((request, response, ex) ->
