@@ -1,17 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createSession,
-  decideSessionJoinRequest,
   getActivityTypes,
-  getIncomingSessionJoinRequests,
   getLiveSession,
-  markAllNotificationsRead,
   getMySessions,
-  getSessionRoomMessages,
-  getSessionRoomState,
   getStoredUser,
   pauseSession,
-  postSessionRoomMessage,
   resumeSession,
   stopSession,
   updateSessionGoal,
@@ -20,13 +14,14 @@ import {
 import AppToast from './AppToast';
 import HomeContextRail from './home/HomeContextRail';
 import LiveSessionCard from './home/LiveSessionCard';
+import useRoomPanel from '../hooks/useRoomPanel';
 import RoomPanel from './home/RoomPanel';
 import SessionToolsCard from './home/SessionToolsCard';
 import StartSessionCard from './home/StartSessionCard';
 import GoalReachedModal from './home/GoalReachedModal';
 import SessionCompleteModal from './home/SessionCompleteModal';
 import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT, STALE_PAUSED_NOTICE_KEY } from '../lib/liveSession';
-import { countSessionsWithinDays, formatDurationLabel, formatNumber, formatTimeHmsFromMinutes, getCurrentStreak, getLongestStreakThisMonth, normalizeRoomMessages, parseTimeTargetToMinutes } from '../lib/homeHelpers';
+import { countSessionsWithinDays, formatDurationLabel, formatNumber, formatTimeHmsFromMinutes, getCurrentStreak, getLongestStreakThisMonth, parseTimeTargetToMinutes } from '../lib/homeHelpers';
 
 const Home = () => {
   const user = useMemo(() => getStoredUser(), []);
@@ -74,18 +69,29 @@ const Home = () => {
   const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [goalEnabled, setGoalEnabled] = useState(false);
-  const [roomPanelOpen, setRoomPanelOpen] = useState(false);
-  const [roomPanelLoading, setRoomPanelLoading] = useState(false);
-  const [roomPanelError, setRoomPanelError] = useState('');
-  const [roomPanelTab, setRoomPanelTab] = useState('requests');
-  const [incomingJoinRequests, setIncomingJoinRequests] = useState([]);
-  const [roomState, setRoomState] = useState(null);
-  const [roomMessages, setRoomMessages] = useState([]);
-  const [roomMessageDraft, setRoomMessageDraft] = useState('');
-  const [sendingRoomMessage, setSendingRoomMessage] = useState(false);
-  const [decidingJoinRequestId, setDecidingJoinRequestId] = useState('');
-  const roomPanelChatListRef = useRef(null);
-  const roomPanelMessageInputRef = useRef(null);
+  const {
+    roomPanelOpen,
+    setRoomPanelOpen,
+    roomPanelLoading,
+    roomPanelError,
+    roomPanelTab,
+    setRoomPanelTab,
+    incomingJoinRequests,
+    roomMessages,
+    roomMessageDraft,
+    setRoomMessageDraft,
+    sendingRoomMessage,
+    decidingJoinRequestId,
+    roomPanelChatListRef,
+    roomPanelMessageInputRef,
+    handleJoinRequestDecision,
+    handleSendRoomPanelMessage,
+    pendingRequestCount,
+    roomMemberCount,
+    roomPanelParticipants,
+    roomAlertBadgeCount,
+    openRoomPanel,
+  } = useRoomPanel({ user, liveSession });
   const sessionCompleteReflectionRef = useRef(null);
   const previousTimeGoalDoneBySessionRef = useRef(new Map());
   const timeGoalPromptShownSessionIdsRef = useRef(new Set());
@@ -178,16 +184,6 @@ const Home = () => {
     setGoalPanelOpen(false);
     setSessionToolsOpen(false);
     setGoalReachedPromptOpen(false);
-    setRoomPanelOpen(false);
-    setRoomPanelLoading(false);
-    setRoomPanelError('');
-    setRoomPanelTab('requests');
-    setIncomingJoinRequests([]);
-    setRoomState(null);
-    setRoomMessages([]);
-    setRoomMessageDraft('');
-    setSendingRoomMessage(false);
-    setDecidingJoinRequestId('');
     setMetricProgressDraft('');
     setSessionNotice('');
     setSessionError('');
@@ -780,94 +776,6 @@ const Home = () => {
     setStopPanelOpen(true);
   };
 
-  const loadPendingJoinRequestCount = useCallback(async (options = {}) => {
-    const { silent = false } = options;
-    if (!user?.id || !liveSession?.id) return;
-
-    try {
-      const incoming = await getIncomingSessionJoinRequests(user.id, liveSession.id, {
-        initiator: 'Home:joinRequestPoll',
-      });
-      setIncomingJoinRequests(Array.isArray(incoming) ? incoming : []);
-    } catch (err) {
-      if (!silent || roomPanelOpen) {
-        setRoomPanelError(err.message || 'Failed to load incoming join requests');
-      }
-    }
-  }, [liveSession?.id, roomPanelOpen, user?.id]);
-
-  const loadRoomBadgeState = useCallback(async (options = {}) => {
-    const { silent = false } = options;
-    if (!user?.id || !liveSession?.id) return;
-
-    await loadPendingJoinRequestCount({ silent });
-  }, [liveSession?.id, loadPendingJoinRequestCount, user?.id]);
-
-  const loadRoomPanelData = useCallback(async (options = {}) => {
-    const { silent = false } = options;
-    if (!user?.id || !liveSession?.id) return;
-
-    if (!silent) {
-      setRoomPanelLoading(true);
-    }
-
-    try {
-      setRoomPanelError('');
-      const [incoming, room, messagesPage] = await Promise.all([
-        getIncomingSessionJoinRequests(user.id, liveSession.id, { initiator: 'Home:roomPanelPoll' }),
-        getSessionRoomState(user.id, liveSession.id, { initiator: 'Home:roomPanelPoll' }),
-        getSessionRoomMessages(user.id, liveSession.id, 0, 50, { initiator: 'Home:roomPanelPoll' }),
-      ]);
-      setIncomingJoinRequests(Array.isArray(incoming) ? incoming : []);
-      setRoomState(room || null);
-      setRoomMessages(normalizeRoomMessages(messagesPage));
-    } catch (err) {
-      if (!silent || roomPanelOpen) {
-        setRoomPanelError(err.message || 'Failed to load room panel');
-      }
-    } finally {
-      if (!silent) {
-        setRoomPanelLoading(false);
-      }
-    }
-  }, [liveSession?.id, roomPanelOpen, user?.id]);
-
-  const handleJoinRequestDecision = async (requestId, decision) => {
-    if (!user?.id || !liveSession?.id || !requestId) return;
-    try {
-      setDecidingJoinRequestId(requestId);
-      setRoomPanelError('');
-      await decideSessionJoinRequest(user.id, liveSession.id, requestId, decision);
-      await loadRoomPanelData({ silent: true });
-    } catch (err) {
-      setRoomPanelError(err.message || 'Failed to update join request');
-    } finally {
-      setDecidingJoinRequestId('');
-    }
-  };
-
-  const handleSendRoomPanelMessage = async (event) => {
-    event.preventDefault();
-    if (!user?.id || !liveSession?.id) return;
-
-    const content = roomMessageDraft.trim();
-    if (!content) return;
-
-    try {
-      setSendingRoomMessage(true);
-      setRoomPanelError('');
-      const created = await postSessionRoomMessage(user.id, liveSession.id, content);
-      setRoomMessages((prev) => normalizeRoomMessages([...prev, created]));
-      setRoomMessageDraft('');
-    } catch (err) {
-      setRoomPanelError(err.message || 'Failed to send room message');
-    } finally {
-      setSendingRoomMessage(false);
-      window.requestAnimationFrame(() => {
-        roomPanelMessageInputRef.current?.focus();
-      });
-    }
-  };
 
   const notesPreview = (() => {
     const value = (sessionForm.description || '').trim();
@@ -1002,21 +910,6 @@ const Home = () => {
     ? `Goal: ${liveGoalPercentLabel === '-' ? 'active' : `${liveGoalPercentLabel} complete`}`
     : 'Goal: No goal set';
   const sessionToolsNotesPreview = hasLiveQuickNote ? 'Notes: added' : 'Notes: empty';
-  const roomParticipants = Array.isArray(roomState?.participants) ? roomState.participants : [];
-  const roomHost = roomState?.host || null;
-  const pendingRequestCount = incomingJoinRequests.length;
-  const roomMemberCount = roomParticipants.length + (roomHost ? 1 : 0);
-  const roomPanelParticipants = [
-    ...(roomHost ? [{ ...roomHost, roleLabel: 'Host', roleKey: 'host' }] : []),
-    ...roomParticipants.map((participant) => ({ ...participant, roleLabel: 'Participant', roleKey: 'participant' })),
-  ];
-  const roomAlertBadgeCount = pendingRequestCount;
-  const openRoomPanel = () => {
-    if (!roomPanelOpen) {
-      setRoomPanelTab(pendingRequestCount > 0 ? 'requests' : 'chat');
-    }
-    setRoomPanelOpen(true);
-  };
 
   useEffect(() => {
     if (!sessionCompleteModal || !sessionCompleteModal.showReflectionInput) return undefined;
@@ -1026,68 +919,6 @@ const Home = () => {
     return () => window.cancelAnimationFrame(frame);
   }, [sessionCompleteModal]);
 
-  useEffect(() => {
-    if (!liveSession?.id || !user?.id) return undefined;
-
-    if (roomPanelOpen) {
-      void loadRoomPanelData();
-    } else {
-      void loadRoomBadgeState({ silent: true });
-    }
-
-    const poll = () => {
-      if (document.visibilityState !== 'visible') return;
-      if (roomPanelOpen) {
-        void loadRoomPanelData({ silent: true });
-      } else {
-        void loadRoomBadgeState({ silent: true });
-      }
-    };
-
-    const intervalId = window.setInterval(poll, 5000);
-    const handleFocus = () => poll();
-    window.addEventListener('focus', handleFocus);
-
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener('focus', handleFocus);
-    };
-  }, [liveSession?.id, loadRoomBadgeState, loadRoomPanelData, roomPanelOpen, user?.id]);
-
-  useEffect(() => {
-    if (!roomPanelOpen || roomPanelTab !== 'chat') return undefined;
-    const node = roomPanelChatListRef.current;
-    if (!node) return undefined;
-    const frame = window.requestAnimationFrame(() => {
-      node.scrollTop = node.scrollHeight;
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [roomMessages, roomPanelOpen, roomPanelTab]);
-
-  useEffect(() => {
-    if (!roomPanelOpen || roomPanelTab !== 'chat' || !liveSession?.id || !user?.id) return undefined;
-
-    let cancelled = false;
-
-    const clearHostRoomNotifications = async () => {
-      try {
-        await markAllNotificationsRead(user.id, {
-          scope: 'HOST_ROOM',
-          resourceId: liveSession.id,
-        });
-        if (cancelled) return;
-      } catch (err) {
-        if (cancelled) return;
-        setRoomPanelError(err.message || 'Failed to clear room notifications');
-      }
-    };
-
-    void clearHostRoomNotifications();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [liveSession?.id, roomPanelOpen, roomPanelTab, user?.id]);
 
   useEffect(() => {
     const sessionId = liveSession?.id;
