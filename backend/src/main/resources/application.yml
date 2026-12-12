@@ -18,11 +18,6 @@ spring:
     enabled: true
     baseline-on-migrate: true
 
-  data:
-    redis:
-      host: redis
-      port: 6379
-
 server:
   port: 8080
   tomcat:
