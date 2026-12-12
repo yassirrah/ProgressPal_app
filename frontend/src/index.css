@@ -611,6 +611,7 @@ nav button {
   
   
   
+  
   }
 
   .nav-inner {
@@ -619,6 +620,7 @@ nav button {
     align-items: center;
     flex-wrap: wrap;
     gap: 0.45rem;
+  
   
   
   
@@ -635,11 +637,13 @@ nav button {
   
   
   
+  
   }
 
   .brand-logo {
     height: 42px;
     max-width: 142px;
+  
   
   
   
@@ -658,11 +662,13 @@ nav button {
   
   
   
+  
   }
 
   .nav-zone-right {
     order: 2;
     margin-left: 0;
+  
   
   
   
@@ -679,10 +685,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-user-menu {
     margin-left: 0;
+  
   
   
   
@@ -707,10 +715,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-links.open {
     display: flex;
+  
   
   
   
@@ -728,10 +738,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-link.active::after {
     bottom: 0.1rem;
+  
   
   
   
@@ -753,6 +765,7 @@ nav button {
   
   
   
+  
   }
 
   .nav-search-panel {
@@ -768,10 +781,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-notifications-list {
     max-height: min(52vh, 380px);
+  
   
   
   
@@ -889,69 +904,6 @@ form {
   font-weight: var(--font-weight-medium);
 }
 
-.account-photo-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.account-photo-preview,
-.account-photo-placeholder {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-}
-
-.account-photo-preview {
-  object-fit: cover;
-}
-
-.account-photo-placeholder {
-  display: grid;
-  place-items: center;
-  font-weight: var(--font-weight-medium);
-  color: var(--accent-strong);
-  background: rgba(14, 165, 168, 0.1);
-}
-
-.account-photo-actions {
-  display: grid;
-  gap: 0.45rem;
-}
-
-.account-photo-file-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.account-photo-upload-row {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  flex-wrap: wrap;
-}
-
-.account-photo-upload-button {
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-  margin: 0;
-}
-
-.account-photo-file-name {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  max-width: 240px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .home-profile-row {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -1052,6 +1004,7 @@ form {
 @media (max-width: 760px) {
   .home-stack.focus-mode .live-session-card {
     padding: 1rem 0.95rem 1.05rem 1.05rem;
+  
   
   
   
@@ -1277,6 +1230,7 @@ form {
   
   
   
+  
   }
 
   .live-companion-grid {
@@ -1287,10 +1241,12 @@ form {
   
   
   
+  
   }
 
   .live-companion-panel--goal .live-companion-stats {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -1797,10 +1753,12 @@ form {
   
   
   
+  
   }
 
   .live-session-layout.live-session-layout--stacked {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -1819,11 +1777,13 @@ form {
   
   
   
+  
   }
 
   .live-timer-block {
     justify-items: end;
     text-align: right;
+  
   
   
   
@@ -1841,6 +1801,7 @@ form {
   
   
   
+  
   }
 
   .live-session-actions {
@@ -1851,10 +1812,12 @@ form {
   
   
   
+  
   }
 
   .home-live-actions {
     justify-content: flex-start;
+  
   
   
   
@@ -2257,6 +2220,7 @@ form {
   
   
   
+  
   }
 
   .live-session-facts,
@@ -2264,6 +2228,7 @@ form {
     justify-items: start;
     padding-left: 0;
     padding-right: 0;
+  
   
   
   
@@ -2281,6 +2246,7 @@ form {
   
   
   
+  
   }
 
   .live-session-focus {
@@ -2291,10 +2257,12 @@ form {
   
   
   
+  
   }
 
   .live-session-today {
     gap: 0.5rem;
+  
   
   
   
@@ -3397,11 +3365,13 @@ form {
   
   
   
+  
   }
 
   .home-stack.room-panel-open > .home-room-panel {
     grid-column: 1;
     grid-row: auto;
+  
   
   
   
@@ -3421,10 +3391,12 @@ form {
   
   
   
+  
   }
 
   .home-room-panel-tabs {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -3441,6 +3413,7 @@ form {
   
   
   
+  
   }
 
   .session-room-status-line > span:not(.session-room-live-pill)::before {
@@ -3451,10 +3424,12 @@ form {
   
   
   
+  
   }
 
   .session-room-chat-item {
     max-width: 92%;
+  
   
   
   
@@ -3472,10 +3447,12 @@ form {
   
   
   
+  
   }
 
   .session-room-chat-bubble {
     max-width: 92%;
+  
   
   
   
@@ -3747,11 +3724,13 @@ form {
   
   
   
+  
   }
 
   .session-tools-stats,
   .session-tools-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  
   
   
   
@@ -3770,11 +3749,13 @@ form {
   
   
   
+  
   }
 
   .session-tools-stat:not(:last-child) {
     border-right: 0;
     padding-right: 0;
+  
   
   
   
@@ -3787,6 +3768,7 @@ form {
     border-radius: 9px;
     background: rgba(242, 249, 246, 0.86);
     padding: 0.42rem 0.48rem;
+  
   
   
   
@@ -3807,11 +3789,13 @@ form {
   
   
   
+  
   }
 
   .live-hero-meta-cluster {
     justify-content: center;
     width: 100%;
+  
   
   
   
@@ -3828,10 +3812,12 @@ form {
   
   
   
+  
   }
 
   .live-timer-ring-shell {
     width: min(100%, 190px);
+  
   
   
   
@@ -3849,11 +3835,13 @@ form {
   
   
   
+  
   }
 
   .live-session-today {
     justify-items: center;
     width: 100%;
+  
   
   
   
@@ -3874,10 +3862,12 @@ form {
   
   
   
+  
   }
 
   .live-session-action-bar button {
     width: 100%;
+  
   
   
   
@@ -3894,10 +3884,12 @@ form {
   
   
   
+  
   }
 
   .session-tools-panel {
     padding: 0.78rem;
+  
   
   
   
@@ -3915,10 +3907,12 @@ form {
   
   
   
+  
   }
 
   .session-tools-panel--notes .live-quick-note-textarea {
     min-height: 150px;
+  
   
   
   
@@ -3936,10 +3930,12 @@ form {
   
   
   
+  
   }
 
   .session-tools-room-button {
     width: 100%;
+  
   
   
   
@@ -4053,11 +4049,13 @@ form {
   
   
   
+  
   }
 
   .home-action-cluster {
     display: grid;
     gap: 0.55rem;
+  
   
   
   
@@ -4074,6 +4072,7 @@ form {
   
   
   
+  
   }
 
   .home-quick-start-row button {
@@ -4084,10 +4083,12 @@ form {
   
   
   
+  
   }
 
   .home-inline-fields {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -4105,11 +4106,13 @@ form {
   
   
   
+  
   }
 
   .my-sessions-toolbar {
     align-items: stretch;
     width: 100%;
+  
   
   
   
@@ -4127,6 +4130,7 @@ form {
   
   
   
+  
   }
 
   .my-sessions-date-actions {
@@ -4137,10 +4141,12 @@ form {
   
   
   
+  
   }
 
   .my-sessions-date-actions .secondary-button {
     width: 100%;
+  
   
   
   
@@ -5439,10 +5445,12 @@ form {
   
   
   
+  
   }
 
   .feed-floating-live-pill {
     justify-content: flex-start;
+  
   
   
   
@@ -5880,10 +5888,12 @@ form {
   
   
   
+  
   }
 
   .user-profile-header-summary {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  
   
   
   
@@ -5900,10 +5910,12 @@ form {
   
   
   
+  
   }
 
   .user-profile-detail-grid {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -5922,6 +5934,7 @@ form {
   
   
   
+  
   }
 
   .user-profile-stats-grid {
@@ -5932,10 +5945,12 @@ form {
   
   
   
+  
   }
 
   .user-profile-chart-grid {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -5953,10 +5968,12 @@ form {
   
   
   
+  
   }
 
   .user-profile-donut-legend {
     width: 100%;
+  
   
   
   
@@ -6395,11 +6412,13 @@ form {
   
   
   
+  
   }
 
   .session-complete-check {
     width: 3.7rem;
     height: 3.7rem;
+  
   
   
   
@@ -6416,10 +6435,12 @@ form {
   
   
   
+  
   }
 
   .session-complete-actions {
     flex-direction: column-reverse;
+  
   
   
   
@@ -6437,10 +6458,12 @@ form {
   
   
   
+  
   }
 
   .goal-reached-actions {
     flex-direction: column-reverse;
+  
   
   
   
@@ -6452,6 +6475,7 @@ form {
   .goal-reached-actions button {
     width: 100%;
     justify-content: center;
+  
   
   
   
@@ -6933,6 +6957,7 @@ li {
   
   
   
+  
   }
 }
 
@@ -7105,6 +7130,7 @@ li {
   .my-sessions-panel-head {
     align-items: stretch;
     flex-direction: column;
+  
   
   
   

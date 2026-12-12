@@ -221,14 +221,14 @@ const Account = () => {
   }
 
   return (
-    <div className="home-stack">
+    <div className="home-stack account-page">
       <h1 className="page-title">Account</h1>
       {error && <p className="message-error">{error}</p>}
       {message && <p className="message-muted">{message}</p>}
       {loading && <p>Loading...</p>}
 
-      <section className="home-card">
-        <form onSubmit={handleSave}>
+      <section className="account-card">
+        <form onSubmit={handleSave} className="account-form">
           <div>
             <label>Profile Photo</label>
             <div className="account-photo-row">
