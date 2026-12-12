@@ -70,7 +70,11 @@ class ErrorHandlingApiTest {
 
     @Test
     void unknown_route_returns404() throws Exception {
-        mvc.perform(get("/api/does-not-exist")).andExpect(status().isNotFound());
+        User user = persistUser();
+
+        // Authenticated callers get a real 404; anonymous ones get 401 (see SecurityDefaultDenyApiTest).
+        mvc.perform(get("/api/does-not-exist").header("X-User-Id", user.getId().toString()))
+                .andExpect(status().isNotFound());
     }
 
     @Test
