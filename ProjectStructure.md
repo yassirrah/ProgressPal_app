@@ -29,8 +29,8 @@ ProgressPal_app/
    ├─ public/                static assets, _redirects
    └─ src/
       ├─ main.jsx, App.jsx   entry and router/auth state
-      ├─ components/         pages and modals (feed/ and home/ hold sub-components such as home/LiveSessionCard and home/RoomPanel; AppToast is shared)
+      ├─ components/         pages and modals (feed/, home/, my-sessions/, friends/ and activity-types/ hold page sub-components; AppToast is shared)
       └─ lib/                api.js (axios client), oidc.js (Keycloak OIDC),
                              requestTelemetry.js (dev-only), liveSession.js (shared
-                             constants), feedHelpers.js / homeHelpers.js / text.js (pure helpers)
+                             constants), feedHelpers.js / homeHelpers.js / friendsHelpers.js / activityTypeOptions.js / text.js (pure helpers)
 ```
