@@ -18,6 +18,7 @@ import {
   unlikeSession,
 } from '../lib/api';
 import { getInitial } from '../lib/text';
+import AppToast from './AppToast';
 import FeedSidebar from './feed/FeedSidebar';
 import SuggestedFriendsCard from './feed/SuggestedFriendsCard';
 import { DEFAULT_EXPANDED_REPLY_LIMIT, clampFloatingTimerPosition, formatDurationCompact, ensureLeadingMention, getLikeSummaryState, getReplyFormKey, getReplySubmitContent, getReplyThreadKey, getSummaryCount, groupCommentsWithReplies, hasReplyDraftContent, isPrivateVisibility, isReplyComment, isSessionOngoing, isSessionPaused, normalizeLiveSession } from '../lib/feedHelpers';
@@ -1587,34 +1588,7 @@ const Feed = () => {
         )
       )}
 
-      {toast && (
-        <div className="app-toast" role="status" aria-live="polite">
-          <span>{toast.text}</span>
-          <div className="app-toast-actions">
-            {toast.actionLabel && toast.onAction && (
-              <button
-                type="button"
-                className="app-toast-button"
-                onClick={() => {
-                  const action = toast.onAction;
-                  setToast(null);
-                  action();
-                }}
-              >
-                {toast.actionLabel}
-              </button>
-            )}
-            <button
-              type="button"
-              className="app-toast-dismiss"
-              onClick={() => setToast(null)}
-              aria-label="Dismiss message"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
+      <AppToast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 };

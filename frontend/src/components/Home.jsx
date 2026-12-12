@@ -17,6 +17,9 @@ import {
   updateSessionGoal,
   updateSessionProgress,
 } from '../lib/api';
+import AppToast from './AppToast';
+import GoalReachedModal from './home/GoalReachedModal';
+import SessionCompleteModal from './home/SessionCompleteModal';
 import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT, STALE_PAUSED_NOTICE_KEY } from '../lib/liveSession';
 import { countSessionsWithinDays, formatCompactDuration, formatDurationLabel, formatNumber, formatTimeHmsFromMinutes, getCurrentStreak, getLongestStreakThisMonth, normalizeRoomMessages, parseTimeTargetToMinutes } from '../lib/homeHelpers';
 import { toInitials } from '../lib/text';
@@ -1432,7 +1435,7 @@ const Home = () => {
                 id="home-session-tools-content"
                 className={`session-tools-collapsible${sessionToolsOpen ? ' is-open' : ''}`}
                 aria-hidden={!sessionToolsOpen}
-                inert={sessionToolsOpen ? undefined : ''}
+                inert={!sessionToolsOpen}
               >
                 <div className="session-tools-collapsible-inner">
                   <div className="session-tools-grid">
@@ -2136,150 +2139,25 @@ const Home = () => {
       )}
 
       {goalReachedPromptOpen && liveSession && (
-        <div className="modal-overlay" role="presentation">
-          <div
-            className="goal-reached-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="goal-reached-title"
-          >
-            <div className="goal-reached-head">
-              <p className="friends-section-kicker">GOAL REACHED</p>
-              <h2 id="goal-reached-title">You reached your time goal.</h2>
-            </div>
-            <p className="goal-reached-copy">
-              Great work. You hit your target of {liveGoalTargetLabel}. What would you like to do next?
-            </p>
-            <div className="goal-reached-actions">
-              <button
-                type="button"
-                className="compact-button"
-                onClick={handleResumeFromGoalReachedPrompt}
-                disabled={savingPauseState}
-              >
-                {savingPauseState ? 'Saving...' : 'Resume Session'}
-              </button>
-              <button
-                type="button"
-                className="danger-outline-button compact-button"
-                onClick={handleStopFromGoalReachedPrompt}
-                disabled={savingPauseState}
-              >
-                Stop
-              </button>
-            </div>
-          </div>
-        </div>
+        <GoalReachedModal
+          goalLabel={liveGoalTargetLabel}
+          saving={savingPauseState}
+          onResume={handleResumeFromGoalReachedPrompt}
+          onStop={handleStopFromGoalReachedPrompt}
+        />
       )}
 
       {sessionCompleteModal && (
-        <div className="modal-overlay session-complete-overlay" role="presentation">
-          <div
-            className="session-complete-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="session-complete-title"
-          >
-            <div className="session-complete-check-wrap">
-              <span className="session-complete-check" aria-hidden="true">
-                <svg viewBox="0 0 24 24" role="img" focusable="false">
-                  <path d="M9.55 16.2 5.6 12.25l1.35-1.4 2.6 2.6 7.5-7.5 1.4 1.4-8.9 8.85Z" />
-                </svg>
-              </span>
-            </div>
-
-            <div className="session-complete-head">
-              <h2 id="session-complete-title">Session complete</h2>
-              <p className="session-complete-subtext">
-                {sessionCompleteModal.activityName} · {sessionCompleteModal.durationLabel}
-              </p>
-              <p className="session-complete-feed-line">
-                <span className="session-complete-feed-icon" aria-hidden="true">
-                  <svg viewBox="0 0 16 16" role="img" focusable="false">
-                    <path d="M2.5 1.8h11a.7.7 0 0 1 .7.7v11a.7.7 0 0 1-.7.7h-11a.7.7 0 0 1-.7-.7v-11a.7.7 0 0 1 .7-.7Zm.3 1.4v10.3h10.3V3.2H2.8Zm2.1 1.4h6.2v1.1H4.9V4.6Zm0 2.5h6.2v1.1H4.9V7.1Zm0 2.5h4.1v1.1H4.9V9.6Z" />
-                  </svg>
-                </span>
-                <span>Shared to your feed</span>
-              </p>
-            </div>
-
-            {sessionCompleteModal.streakMilestoneText && (
-              <div className="session-complete-streak-banner">
-                {sessionCompleteModal.streakMilestoneText}
-              </div>
-            )}
-
-            <div className="session-complete-stats" aria-label="Session summary">
-              <div className="session-complete-stat-pill">
-                <span>Total Time</span>
-                <strong>{sessionCompleteModal.totalTimeLabel}</strong>
-              </div>
-              <div className={`session-complete-stat-pill session-complete-stat-pill--streak${sessionCompleteModal.didStreakIncrease ? ' is-incremented' : ''}`}>
-                <span>Current Streak</span>
-                <strong>{sessionCompleteModal.currentStreak}</strong>
-              </div>
-              <div className="session-complete-stat-pill">
-                <span>Sessions This Week</span>
-                <strong>{sessionCompleteModal.sessionsThisWeek}</strong>
-              </div>
-            </div>
-
-            {sessionCompleteModal.showReflectionInput && (
-              <div className="session-complete-reflection">
-                <label htmlFor="session-complete-reflection">Add a quick reflection (optional)</label>
-                <input
-                  id="session-complete-reflection"
-                  type="text"
-                  ref={sessionCompleteReflectionRef}
-                  maxLength={180}
-                  value={sessionCompleteReflection}
-                  onChange={(event) => setSessionCompleteReflection(event.target.value)}
-                  placeholder="Any notes for next time?"
-                />
-              </div>
-            )}
-
-            <div className="session-complete-actions">
-              <button
-                type="button"
-                className="compact-button session-complete-done-button"
-                onClick={handleDismissSessionCompleteModal}
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
+        <SessionCompleteModal
+          summary={sessionCompleteModal}
+          reflectionRef={sessionCompleteReflectionRef}
+          reflection={sessionCompleteReflection}
+          onReflectionChange={setSessionCompleteReflection}
+          onDismiss={handleDismissSessionCompleteModal}
+        />
       )}
 
-      {toast && (
-        <div className="app-toast" role="status" aria-live="polite">
-          <span>{toast.text}</span>
-          <div className="app-toast-actions">
-            {toast.actionLabel && toast.onAction && (
-              <button
-                type="button"
-                className="app-toast-button"
-                onClick={() => {
-                  const action = toast.onAction;
-                  setToast(null);
-                  action();
-                }}
-              >
-                {toast.actionLabel}
-              </button>
-            )}
-            <button
-              type="button"
-              className="app-toast-dismiss"
-              onClick={() => setToast(null)}
-              aria-label="Dismiss message"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
+      <AppToast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 };
