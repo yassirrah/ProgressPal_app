@@ -11,6 +11,7 @@ import org.progresspalbackend.progresspalbackend.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -53,7 +54,12 @@ public class UserController {
 
     @PutMapping("/{id}")
     public UserDto update(@PathVariable UUID id,
-                          @RequestBody UserCreateDto dto) {
+                          @RequestBody UserCreateDto dto,
+                          Authentication authentication) {
+        UUID actorUserId = currentUser.id(authentication);
+        if (!id.equals(actorUserId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only update your own user");
+        }
         return service.update(id, dto);
     }
 }

@@ -79,7 +79,7 @@ DTOs are grouped by feature (`session`, `user`, `friendship`, `comment`, `dashbo
 - `HybridJwtDecoder` accepts either a locally issued HS256 JWT (from `/api/auth/login`, secret `app.security.jwt.secret`) or a Keycloak OIDC token validated against its issuer / JWK set. Keycloak can be disabled by leaving its URIs empty; `require-verified-email` defaults to true.
 - Bcrypt password hashing; login lockout (default 5 failures, 15 min).
 - `HeaderUserIdAuthenticationFilter` is a dev/test shortcut (user id from a header), enabled only when `app.security.allow-header-auth=true` (default false).
-- Public endpoints: ping, login, signup, user lookup/search, public session listing, activity-type read, Swagger/OpenAPI. Most other `/api/**` routes require authentication. Review the matcher list in `SecurityConfig` for the exact set; it currently also permits unauthenticated `PUT /api/activity-types/*`.
+- Public endpoints: ping, login, signup, user lookup/search, public session listing, activity-type read, Swagger/OpenAPI. Most other `/api/**` routes require authentication. Review the matcher list in `SecurityConfig` for the exact set. `PUT /api/users/{id}` (self only), `PUT /api/activity-types/{id}` (owner of a custom type only) and `GET /api/users` require authentication. Note that `anyRequest()` is still `permitAll()`, so any new endpoint is public until a matcher is added.
 - Auth failures return the shared `ErrorResponse` JSON.
 
 ### Live session freshness
