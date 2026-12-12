@@ -6,6 +6,7 @@ import org.progresspalbackend.progresspalbackend.dto.Friendship.FriendRequestDto
 import org.progresspalbackend.progresspalbackend.dto.Friendship.FriendShipDto;
 import org.progresspalbackend.progresspalbackend.dto.Friendship.FriendSuggestionDto;
 import org.progresspalbackend.progresspalbackend.service.FriendShipService;
+import org.progresspalbackend.progresspalbackend.service.FriendSuggestionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -20,10 +21,12 @@ public class FriendController {
 
     @Autowired
     private final FriendShipService friendShipService;
+    private final FriendSuggestionService friendSuggestionService;
     private final CurrentUser currentUser;
 
-    public FriendController(FriendShipService friendShipService, CurrentUser currentUser) {
+    public FriendController(FriendShipService friendShipService, FriendSuggestionService friendSuggestionService, CurrentUser currentUser) {
         this.friendShipService = friendShipService;
+        this.friendSuggestionService = friendSuggestionService;
         this.currentUser = currentUser;
     }
 
@@ -43,7 +46,7 @@ public class FriendController {
     List<FriendSuggestionDto> suggestions(Authentication authentication,
                                           @RequestParam(defaultValue = "10") int limit) {
         UUID userId = currentUser.id(authentication);
-        return friendShipService.getSuggestions(userId, limit);
+        return friendSuggestionService.getSuggestions(userId, limit);
     }
 
     @ResponseStatus(HttpStatus.CREATED)
