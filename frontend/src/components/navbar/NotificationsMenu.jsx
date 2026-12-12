@@ -85,26 +85,29 @@ const NotificationsMenu = ({
                 <li key={notification.id}>
                   <button
                     type="button"
-                    className={`nav-notification-item ${notification.readAt ? '' : 'unread'}`}
+                    className={`nav-notification-item${notification.readAt ? '' : ' unread'}`}
                     onClick={() => handleNotificationClick(notification)}
                   >
-                    <span className="nav-notification-header">
-                      {notification.actorProfileImage ? (
-                        <img
-                          src={notification.actorProfileImage}
-                          alt=""
-                          className="nav-notification-avatar-image"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <span className="nav-notification-avatar" aria-hidden="true">
-                          {display.actorUsername.charAt(0).toUpperCase()}
-                        </span>
-                      )}
-                      <span className="nav-notification-actor">{display.actorUsername}</span>
+                    {notification.actorProfileImage ? (
+                      <img
+                        src={notification.actorProfileImage}
+                        alt=""
+                        className="nav-notification-avatar-image"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span className="nav-notification-avatar" aria-hidden="true">
+                        {display.actorUsername.charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                    <span className="nav-notification-body">
+                      <span className="nav-notification-message">
+                        <span className="nav-notification-actor">{display.actorUsername}</span>{' '}
+                        {display.message}
+                      </span>
+                      <span className="nav-notification-time">{formatRelativeFromNow(notification.createdAt)}</span>
                     </span>
-                    <span className="nav-notification-message">{display.message}</span>
-                    <span className="nav-notification-time">{formatRelativeFromNow(notification.createdAt)}</span>
+                    {!notification.readAt && <span className="nav-notification-dot" aria-label="Unread" />}
                   </button>
                 </li>
               );

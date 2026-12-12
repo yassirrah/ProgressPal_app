@@ -22,7 +22,7 @@ const GoalReachedModal = ({ goalLabel, saving, onResume, onStop }) => (
           onClick={onResume}
           disabled={saving}
         >
-          {saving ? 'Saving...' : 'Resume Session'}
+          {saving ? 'Saving...' : 'Keep going'}
         </button>
         <button
           type="button"
@@ -30,7 +30,7 @@ const GoalReachedModal = ({ goalLabel, saving, onResume, onStop }) => (
           onClick={onStop}
           disabled={saving}
         >
-          Stop
+          End session
         </button>
       </div>
     </div>
