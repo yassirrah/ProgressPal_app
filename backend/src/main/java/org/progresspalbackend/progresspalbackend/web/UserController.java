@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.progresspalbackend.progresspalbackend.config.CurrentUser;
 import org.progresspalbackend.progresspalbackend.dto.user.UserCreateDto;
 import org.progresspalbackend.progresspalbackend.dto.user.UserDto;
+import org.progresspalbackend.progresspalbackend.dto.user.UserSearchResultDto;
 import org.progresspalbackend.progresspalbackend.dto.user.UserProfileDto;
 import org.progresspalbackend.progresspalbackend.service.UserProfileService;
 import org.progresspalbackend.progresspalbackend.service.UserService;
@@ -31,7 +32,7 @@ public class UserController {
     }
 
     @GetMapping("/search")
-    public List<UserDto> searchByUsername(@RequestParam("q") String query) {
+    public List<UserSearchResultDto> searchByUsername(@RequestParam("q") String query) {
         return service.searchByUsername(query);
     }
 

@@ -5,6 +5,7 @@ import org.progresspalbackend.progresspalbackend.domain.User;
 import org.progresspalbackend.progresspalbackend.dto.user.UserAccountUpdateDto;
 import org.progresspalbackend.progresspalbackend.dto.user.UserCreateDto;
 import org.progresspalbackend.progresspalbackend.dto.user.UserDto;
+import org.progresspalbackend.progresspalbackend.dto.user.UserSearchResultDto;
 import org.progresspalbackend.progresspalbackend.mapper.UserMapper;
 import org.progresspalbackend.progresspalbackend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -38,14 +39,14 @@ public class UserService {
                 .toList();
     }
 
-    public List<UserDto> searchByUsername(String query) {
+    public List<UserSearchResultDto> searchByUsername(String query) {
         String normalized = query == null ? "" : query.trim();
         if (normalized.isBlank()) {
             return List.of();
         }
 
         return repo.findTop10ByUsernameContainingIgnoreCaseOrderByUsernameAsc(normalized).stream()
-                .map(mapper::toDto)
+                .map(mapper::toSearchResultDto)
                 .toList();
     }
 

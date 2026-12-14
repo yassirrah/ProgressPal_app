@@ -64,7 +64,8 @@ class UserSearchApiTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[*].username", contains("alice", "alina")));
+                .andExpect(jsonPath("$[*].username", contains("alice", "alina")))
+                .andExpect(jsonPath("$[0].email").doesNotExist());
     }
 
     @Test
