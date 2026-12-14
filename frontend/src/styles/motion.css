@@ -1,0 +1,294 @@
+/*
+ * Motion and fluidity layer. Loaded after theme.css.
+ * Adds easing tokens, page/card/modal/menu entrances, hover and press feedback,
+ * fluid sizing and small-screen tweaks. Everything animated is switched off by
+ * the prefers-reduced-motion block at the bottom. Selectors use :root where a
+ * lazily-loaded component stylesheet would otherwise win on source order.
+ */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 140ms;
+  --dur: 260ms;
+  --dur-slow: 480ms;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+@keyframes gradient-drift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* Page transitions: each route's root element rises in when it mounts. */
+.app-main > * {
+  animation: page-in var(--dur-slow) var(--ease-out) both;
+}
+
+.route-loading {
+  min-height: 40vh;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--accent) 10%, transparent) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Cards and list rows cascade in. */
+:root .feed-card,
+:root .home-card,
+:root .feed-side-card,
+:root .friend-row-card,
+:root .friends-section-card,
+:root .my-session-card,
+:root .summary-stat-card,
+:root .breakdown-card,
+:root .account-card,
+:root .session-room-card,
+:root .live-card {
+  animation: card-in var(--dur-slow) var(--ease-out) both;
+}
+
+:root .feed-card:nth-child(2), :root .friend-row-card:nth-child(2), :root .my-session-card:nth-child(2), :root .summary-stat-card:nth-child(2), :root .home-card:nth-child(2) { animation-delay: 60ms; }
+:root .feed-card:nth-child(3), :root .friend-row-card:nth-child(3), :root .my-session-card:nth-child(3), :root .summary-stat-card:nth-child(3), :root .home-card:nth-child(3) { animation-delay: 120ms; }
+:root .feed-card:nth-child(4), :root .friend-row-card:nth-child(4), :root .my-session-card:nth-child(4), :root .summary-stat-card:nth-child(4), :root .home-card:nth-child(4) { animation-delay: 180ms; }
+:root .feed-card:nth-child(n+5), :root .friend-row-card:nth-child(n+5), :root .my-session-card:nth-child(n+5) { animation-delay: 240ms; }
+
+/* Hover and press feedback on every interactive surface. */
+button,
+.nav-link,
+a,
+input,
+select,
+textarea {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    filter var(--dur-fast) ease;
+}
+
+button:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -10px rgba(80, 48, 200, 0.55);
+}
+
+button:not(:disabled):active {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: none;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+/* Finish the corner language: every text button is a pill, icon-only controls stay round-squares. */
+:root button[class]:not([class*="icon"]):not([class*="close"]):not([class*="toggle"]):not([class*="cell"]):not([class*="tab"]):not([class*="seg"]):not([class*="avatar"]):not([class*="chip"]):not([class*="emoji"]):not([class*="react"]) {
+  border-radius: 999px;
+}
+
+:root .live-card-actions button {
+  border-radius: 999px;
+  min-height: 3rem;
+}
+
+/* Live timer: lazily loaded live-card.css would otherwise override the gradient. */
+:root .live-card-timer {
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+}
+
+:root .live-card.is-paused .live-card-timer {
+  background: none;
+  color: var(--text-muted);
+}
+
+:root .live-card-progress-fill {
+  background: var(--gradient-brand);
+}
+
+/* Progress, meters and charts ease to their value. */
+[class*="progress-fill"],
+[class*="bar-fill"],
+[class*="meter-fill"] {
+  transition: width 700ms var(--ease-out), transform 700ms var(--ease-out);
+}
+
+/* Modals and menus. */
+.modal-overlay,
+.session-complete-overlay {
+  background: color-mix(in srgb, #0b0720 52%, transparent);
+  backdrop-filter: blur(6px);
+  animation: fade-in var(--dur) ease both;
+}
+
+.modal-overlay > *,
+.goal-reached-modal,
+.session-complete-modal {
+  border-radius: 24px;
+  animation: pop-in 360ms var(--ease-spring) both;
+}
+
+.nav-search-panel,
+.nav-notifications-dropdown,
+.nav-user-dropdown {
+  border-radius: 18px;
+  transform-origin: top right;
+  animation: menu-in var(--dur) var(--ease-out) both;
+  box-shadow: var(--shadow-raised);
+}
+
+/* Smooth collapsible panels (details/summary) */
+details > :not(summary) {
+  animation: fade-in var(--dur) ease both;
+}
+
+/* Session room, profile, account polish */
+.session-room-card,
+.account-card {
+  border-radius: var(--radius-lg);
+}
+
+:root .session-room-card--chat {
+  background: color-mix(in srgb, var(--surface) 92%, var(--accent-soft));
+}
+
+[class*="profile-header"],
+[class*="profile-hero"] {
+  position: relative;
+  overflow: hidden;
+}
+
+[class*="profile-header"]::before,
+[class*="profile-hero"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6px;
+  background: var(--gradient-brand);
+  background-size: 200% 100%;
+  animation: gradient-drift 8s ease-in-out infinite;
+}
+
+[class*="profile-avatar"],
+.account-avatar,
+[class*="account-avatar"] {
+  box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent), 0 10px 24px -8px rgba(109, 74, 255, 0.5);
+  background: var(--gradient-brand);
+  color: #fff;
+}
+
+/* Fluid type and layout */
+:root .page-title {
+  font-size: clamp(1.35rem, 1.1rem + 1.1vw, 1.9rem);
+}
+
+.auth-login-headline {
+  font-size: clamp(1.8rem, 1.2rem + 2.6vw, 3rem);
+}
+
+.app-main {
+  padding-inline: clamp(0.75rem, 2.5vw, 1.5rem);
+}
+
+@media (max-width: 900px) {
+  .auth-login-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .home-stack.room-panel-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-stack.room-panel-open > .home-room-panel {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-card,
+  .account-card,
+  .auth-login-form-col {
+    padding: var(--space-4);
+  }
+
+  .live-card-actions {
+    flex-wrap: wrap;
+  }
+
+  .live-card-actions button {
+    flex: 1 1 8rem;
+  }
+
+  .modal-overlay > *,
+  .session-complete-modal,
+  .goal-reached-modal {
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+  }
+}
+
+/* Respect reduced motion: no entrances, no looping decoration, no smooth scroll. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  button:not(:disabled):hover,
+  button:not(:disabled):active,
+  .feed-card:hover,
+  .friend-row-card:hover,
+  .summary-stat-card:hover {
+    transform: none;
+  }
+}
