@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource-variable/inter'
 import './styles/tokens.css'
 import './styles/home.css'
@@ -11,6 +12,7 @@ import './styles/friends.css'
 import './styles/activity-types.css'
 import './styles/account.css'
 import './styles/profile.css'
+import './styles/theme.css'
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(
