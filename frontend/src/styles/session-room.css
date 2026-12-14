@@ -374,3 +374,81 @@
   .session-room-card--chat { height: min(60vh, 520px); min-height: 340px; }
   .session-room-timer-value { font-size: 1.4rem; }
 }
+
+/* 2D study room scene */
+.session-room-scene-card {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  padding: var(--space-4, 1rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 22px);
+  background: var(--surface);
+}
+
+.session-room-scene-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 0.75rem);
+}
+
+.session-room-scene-head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.session-room-scene-toggle {
+  min-height: 0;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.study-room {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+}
+
+.study-room-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1000 / 600;
+  border-radius: var(--radius, 16px);
+  background: #3d2f78;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+.study-room-canvas:focus-visible {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.study-room-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem);
+}
+
+.study-room-hint {
+  flex: 1 1 14rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

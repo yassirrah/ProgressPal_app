@@ -44,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -568,6 +569,42 @@ class SessionJoinRoomApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"" + tooLong + "\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void roomPresence_sharesPositionsBetweenMembersAndBlocksOutsiders() throws Exception {
+        User host = persistUser("host");
+        User participant = persistUser("participant");
+        User outsider = persistUser("outsider");
+        ActivityType type = persistActivityType("Study");
+        Session session = persistSession(host, type, Visibility.PUBLIC, false);
+        persistJoinRequest(session, participant, SessionJoinRequestStatus.ACCEPTED);
+
+        mvc.perform(put("/api/sessions/{sessionId}/room/presence", session.getId())
+                        .header("X-User-Id", host.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"x\":120.5,\"y\":9999,\"facing\":\"left\",\"pose\":\"walk\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].y").value(600.0));
+
+        mvc.perform(put("/api/sessions/{sessionId}/room/presence", session.getId())
+                        .header("X-User-Id", participant.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"x\":300,\"y\":200,\"facing\":\"bogus\",\"pose\":\"sit\",\"seatId\":\"seat-1\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        mvc.perform(get("/api/sessions/{sessionId}/room/presence", session.getId())
+                        .header("X-User-Id", host.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        mvc.perform(put("/api/sessions/{sessionId}/room/presence", session.getId())
+                        .header("X-User-Id", outsider.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"x\":1,\"y\":1}"))
+                .andExpect(status().isForbidden());
     }
 
     private User persistUser(String prefix) {
