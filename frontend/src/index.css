@@ -630,6 +630,7 @@ nav button {
   
   
   
+  
   }
 
   .nav-inner {
@@ -648,10 +649,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-zone-right:empty {
     display: none;
+  
   
   
   
@@ -678,11 +681,13 @@ nav button {
   
   
   
+  
   }
 
   .nav-zone-right {
     order: 2;
     margin-left: 0;
+  
   
   
   
@@ -707,10 +712,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-user-menu {
     margin-left: 0;
+  
   
   
   
@@ -743,10 +750,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-links.open {
     display: flex;
+  
   
   
   
@@ -772,10 +781,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-link.active::after {
     bottom: 0.1rem;
+  
   
   
   
@@ -805,6 +816,7 @@ nav button {
   
   
   
+  
   }
 
   .nav-search-panel {
@@ -824,10 +836,12 @@ nav button {
   
   
   
+  
   }
 
   .nav-notifications-list {
     max-height: min(52vh, 380px);
+  
   
   
   
@@ -896,10 +910,10 @@ form {
 
 .page-title {
   margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
 .home-stack.focus-mode .page-title {
@@ -1200,6 +1214,7 @@ form {
   
   
   
+  
   }
 
   .live-companion-grid {
@@ -1214,10 +1229,12 @@ form {
   
   
   
+  
   }
 
   .live-companion-panel--goal .live-companion-stats {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -1641,10 +1658,12 @@ form {
   
   
   
+  
   }
 
   .home-live-actions {
     justify-content: flex-start;
+  
   
   
   
@@ -2634,11 +2653,13 @@ form {
   
   
   
+  
   }
 
   .home-stack.room-panel-open > .home-room-panel {
     grid-column: 1;
     grid-row: auto;
+  
   
   
   
@@ -2666,10 +2687,12 @@ form {
   
   
   
+  
   }
 
   .home-room-panel-tabs {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -2694,6 +2717,7 @@ form {
   
   
   
+  
   }
 
   .session-room-status-line > span:not(.session-room-live-pill)::before {
@@ -2708,10 +2732,12 @@ form {
   
   
   
+  
   }
 
   .session-room-chat-item {
     max-width: 92%;
+  
   
   
   
@@ -2737,10 +2763,12 @@ form {
   
   
   
+  
   }
 
   .session-room-chat-bubble {
     max-width: 92%;
+  
   
   
   
@@ -3020,11 +3048,13 @@ form {
   
   
   
+  
   }
 
   .session-tools-stats,
   .session-tools-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  
   
   
   
@@ -3051,11 +3081,13 @@ form {
   
   
   
+  
   }
 
   .session-tools-stat:not(:last-child) {
     border-right: 0;
     padding-right: 0;
+  
   
   
   
@@ -3082,6 +3114,7 @@ form {
   
   
   
+  
   }
 }
 
@@ -3098,10 +3131,12 @@ form {
   
   
   
+  
   }
 
   .session-tools-panel {
     padding: 0.78rem;
+  
   
   
   
@@ -3127,10 +3162,12 @@ form {
   
   
   
+  
   }
 
   .session-tools-panel--notes .live-quick-note-textarea {
     min-height: 150px;
+  
   
   
   
@@ -3156,10 +3193,12 @@ form {
   
   
   
+  
   }
 
   .session-tools-room-button {
     width: 100%;
+  
   
   
   
@@ -3281,11 +3320,13 @@ form {
   
   
   
+  
   }
 
   .home-action-cluster {
     display: grid;
     gap: 0.55rem;
+  
   
   
   
@@ -3310,6 +3351,7 @@ form {
   
   
   
+  
   }
 
   .home-quick-start-row button {
@@ -3324,10 +3366,12 @@ form {
   
   
   
+  
   }
 
   .home-inline-fields {
     grid-template-columns: 1fr;
+  
   
   
   
@@ -3353,11 +3397,13 @@ form {
   
   
   
+  
   }
 
   .my-sessions-toolbar {
     align-items: stretch;
     width: 100%;
+  
   
   
   
@@ -3383,6 +3429,7 @@ form {
   
   
   
+  
   }
 
   .my-sessions-date-actions {
@@ -3397,10 +3444,12 @@ form {
   
   
   
+  
   }
 
   .my-sessions-date-actions .secondary-button {
     width: 100%;
+  
   
   
   
@@ -3676,33 +3725,6 @@ form {
 .message-muted {
   color: var(--text-muted);
   font-size: 0.92rem;
-}
-
-.feed-quick-grid {
-  display: grid;
-  gap: 0.34rem;
-}
-
-.feed-quick-grid div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.6rem;
-  border: 1px solid rgba(217, 225, 231, 0.78);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.82);
-  padding: 0.34rem 0.48rem;
-}
-
-.feed-quick-grid span {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
-
-.feed-quick-grid strong {
-  color: var(--text);
-  font-size: 0.9rem;
-  font-weight: var(--font-weight-medium);
 }
 
 .feed-suggest-list {
@@ -4707,10 +4729,12 @@ form {
   
   
   
+  
   }
 
   .feed-floating-live-pill {
     justify-content: flex-start;
+  
   
   
   
@@ -5157,11 +5181,13 @@ form {
   
   
   
+  
   }
 
   .session-complete-check {
     width: 3.7rem;
     height: 3.7rem;
+  
   
   
   
@@ -5186,10 +5212,12 @@ form {
   
   
   
+  
   }
 
   .session-complete-actions {
     flex-direction: column-reverse;
+  
   
   
   
@@ -5215,10 +5243,12 @@ form {
   
   
   
+  
   }
 
   .goal-reached-actions {
     flex-direction: column-reverse;
+  
   
   
   
@@ -5234,6 +5264,7 @@ form {
   .goal-reached-actions button {
     width: 100%;
     justify-content: center;
+  
   
   
   
@@ -5683,7 +5714,6 @@ li {
 /* Dark Surface Safety Patch (narrow scope) */
 
 :root[data-theme="dark"] .feed-suggest-item,
-:root[data-theme="dark"] .feed-quick-grid div,
 :root[data-theme="dark"] .my-sessions-header-card,
 :root[data-theme="dark"] .my-sessions-toolbar-card,
 :root[data-theme="dark"] .my-sessions-stats-card,
@@ -5700,7 +5730,6 @@ li {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .feed-suggest-item,
-:root:not([data-theme="light"]) .feed-quick-grid div,
 :root:not([data-theme="light"]) .my-sessions-header-card,
 :root:not([data-theme="light"]) .my-sessions-toolbar-card,
 :root:not([data-theme="light"]) .my-sessions-stats-card,
@@ -5713,6 +5742,7 @@ li {
     background: var(--surface);
     border-color: var(--border);
     color: var(--text);
+  
   
   
   
@@ -5879,6 +5909,7 @@ li {
   .my-sessions-panel-head {
     align-items: stretch;
     flex-direction: column;
+  
   
   
   
