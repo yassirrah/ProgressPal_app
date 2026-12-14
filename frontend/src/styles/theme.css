@@ -1,0 +1,226 @@
+/*
+ * "Aurora" visual layer. Loaded last, so it only adds polish on top of the
+ * token palette in tokens.css: gradient atmosphere, brand gradient accents,
+ * rounder softer cards, and livelier buttons. No layout or behaviour changes.
+ */
+
+body {
+  background-color: var(--bg);
+  background-image: var(--gradient-page);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+h3,
+.page-title,
+.brand-text,
+.auth-login-headline {
+  font-family: var(--font-family-sans);
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+/* Top bar */
+
+nav {
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
+  backdrop-filter: saturate(180%) blur(16px);
+}
+
+nav::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--gradient-brand);
+  opacity: 0.85;
+}
+
+.nav-link {
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+}
+
+.nav-link:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.nav-link.active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--gradient-brand);
+  box-shadow: 0 6px 14px -4px rgba(109, 74, 255, 0.55);
+}
+
+.brand-mark rect {
+  fill: transparent;
+}
+
+.brand-text {
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Gradient text accents */
+
+.auth-login-headline span {
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Cards: rounder, softly lifted, a touch of life on hover */
+
+.home-card,
+.feed-card,
+.feed-side-card,
+.account-card,
+.friends-section-card,
+.friend-row-card,
+.my-sessions-header-card,
+.my-sessions-toolbar-card,
+.my-sessions-stats-card,
+.my-sessions-history-card,
+.summary-stat-card,
+.breakdown-card,
+.session-room-card,
+.live-card,
+.auth-login-preview {
+  border-color: color-mix(in srgb, var(--accent) 10%, var(--border));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.feed-card,
+.friend-row-card,
+.my-session-card,
+.summary-stat-card {
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.feed-card:hover,
+.friend-row-card:hover,
+.summary-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-raised);
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+}
+
+.auth-login-form-col {
+  border-radius: 26px;
+  border-color: color-mix(in srgb, var(--accent) 16%, var(--border));
+  box-shadow: var(--shadow-raised);
+  position: relative;
+}
+
+.auth-login-form-col::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  border-radius: 26px 26px 0 0;
+  background: var(--gradient-brand);
+}
+
+/* Buttons and fields */
+
+button {
+  border-radius: 999px;
+  font-weight: 650;
+  background-image: none;
+  transition: transform 120ms ease, box-shadow 160ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+button:not(:disabled):active {
+  transform: translateY(1px) scale(0.99);
+}
+
+input,
+textarea,
+select {
+  border-radius: var(--radius-sm);
+  border-color: color-mix(in srgb, var(--accent) 14%, var(--border));
+  background: color-mix(in srgb, var(--surface) 94%, var(--accent-soft));
+}
+
+.nav-auth-signup-link {
+  border: 0;
+  border-radius: 999px;
+  background: var(--gradient-brand);
+  font-weight: 650;
+  box-shadow: 0 8px 18px -8px rgba(109, 74, 255, 0.7);
+  transition: transform 120ms ease, box-shadow 160ms ease;
+}
+
+.nav-auth-signup-link:hover,
+.nav-auth-signup-link:focus-visible {
+  background: var(--gradient-brand);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -8px rgba(109, 74, 255, 0.8);
+}
+
+/* Primary actions get the brand gradient (they are the only buttons filled with the accent). */
+button[type="submit"],
+.feed-suggest-add-button,
+.live-card-actions button:first-child,
+.start-session-button {
+  background-image: var(--gradient-brand);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 8px 18px -8px rgba(109, 74, 255, 0.65);
+}
+
+button[type="submit"]:hover,
+.feed-suggest-add-button:hover,
+.start-session-button:hover {
+  background-image: var(--gradient-brand);
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+/* Live timer + progress */
+
+.live-card-timer {
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+}
+
+.live-card.is-paused .live-card-timer {
+  background: none;
+  color: var(--text-muted);
+}
+
+.live-card-progress {
+  height: 8px;
+}
+
+.live-card-progress-fill {
+  background: var(--gradient-brand);
+}
+
+/* Avatars */
+
+.auth-login-preview-avatar,
+.nav-user-avatar {
+  background: var(--gradient-brand);
+  color: #fff;
+}
