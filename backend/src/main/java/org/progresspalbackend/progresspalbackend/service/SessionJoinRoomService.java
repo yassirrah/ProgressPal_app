@@ -149,7 +149,11 @@ public class SessionJoinRoomService {
                 session.getId(),
                 toRoomUserDto(session.getUser()),
                 participants,
-                true
+                true,
+                session.getActivityType() != null ? session.getActivityType().getName() : null,
+                session.getStartedAt(),
+                session.getPausedAt(),
+                session.getPausedDurationSeconds() != null ? session.getPausedDurationSeconds() : 0L
         );
     }
 

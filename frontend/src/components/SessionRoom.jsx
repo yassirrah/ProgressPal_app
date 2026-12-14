@@ -7,6 +7,7 @@ import {
   postSessionRoomMessage,
 } from '../lib/api';
 import { toInitials } from '../lib/text';
+import '../styles/session-room.css';
 
 const normalizeRoomMessages = (payload) => {
   const rows = Array.isArray(payload?.content) ? payload.content : (Array.isArray(payload) ? payload : []);
@@ -43,6 +44,12 @@ const formatVisibilityLabel = (value) => {
   const raw = String(value).trim();
   if (!raw) return '';
   return `${raw.charAt(0)}${raw.slice(1).toLowerCase()}`;
+};
+
+const ROOM_ERROR_COPY = {
+  unauthorized: { title: 'Please sign in again', body: 'Your session expired. Sign in again to rejoin this room.' },
+  forbidden: { title: 'This room is invite-only', body: 'Ask the host to accept your join request from the feed, then come back.' },
+  'not-live': { title: 'This session has ended', body: 'The room closes when the host ends the session.' },
 };
 
 const SessionRoom = () => {
@@ -91,7 +98,7 @@ const SessionRoom = () => {
       const normalized = message.toLowerCase();
       if (normalized.includes('unauthorized')) {
         setErrorKind('unauthorized');
-      } else if (normalized.includes('forbidden')) {
+      } else if (normalized.includes('forbidden') || normalized.includes('cannot access') || normalized.includes('not allowed')) {
         setErrorKind('forbidden');
       } else if (normalized.includes('not live') || normalized.includes('ended') || normalized.includes('conflict')) {
         setErrorKind('not-live');
@@ -193,7 +200,12 @@ const SessionRoom = () => {
   const roomTitle = `${hostName}${hostName.endsWith('s') ? '\'' : '\'s'} ${activityName}`;
   const startedAtRaw = roomState?.startedAt || routeContext.startedAt || null;
   const startedAtMs = parseTimestamp(startedAtRaw);
-  const elapsedSeconds = startedAtMs ? Math.max(0, Math.floor((clockNow - startedAtMs) / 1000)) : null;
+  const pausedAtMs = parseTimestamp(roomState?.pausedAt);
+  const pausedSeconds = Number(roomState?.pausedDurationSeconds) || 0;
+  const isPaused = pausedAtMs != null;
+  const elapsedSeconds = startedAtMs
+    ? Math.max(0, Math.floor(((pausedAtMs ?? clockNow) - startedAtMs) / 1000) - pausedSeconds)
+    : null;
   const elapsedLabel = elapsedSeconds != null ? formatDurationHms(elapsedSeconds) : '--:--:--';
   const startedLabel = startedAtMs
     ? new Date(startedAtMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -205,13 +217,13 @@ const SessionRoom = () => {
     <div className="session-room-page">
       <div className="session-room-head">
         <div className="session-room-head-main">
-          <h1>{roomTitle}</h1>
+          <h1>{hasLiveRoomUi ? roomTitle : 'Session room'}</h1>
           <p className="session-room-status-line">
-            <span className={`session-room-live-pill${roomLive ? ' is-live' : ''}`}>
-              {roomLive ? 'Live' : 'Offline'}
+            <span className={`session-room-live-pill${roomLive && hasLiveRoomUi ? ' is-live' : ''}${isPaused ? ' is-paused' : ''}`}>
+              {!hasLiveRoomUi ? 'Unavailable' : isPaused ? 'Paused' : roomLive ? 'Live' : 'Offline'}
             </span>
             {startedLabel ? <span>Started {startedLabel}</span> : null}
-            <span>{participantsCount} participant{participantsCount === 1 ? '' : 's'}</span>
+            {hasLiveRoomUi ? <span>{participantsCount} participant{participantsCount === 1 ? '' : 's'}</span> : null}
             {visibilityLabel ? <span>{visibilityLabel}</span> : null}
           </p>
         </div>
@@ -224,26 +236,26 @@ const SessionRoom = () => {
         </button>
       </div>
 
-      {loading && <p>Loading...</p>}
-      {!loading && !hasLiveRoomUi && errorKind === 'unauthorized' && (
-        <p className="message-error">You need to log in again to access this room.</p>
+      {loading && <p className="message-muted">Loading room...</p>}
+      {!loading && !hasLiveRoomUi && errorKind && (
+        <section className="session-room-empty">
+          <h2>{ROOM_ERROR_COPY[errorKind]?.title || 'Room unavailable'}</h2>
+          <p>{ROOM_ERROR_COPY[errorKind]?.body || error}</p>
+          <button type="button" className="secondary-button" onClick={() => navigate('/feed')}>
+            Back to feed
+          </button>
+        </section>
       )}
-      {!loading && !hasLiveRoomUi && errorKind === 'forbidden' && (
-        <p className="message-error">You are not allowed in this room.</p>
-      )}
-      {!loading && !hasLiveRoomUi && errorKind === 'not-live' && (
-        <p className="message-error">This room is no longer live.</p>
-      )}
-      {!loading && !hasLiveRoomUi && errorKind === 'generic' && error && <p className="message-error">{error}</p>}
 
       {!loading && hasLiveRoomUi && (
         <>
           {(pollError || error) && <p className="message-error">{pollError || error}</p>}
-          <section className="session-room-timer-strip" aria-live="polite">
-            <p className="session-room-timer-copy">
+          <section className={`session-room-timer-strip${isPaused ? ' is-paused' : ''}`} aria-live="polite">
+            <span className="session-room-timer-label">
               <span className="session-room-timer-indicator" aria-hidden="true" />
-              Focused for <strong>{elapsedLabel}</strong>
-            </p>
+              {isPaused ? 'Paused at' : 'Focused for'}
+            </span>
+            <strong className="session-room-timer-value">{elapsedLabel}</strong>
           </section>
 
           <div className="session-room-grid">

@@ -130,7 +130,7 @@ const LiveSessionCard = ({
     {stopPanelOpen && (
       <div className="home-subpanel home-stop-panel">
         <p className="message-muted" style={{ marginTop: 0 }}>
-          {showStopMetricInput ? 'Add results before ending.' : 'Confirm end session.'}
+          {showStopMetricInput ? 'Add your results, then end the session.' : 'End this session? It will be saved to your history.'}
         </p>
         {showStopMetricInput && (
           <div>

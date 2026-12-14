@@ -1,0 +1,375 @@
+/* Session room page (/sessions/:id/room) */
+.session-room-page {
+  display: grid;
+  gap: var(--space-4, 1rem);
+}
+
+.session-room-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3, 0.75rem);
+  flex-wrap: wrap;
+}
+
+.session-room-head-main {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.session-room-head h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.session-room-back-link {
+  min-height: 0;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.session-room-back-link:hover,
+.session-room-back-link:focus-visible {
+  background: none;
+  color: var(--text);
+}
+
+.session-room-status-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.session-room-status-line > span:not(.session-room-live-pill)::before {
+  content: "·";
+  margin-right: 0.4rem;
+  color: var(--text-muted);
+}
+
+.session-room-live-pill {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.session-room-live-pill.is-live {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.session-room-live-pill.is-paused {
+  background: color-mix(in srgb, #f59e0b 18%, var(--surface));
+  color: color-mix(in srgb, #b45309 85%, var(--text));
+}
+
+/* Timer */
+.session-room-timer-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 0.75rem);
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--surface);
+}
+
+.session-room-timer-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.session-room-timer-indicator {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: session-room-pulse 1.8s ease-in-out infinite;
+}
+
+.session-room-timer-strip.is-paused .session-room-timer-indicator {
+  background: #f59e0b;
+  animation: none;
+}
+
+.session-room-timer-value {
+  color: var(--text);
+  font-size: 1.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@keyframes session-room-pulse {
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-room-timer-indicator { animation: none; }
+}
+
+/* Layout */
+.session-room-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: var(--space-4, 1rem);
+  align-items: start;
+}
+
+.session-room-card {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--surface);
+}
+
+.session-room-card h2 {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Participants */
+.session-room-participants {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session-room-participants li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.55rem 0;
+}
+
+.session-room-participants li + li {
+  border-top: 1px solid var(--border);
+}
+
+.session-room-participant-main {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.session-room-participant-main strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-room-avatar {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.session-room-avatar--fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.session-room-role-badge {
+  flex-shrink: 0;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.session-room-role-badge.host {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.session-room-invite-button {
+  width: 100%;
+  min-height: 0;
+  padding: 0.55rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md, 10px);
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.session-room-invite-button:hover,
+.session-room-invite-button:focus-visible {
+  border-color: var(--text-muted);
+  background: none;
+  color: var(--text);
+}
+
+/* Chat */
+.session-room-card--chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: min(62vh, 560px);
+  min-height: 400px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.session-room-card--chat h2 {
+  padding: 1rem 1rem 0.5rem;
+}
+
+.session-room-chat-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+  padding: 0.25rem 1rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.session-room-chat-list > .message-muted {
+  margin: auto 0;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.session-room-chat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
+.session-room-chat-item.own {
+  align-items: flex-end;
+}
+
+.session-room-chat-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.session-room-chat-meta strong {
+  font-weight: 600;
+}
+
+.session-room-chat-bubble {
+  max-width: min(80%, 480px);
+  padding: 0.5rem 0.75rem;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.session-room-chat-item.own .session-room-chat-bubble {
+  border-radius: 14px 14px 4px 14px;
+  background: var(--accent);
+  color: var(--action-primary-text);
+}
+
+.session-room-chat-text {
+  margin: 0;
+  color: inherit;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.session-room-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0.75rem;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.session-room-composer input {
+  margin: 0;
+}
+
+.session-room-composer button {
+  min-width: 4.5rem;
+}
+
+/* Unavailable room */
+.session-room-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  max-width: 520px;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--surface);
+}
+
+.session-room-empty h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.session-room-empty p {
+  margin: 0 0 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 760px) {
+  .session-room-grid { grid-template-columns: 1fr; }
+  .session-room-card--chat { height: min(60vh, 520px); min-height: 340px; }
+  .session-room-timer-value { font-size: 1.4rem; }
+}

@@ -23,6 +23,7 @@ import { notificationPath } from '../lib/notificationHelpers';
 import NavSearch from './navbar/NavSearch';
 import NotificationsMenu from './navbar/NotificationsMenu';
 import UserMenu from './navbar/UserMenu';
+import '../styles/nav-menus.css';
 
 const Navbar = () => {
   const location = useLocation();
@@ -300,7 +301,7 @@ const Navbar = () => {
           .map((candidate) => ({
             id: `user-${candidate.id}`,
             label: candidate.username || 'User',
-            hint: candidate.bio || candidate.email || 'View user profile',
+            hint: candidate.bio || 'View profile',
             path: `/users/${candidate.id}/profile`,
             category: 'User',
           }));

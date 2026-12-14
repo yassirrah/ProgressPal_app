@@ -340,7 +340,11 @@ class SessionJoinRoomApiTest {
                 .andExpect(jsonPath("$.host.id").value(host.getId().toString()))
                 .andExpect(jsonPath("$.participants.length()").value(1))
                 .andExpect(jsonPath("$.participants[0].id").value(participant.getId().toString()))
-                .andExpect(jsonPath("$.live").value(true));
+                .andExpect(jsonPath("$.live").value(true))
+                .andExpect(jsonPath("$.activityTypeName").value(type.getName()))
+                .andExpect(jsonPath("$.startedAt").isNotEmpty())
+                .andExpect(jsonPath("$.pausedAt").doesNotExist())
+                .andExpect(jsonPath("$.pausedDurationSeconds").value(0));
 
         mvc.perform(get("/api/sessions/{sessionId}/room/messages", session.getId())
                         .header("X-User-Id", participant.getId().toString()))

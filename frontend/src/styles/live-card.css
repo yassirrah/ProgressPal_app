@@ -223,6 +223,31 @@
   margin: 0;
 }
 
+.live-card .home-stop-panel,
+.live-card .live-goal-editor-panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface-muted);
+}
+
+.live-card .home-stop-panel > p.message-muted:first-child,
+.live-card .live-goal-editor-panel > p.message-muted:first-child {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.live-card .home-stop-panel .home-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+
 @media (max-width: 560px) {
   .live-card {
     gap: var(--space-4, 1rem);
