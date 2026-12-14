@@ -212,7 +212,7 @@
 .live-card-actions .live-end-button {
   border: 1px solid var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--action-primary-text);
 }
 
 .live-card-actions .live-end-button:hover {

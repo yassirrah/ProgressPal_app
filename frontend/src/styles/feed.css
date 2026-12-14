@@ -497,3 +497,33 @@
     margin: 0;
   }
 }
+
+/* Sidebar "This Week": a plain label/value list with hairline dividers. */
+.feed-quick-grid {
+  display: grid;
+  margin-top: 0.25rem;
+}
+
+.feed-quick-grid div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0;
+}
+
+.feed-quick-grid div + div {
+  border-top: 1px solid var(--border);
+}
+
+.feed-quick-grid span {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.feed-quick-grid strong {
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

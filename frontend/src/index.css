@@ -611,10 +611,10 @@ form {
 
 .page-title {
   margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
 .home-stack.focus-mode .page-title {
@@ -3022,33 +3022,6 @@ form {
   font-size: 0.92rem;
 }
 
-.feed-quick-grid {
-  display: grid;
-  gap: 0.34rem;
-}
-
-.feed-quick-grid div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.6rem;
-  border: 1px solid rgba(217, 225, 231, 0.78);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.82);
-  padding: 0.34rem 0.48rem;
-}
-
-.feed-quick-grid span {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
-
-.feed-quick-grid strong {
-  color: var(--text);
-  font-size: 0.9rem;
-  font-weight: var(--font-weight-medium);
-}
-
 .feed-suggest-list {
   display: grid;
   gap: 0.45rem;
@@ -4789,7 +4762,6 @@ li {
 /* Dark Surface Safety Patch (narrow scope) */
 
 :root[data-theme="dark"] .feed-suggest-item,
-:root[data-theme="dark"] .feed-quick-grid div,
 :root[data-theme="dark"] .my-sessions-header-card,
 :root[data-theme="dark"] .my-sessions-toolbar-card,
 :root[data-theme="dark"] .my-sessions-stats-card,
@@ -4806,7 +4778,6 @@ li {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .feed-suggest-item,
-:root:not([data-theme="light"]) .feed-quick-grid div,
 :root:not([data-theme="light"]) .my-sessions-header-card,
 :root:not([data-theme="light"]) .my-sessions-toolbar-card,
 :root:not([data-theme="light"]) .my-sessions-stats-card,

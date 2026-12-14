@@ -32,7 +32,7 @@
   padding: 0.5rem 1rem;
   border-radius: var(--radius-md, 8px);
   background: var(--accent);
-  color: #fff;
+  color: var(--action-primary-text);
   font-weight: 600;
   font-size: 0.9rem;
   text-decoration: none;
@@ -40,7 +40,7 @@
 
 .my-sessions-cta:hover {
   background: var(--accent-strong, var(--accent));
-  color: #fff;
+  color: var(--action-primary-text);
 }
 
 /* Date range */
