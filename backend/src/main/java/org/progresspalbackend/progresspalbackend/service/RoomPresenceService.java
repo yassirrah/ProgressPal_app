@@ -25,6 +25,7 @@ public class RoomPresenceService {
     static final double MAX_Y = 600;
     static final long TTL_SECONDS = 15;
     private static final Set<String> FACINGS = Set.of("up", "down", "left", "right");
+    private static final Set<String> EMOTES = Set.of("wave", "coffee", "idea", "sleepy", "cheer");
     private static final Set<String> POSES = Set.of("idle", "walk", "sit");
 
     private final Map<UUID, Map<UUID, RoomPresenceDto>> bySession = new ConcurrentHashMap<>();
@@ -33,6 +34,10 @@ public class RoomPresenceService {
     public List<RoomPresenceDto> update(UUID sessionId, RoomUserDto user, RoomPresenceUpdateDto body) {
         Map<UUID, RoomPresenceDto> room = bySession.computeIfAbsent(sessionId, id -> new ConcurrentHashMap<>());
         if (body != null && body.x() != null && body.y() != null) {
+            RoomPresenceDto previous = room.get(user.id());
+            boolean newEmote = body.emote() != null && EMOTES.contains(body.emote());
+            String emote = newEmote ? body.emote() : previous != null ? previous.emote() : null;
+            Instant emoteAt = newEmote ? clock.instant() : previous != null ? previous.emoteAt() : null;
             room.put(user.id(), new RoomPresenceDto(
                     user.id(),
                     user.username(),
@@ -42,7 +47,9 @@ public class RoomPresenceService {
                     FACINGS.contains(body.facing()) ? body.facing() : "down",
                     POSES.contains(body.pose()) ? body.pose() : "idle",
                     sanitizeSeat(body.seatId()),
-                    clock.instant()
+                    clock.instant(),
+                    emote,
+                    emoteAt
             ));
         }
         return list(sessionId);

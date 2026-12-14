@@ -6,5 +6,6 @@ public record RoomPresenceUpdateDto(
         Double y,
         String facing,
         String pose,
-        String seatId
+        String seatId,
+        String emote
 ) {}

@@ -116,7 +116,7 @@ const drawPlant = (ctx, p) => {
   });
 };
 
-const drawTable = (ctx, t, occupiedSeatIds) => {
+const drawTable = (ctx, t, occupiedSeatIds, time) => {
   ctx.fillStyle = 'rgba(0,0,0,0.2)';
   rr(ctx, t.x + 4, t.y + 12, t.w, t.h, 10);
   ctx.fill();
@@ -152,6 +152,22 @@ const drawTable = (ctx, t, occupiedSeatIds) => {
     ctx.moveTo(s.x, by);
     ctx.lineTo(s.x, by + 16);
     ctx.stroke();
+    // A mug with a wisp of steam
+    const mx = s.x + 26;
+    ctx.fillStyle = '#ec4899';
+    rr(ctx, mx - 5, by + 4, 10, 10, 3);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 1.5;
+    [0, 1].forEach((i) => {
+      const phase = time * 1.6 + i * 2 + s.x;
+      ctx.globalAlpha = 0.55 + 0.25 * Math.sin(phase);
+      ctx.beginPath();
+      ctx.moveTo(mx - 2 + i * 4, by + 2);
+      ctx.bezierCurveTo(mx - 5 + i * 4 + Math.sin(phase) * 3, by - 3, mx + i * 4 - Math.sin(phase) * 3, by - 7, mx - 1 + i * 4, by - 11);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
   });
 };
 
@@ -187,13 +203,13 @@ const drawLamp = (ctx, x, y) => {
   ctx.fill();
 };
 
-export const drawProps = (ctx, occupiedSeatIds) => {
+export const drawProps = (ctx, occupiedSeatIds, time = 0) => {
   // Returns drawables with a depth key so characters can interleave correctly.
   const items = [];
   PLANTS.forEach((p) => items.push({ depth: p.y + 14, draw: () => drawPlant(ctx, p) }));
   items.push({ depth: 180, draw: () => drawLamp(ctx, 30, 172) });
   items.push({ depth: 180, draw: () => drawLamp(ctx, 970, 172) });
-  TABLES.forEach((t) => items.push({ depth: t.y + t.h, draw: () => drawTable(ctx, t, occupiedSeatIds) }));
+  TABLES.forEach((t) => items.push({ depth: t.y + t.h, draw: () => drawTable(ctx, t, occupiedSeatIds, time) }));
   SEATS.forEach((s) => items.push({ depth: s.y - 1, draw: () => drawChair(ctx, s) }));
   return items;
 };
@@ -353,4 +369,95 @@ export const drawHud = (ctx, label, paused) => {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(`${paused ? 'Paused' : 'Focused'} ${label}`, ROOM_W / 2, 141.5);
+};
+
+/** The library cat. (x, y) is where its paws touch the floor. */
+export const drawCat = (ctx, cat, time) => {
+  const { x, y, facing, moving, napping } = cat;
+  const dir = facing === 'left' ? -1 : 1;
+  const stride = moving ? Math.sin(time * 14) * 2 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 1, 14, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const fur = '#b9a6e8';
+  const dark = '#8a73c9';
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir, 1);
+  if (napping) {
+    ctx.fillStyle = fur;
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 13, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.arc(-9, -7, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.font = '700 12px "Plus Jakarta Sans Variable", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    const rise = (time * 14) % 22;
+    ctx.globalAlpha = 1 - rise / 22;
+    ctx.fillText('z', x + 8 + rise * 0.3, y - 20 - rise);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  // tail
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-10, -9);
+  ctx.quadraticCurveTo(-20, -14 + Math.sin(time * 3) * 5, -16, -24 + Math.sin(time * 3) * 4);
+  ctx.stroke();
+  // legs
+  ctx.fillStyle = dark;
+  ctx.fillRect(-8 + stride, -5, 3.5, 5);
+  ctx.fillRect(4 - stride, -5, 3.5, 5);
+  // body + head
+  ctx.fillStyle = fur;
+  ctx.beginPath();
+  ctx.ellipse(-1, -10, 11, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(10, -15, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(6, -19); ctx.lineTo(7, -26); ctx.lineTo(11, -20);
+  ctx.moveTo(11, -20); ctx.lineTo(15, -26); ctx.lineTo(16, -18);
+  ctx.fill();
+  ctx.fillStyle = '#1b1636';
+  ctx.fillRect(12, -16, 1.8, 2.4);
+  ctx.restore();
+};
+
+export const EMOTE_GLYPHS = { wave: '👋', coffee: '☕', idea: '💡', sleepy: '😴', cheer: '🎉' };
+
+/** A small emoji that floats up from a character and fades. `age` is 0..1. */
+export const drawEmote = (ctx, x, y, glyph, age) => {
+  ctx.globalAlpha = Math.max(0, 1 - Math.max(0, age - 0.6) / 0.4);
+  ctx.font = '26px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const wobble = Math.sin(age * 14) * 4;
+  ctx.fillText(glyph, x + wobble, y - 66 * CHAR_SCALE - 26 - age * 30);
+  ctx.globalAlpha = 1;
+};
+
+/** Slow dust motes catching the window light. */
+export const drawMotes = (ctx, time) => {
+  ctx.fillStyle = 'rgba(255,238,200,0.5)';
+  for (let i = 0; i < 26; i += 1) {
+    const bx = (i * 137) % ROOM_W;
+    const by = 170 + ((i * 89) % 380);
+    const x = bx + Math.sin(time * 0.3 + i) * 18;
+    const y = by + ((time * (4 + (i % 5)) + i * 40) % 40) - 20;
+    ctx.globalAlpha = 0.25 + 0.25 * Math.sin(time + i * 1.7);
+    ctx.beginPath();
+    ctx.arc(x, y, 1.6 + (i % 3) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 };

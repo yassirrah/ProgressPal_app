@@ -12,5 +12,7 @@ public record RoomPresenceDto(
         String facing,
         String pose,
         String seatId,
-        Instant updatedAt
+        Instant updatedAt,
+        String emote,
+        Instant emoteAt
 ) {}

@@ -89,3 +89,104 @@ export const appearanceFor = (key) => {
     longHair: ((hash >> 9) & 1) === 1,
   };
 };
+
+// --- Pathfinding: tables block straight lines, so walk requests go through a coarse grid A*. ---
+const CELL = 20;
+const COLS = ROOM_W / CELL;
+const ROWS = ROOM_H / CELL;
+const cellCenter = (c, r) => ({ x: c * CELL + CELL / 2, y: r * CELL + CELL / 2 });
+const cellOf = (p) => ({
+  c: Math.min(COLS - 1, Math.max(0, Math.floor(p.x / CELL))),
+  r: Math.min(ROWS - 1, Math.max(0, Math.floor(p.y / CELL))),
+});
+const cellWalkable = (c, r) => {
+  const p = cellCenter(c, r);
+  return !isBlocked(p.x, p.y);
+};
+
+const hasLineOfSight = (a, b) => {
+  const dist = Math.hypot(b.x - a.x, b.y - a.y);
+  const steps = Math.ceil(dist / 6);
+  for (let i = 1; i <= steps; i += 1) {
+    const t = i / steps;
+    if (isBlocked(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) return false;
+  }
+  return true;
+};
+
+const nearestWalkableCell = (p) => {
+  const start = cellOf(p);
+  if (cellWalkable(start.c, start.r)) return start;
+  for (let radius = 1; radius < 8; radius += 1) {
+    for (let dr = -radius; dr <= radius; dr += 1) {
+      for (let dc = -radius; dc <= radius; dc += 1) {
+        const c = start.c + dc;
+        const r = start.r + dr;
+        if (c >= 0 && r >= 0 && c < COLS && r < ROWS && cellWalkable(c, r)) return { c, r };
+      }
+    }
+  }
+  return null;
+};
+
+/** Waypoints (excluding the start, ending at `to`) that avoid tables and plants. Empty if unreachable. */
+export const findPath = (from, to) => {
+  if (hasLineOfSight(from, to)) return [to];
+  const s = nearestWalkableCell(from);
+  const g = nearestWalkableCell(to);
+  if (!s || !g) return [];
+  const key = (c, r) => r * COLS + c;
+  const open = [{ ...s, f: 0, g: 0 }];
+  const best = new Map([[key(s.c, s.r), 0]]);
+  const parent = new Map();
+  const closed = new Set();
+  const heuristic = (c, r) => Math.hypot(c - g.c, r - g.r);
+  let found = false;
+  while (open.length) {
+    let idx = 0;
+    for (let i = 1; i < open.length; i += 1) if (open[i].f < open[idx].f) idx = i;
+    const cur = open.splice(idx, 1)[0];
+    const ck = key(cur.c, cur.r);
+    if (closed.has(ck)) continue;
+    closed.add(ck);
+    if (cur.c === g.c && cur.r === g.r) { found = true; break; }
+    for (let dr = -1; dr <= 1; dr += 1) {
+      for (let dc = -1; dc <= 1; dc += 1) {
+        if (!dc && !dr) continue;
+        const c = cur.c + dc;
+        const r = cur.r + dr;
+        if (c < 0 || r < 0 || c >= COLS || r >= ROWS || !cellWalkable(c, r)) continue;
+        if (dc && dr && (!cellWalkable(cur.c + dc, cur.r) || !cellWalkable(cur.c, cur.r + dr))) continue;
+        const nk = key(c, r);
+        const ng = cur.g + (dc && dr ? 1.414 : 1);
+        if (ng < (best.get(nk) ?? Infinity)) {
+          best.set(nk, ng);
+          parent.set(nk, ck);
+          open.push({ c, r, g: ng, f: ng + heuristic(c, r) });
+        }
+      }
+    }
+  }
+  if (!found) return [];
+  const cells = [];
+  for (let k = key(g.c, g.r); k !== undefined; k = parent.get(k)) {
+    cells.push(cellCenter(k % COLS, Math.floor(k / COLS)));
+  }
+  cells.reverse();
+  // String-pulling: drop waypoints that can be skipped with a clear straight line.
+  const path = [];
+  let anchor = from;
+  for (let i = 0; i < cells.length; i += 1) {
+    const next = cells[i + 1];
+    if (!next || !hasLineOfSight(anchor, next)) {
+      path.push(cells[i]);
+      anchor = cells[i];
+    }
+  }
+  path.push(to);
+  return path;
+};
+
+export const EMOTES = ['wave', 'coffee', 'idea', 'sleepy', 'cheer'];
+export const EMOTE_KEYS = { 1: 'wave', 2: 'coffee', 3: 'idea', 4: 'sleepy', 5: 'cheer' };
+export const EMOTE_LABELS = { wave: 'Wave', coffee: 'Coffee break', idea: 'Idea!', sleepy: 'Sleepy', cheer: 'Cheer' };
