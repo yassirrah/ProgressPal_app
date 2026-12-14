@@ -183,11 +183,6 @@
   display: grid;
   gap: var(--space-4, 1rem);
   max-width: 560px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
 }
 
 .activity-type-name-head {

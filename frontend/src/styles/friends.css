@@ -126,10 +126,6 @@
 .friends-form {
   display: grid;
   gap: var(--space-3, 0.75rem);
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
 }
 
 .friends-form-actions {
@@ -369,6 +365,11 @@
   color: var(--accent-strong, var(--accent));
   font-size: 0.875rem;
   font-weight: 500;
+}
+
+.friends-more-suggestions-link:hover {
+  background: none;
+  text-decoration: underline;
 }
 
 @media (max-width: 560px) {

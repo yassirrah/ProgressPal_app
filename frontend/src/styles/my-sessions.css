@@ -93,6 +93,8 @@
 
 .my-sessions-page-button:disabled {
   opacity: 0.45;
+  background: var(--surface);
+  border-color: var(--border);
 }
 
 /* Sections */
