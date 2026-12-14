@@ -6,7 +6,7 @@ import {
   EMOTES, EMOTE_KEYS, EMOTE_LABELS, appearanceFor, clampToFloor, facingFromVector, findPath, moveWithCollision, seatAtPoint, seatById,
 } from '../../lib/roomScene';
 import {
-  EMOTE_GLYPHS, drawBackdrop, drawBubble, drawCat, drawCharacter, drawEmote, drawHud, drawMotes, drawNameTag, drawProps,
+  EMOTE_GLYPHS, drawBackdrop, makeOverlay, drawBubble, drawCat, drawCharacter, drawEmote, drawHud, drawMotes, drawNameTag, drawProps,
 } from './drawRoom';
 
 const PRESENCE_INTERVAL_MS = 800;
@@ -209,10 +209,13 @@ const StudyRoomScene = ({
     const myLook = appearanceFor(userId);
 
     const backdrop = document.createElement('canvas');
-    backdrop.width = ROOM_W;
-    backdrop.height = ROOM_H;
-    drawBackdrop(backdrop.getContext('2d'));
+    backdrop.width = ROOM_W * 2;
+    backdrop.height = ROOM_H * 2;
+    const backdropCtx = backdrop.getContext('2d');
+    backdropCtx.scale(2, 2);
+    drawBackdrop(backdropCtx);
     backdropRef.current = backdrop;
+    const overlay = makeOverlay(ROOM_W, ROOM_H);
 
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -316,7 +319,7 @@ const StudyRoomScene = ({
       // --- draw ---
       const scale = canvas.width / ROOM_W;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx.drawImage(backdropRef.current, 0, 0);
+      ctx.drawImage(backdropRef.current, 0, 0, ROOM_W, ROOM_H);
       drawHud(ctx, labelRef.current.elapsedLabel, labelRef.current.paused);
 
       const occupied = new Set();
@@ -363,6 +366,7 @@ const StudyRoomScene = ({
       });
       if (cat.bubbleUntil > nowMs) drawBubble(ctx, cat.x, cat.y - 10, 'mrrp! \u2665');
       if (!reduceMotion) drawMotes(ctx, time);
+      ctx.drawImage(overlay, 0, 0);
 
       // Seat hint while hovering a free chair is handled with the cursor style in CSS.
       raf = window.requestAnimationFrame(frame);
