@@ -7,6 +7,7 @@ import {
   postSessionRoomMessage,
 } from '../lib/api';
 import { toInitials } from '../lib/text';
+import StudyRoomScene from './room/StudyRoomScene';
 import '../styles/session-room.css';
 
 const normalizeRoomMessages = (payload) => {
@@ -65,6 +66,7 @@ const SessionRoom = () => {
   const [messages, setMessages] = useState([]);
   const [messageDraft, setMessageDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const [sceneVisible, setSceneVisible] = useState(true);
   const [clockNow, setClockNow] = useState(Date.now());
   const chatListRef = useRef(null);
   const messageInputRef = useRef(null);
@@ -256,6 +258,31 @@ const SessionRoom = () => {
               {isPaused ? 'Paused at' : 'Focused for'}
             </span>
             <strong className="session-room-timer-value">{elapsedLabel}</strong>
+          </section>
+
+          <section className="session-room-scene-card" aria-label="Study room">
+            <div className="session-room-scene-head">
+              <h2>The library</h2>
+              <button
+                type="button"
+                className="session-room-scene-toggle"
+                onClick={() => setSceneVisible((visible) => !visible)}
+                aria-expanded={sceneVisible}
+              >
+                {sceneVisible ? 'Hide room view' : 'Show room view'}
+              </button>
+            </div>
+            {sceneVisible && (
+              <StudyRoomScene
+                userId={user.id}
+                username={user.username}
+                sessionId={sessionId}
+                hostId={roomState?.host?.id}
+                messages={messages}
+                elapsedLabel={elapsedLabel}
+                paused={isPaused}
+              />
+            )}
           </section>
 
           <div className="session-room-grid">

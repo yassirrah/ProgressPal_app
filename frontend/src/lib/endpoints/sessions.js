@@ -278,3 +278,15 @@ export async function getMyDashboardTrends(userId, filters = {}) {
     throw new Error(toErrorMessage(error, 'Failed to load trends'));
   }
 }
+
+/** Reports this user's position in the 2D room and returns everyone currently present. */
+export async function putSessionRoomPresence(userId, sessionId, presence, options = {}) {
+  try {
+    const { data } = await client.put(`/sessions/${sessionId}/room/presence`, presence, withAuditConfig({
+      headers: authHeaders(userId),
+    }, options));
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to update room presence'));
+  }
+}

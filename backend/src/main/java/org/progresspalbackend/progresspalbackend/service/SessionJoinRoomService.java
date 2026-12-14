@@ -10,6 +10,8 @@ import org.progresspalbackend.progresspalbackend.dto.session.JoinRequestDecision
 import org.progresspalbackend.progresspalbackend.dto.session.MyJoinRequestDto;
 import org.progresspalbackend.progresspalbackend.dto.session.RoomMessageCreateDto;
 import org.progresspalbackend.progresspalbackend.dto.session.RoomMessageDto;
+import org.progresspalbackend.progresspalbackend.dto.session.RoomPresenceDto;
+import org.progresspalbackend.progresspalbackend.dto.session.RoomPresenceUpdateDto;
 import org.progresspalbackend.progresspalbackend.dto.session.RoomStateDto;
 import org.progresspalbackend.progresspalbackend.dto.session.RoomUserDto;
 import org.progresspalbackend.progresspalbackend.dto.session.SessionJoinRequestDto;
@@ -38,6 +40,7 @@ public class SessionJoinRoomService {
     private final SessionJoinRequestRepository sessionJoinRequestRepository;
     private final SessionRoomMessageRepository sessionRoomMessageRepository;
     private final UserRepository userRepository;
+    private final RoomPresenceService roomPresenceService;
     private final NotificationService notificationService;
 
     @Transactional
@@ -155,6 +158,17 @@ public class SessionJoinRoomService {
                 session.getPausedAt(),
                 session.getPausedDurationSeconds() != null ? session.getPausedDurationSeconds() : 0L
         );
+    }
+
+    @Transactional(readOnly = true)
+    public List<RoomPresenceDto> roomPresence(UUID actorUserId, UUID sessionId, RoomPresenceUpdateDto body) {
+        requireRoomMemberOnLiveSession(actorUserId, sessionId);
+        User actor = userRepository.findById(actorUserId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        if (body == null) {
+            return roomPresenceService.list(sessionId);
+        }
+        return roomPresenceService.update(sessionId, toRoomUserDto(actor), body);
     }
 
     @Transactional(readOnly = true)

@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.progresspalbackend.progresspalbackend.config.CurrentUser;
 import org.progresspalbackend.progresspalbackend.dto.session.RoomMessageCreateDto;
 import org.progresspalbackend.progresspalbackend.dto.session.RoomMessageDto;
+import org.progresspalbackend.progresspalbackend.dto.session.RoomPresenceDto;
+import org.progresspalbackend.progresspalbackend.dto.session.RoomPresenceUpdateDto;
 import org.progresspalbackend.progresspalbackend.dto.session.RoomStateDto;
 import org.progresspalbackend.progresspalbackend.service.SessionJoinRoomService;
 import org.springframework.data.domain.Page;
@@ -15,11 +17,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -35,6 +39,21 @@ public class SessionRoomController {
                               @PathVariable UUID sessionId) {
         UUID actorUserId = currentUser.id(authentication);
         return sessionJoinRoomService.roomState(actorUserId, sessionId);
+    }
+
+    @PutMapping("/presence")
+    public List<RoomPresenceDto> presence(Authentication authentication,
+                                          @PathVariable UUID sessionId,
+                                          @RequestBody(required = false) RoomPresenceUpdateDto body) {
+        UUID actorUserId = currentUser.id(authentication);
+        return sessionJoinRoomService.roomPresence(actorUserId, sessionId, body);
+    }
+
+    @GetMapping("/presence")
+    public List<RoomPresenceDto> presenceList(Authentication authentication,
+                                              @PathVariable UUID sessionId) {
+        UUID actorUserId = currentUser.id(authentication);
+        return sessionJoinRoomService.roomPresence(actorUserId, sessionId, null);
     }
 
     @GetMapping("/messages")
