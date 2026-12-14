@@ -26,19 +26,8 @@ h3,
 
 nav {
   background: color-mix(in srgb, var(--surface) 72%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
+  border-bottom: 1px solid var(--border);
   backdrop-filter: saturate(180%) blur(16px);
-}
-
-nav::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--gradient-brand);
-  opacity: 0.85;
 }
 
 .nav-link {
@@ -62,7 +51,7 @@ nav::after {
   height: 30px;
   border-radius: 9px;
   background: var(--gradient-brand);
-  box-shadow: 0 6px 14px -4px rgba(109, 74, 255, 0.55);
+  box-shadow: none;
 }
 
 .brand-mark rect {
@@ -70,19 +59,13 @@ nav::after {
 }
 
 .brand-text {
-  background: var(--gradient-brand);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent-strong);
 }
 
-/* Gradient text accents */
+/* Accent text */
 
 .auth-login-headline span {
-  background: var(--gradient-brand);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent);
 }
 
 /* Cards: rounder, softly lifted, a touch of life on hover */
@@ -129,15 +112,6 @@ nav::after {
   position: relative;
 }
 
-.auth-login-form-col::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 4px;
-  border-radius: 26px 26px 0 0;
-  background: var(--gradient-brand);
-}
-
 /* Buttons and fields */
 
 button {
@@ -164,7 +138,7 @@ select {
   border-radius: 999px;
   background: var(--gradient-brand);
   font-weight: 650;
-  box-shadow: 0 8px 18px -8px rgba(109, 74, 255, 0.7);
+  box-shadow: none;
   transition: transform 120ms ease, box-shadow 160ms ease;
 }
 
@@ -172,7 +146,7 @@ select {
 .nav-auth-signup-link:focus-visible {
   background: var(--gradient-brand);
   transform: translateY(-1px);
-  box-shadow: 0 12px 24px -8px rgba(109, 74, 255, 0.8);
+  box-shadow: 0 6px 14px -8px rgba(60, 30, 160, 0.5);
 }
 
 /* Primary actions get the brand gradient (they are the only buttons filled with the accent). */
@@ -183,7 +157,7 @@ button[type="submit"],
   background-image: var(--gradient-brand);
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 8px 18px -8px rgba(109, 74, 255, 0.65);
+  box-shadow: none;
 }
 
 button[type="submit"]:hover,
@@ -195,19 +169,6 @@ button[type="submit"]:hover,
 }
 
 /* Live timer + progress */
-
-.live-card-timer {
-  background: var(--gradient-brand);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  font-weight: 800;
-}
-
-.live-card.is-paused .live-card-timer {
-  background: none;
-  color: var(--text-muted);
-}
 
 .live-card-progress {
   height: 8px;

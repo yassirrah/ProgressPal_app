@@ -103,7 +103,7 @@ textarea {
 
 button:not(:disabled):hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 18px -10px rgba(80, 48, 200, 0.55);
+  box-shadow: 0 6px 14px -10px rgba(30, 20, 80, 0.4);
 }
 
 button:not(:disabled):active {
@@ -125,20 +125,6 @@ select:focus-visible {
 :root .live-card-actions button {
   border-radius: 999px;
   min-height: 3rem;
-}
-
-/* Live timer: lazily loaded live-card.css would otherwise override the gradient. */
-:root .live-card-timer {
-  background: var(--gradient-brand);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  font-weight: 800;
-}
-
-:root .live-card.is-paused .live-card-timer {
-  background: none;
-  color: var(--text-muted);
 }
 
 :root .live-card-progress-fill {
@@ -203,15 +189,13 @@ details > :not(summary) {
   position: absolute;
   inset: 0 0 auto 0;
   height: 6px;
-  background: var(--gradient-brand);
-  background-size: 200% 100%;
-  animation: gradient-drift 8s ease-in-out infinite;
+  background: var(--accent);
 }
 
 [class*="profile-avatar"],
 .account-avatar,
 [class*="account-avatar"] {
-  box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent), 0 10px 24px -8px rgba(109, 74, 255, 0.5);
+  box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent);
   background: var(--gradient-brand);
   color: #fff;
 }
