@@ -1,7 +1,7 @@
 import { authHeaders } from '../authStorage';
 import { client, toErrorMessage, withAuditConfig } from '../apiClient';
 
-export function buildNotificationScopeParams(baseParams = {}, options = {}) {
+function buildNotificationScopeParams(baseParams = {}, options = {}) {
   const params = { ...baseParams };
   if (options.scope) params.scope = options.scope;
   return params;

@@ -2,8 +2,8 @@ export const isSessionPaused = (item) => Boolean(item?.paused ?? (item?.pausedAt
 export const isSessionOngoing = (item) => Boolean(item?.ongoing ?? (!item?.endedAt && !isSessionPaused(item)));
 export const isPrivateVisibility = (item) => String(item?.visibility || '').toUpperCase() === 'PRIVATE';
 export const normalizeLiveSession = (session) => (session?.id && !session.endedAt ? session : null);
-export const SUGGEST_AVATAR_TONES = ['teal', 'purple', 'amber'];
-export const FLOATING_TIMER_EDGE_GAP = 12;
+const SUGGEST_AVATAR_TONES = ['teal', 'purple', 'amber'];
+const FLOATING_TIMER_EDGE_GAP = 12;
 export const DEFAULT_EXPANDED_REPLY_LIMIT = 5;
 
 export const getSummaryCount = (value, fallback = 0) => {
@@ -12,7 +12,7 @@ export const getSummaryCount = (value, fallback = 0) => {
   return Number.isFinite(parsed) ? Math.max(0, parsed) : fallback;
 };
 
-export const getSummaryBoolean = (value, fallback = false) => {
+const getSummaryBoolean = (value, fallback = false) => {
   if (typeof value === 'boolean') return value;
   if (value == null) return fallback;
   return String(value).toLowerCase() === 'true';
@@ -38,12 +38,12 @@ export const getReplyThreadKey = (sessionId, commentId) => `${sessionId}:${comme
 
 export const isReplyComment = (comment) => comment?.parentCommentId != null;
 
-export const getMentionText = (username) => {
+const getMentionText = (username) => {
   const normalized = String(username || '').trim().replace(/^@+/, '').split(/\s+/)[0];
   return normalized ? `@${normalized}` : '';
 };
 
-export const startsWithMention = (text, mention) => {
+const startsWithMention = (text, mention) => {
   const trimmed = String(text || '').trimStart();
   return trimmed === mention || trimmed.startsWith(`${mention} `) || trimmed.startsWith(`${mention}\n`);
 };
