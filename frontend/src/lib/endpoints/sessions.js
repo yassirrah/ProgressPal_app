@@ -200,6 +200,34 @@ export async function postSessionRoomMessage(userId, sessionId, content) {
   }
 }
 
+/** An accepted participant enters the room; the server starts a linked session that tracks their time. */
+export async function enterSessionRoom(userId, sessionId) {
+  try {
+    const { data } = await client.post(`/sessions/${sessionId}/room/enter`, null, { headers: authHeaders(userId) });
+    return data;
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to enter room'));
+  }
+}
+
+/** Leaves the room and ends the participant's linked session. */
+export async function leaveSessionRoom(userId, sessionId) {
+  try {
+    await client.post(`/sessions/${sessionId}/room/leave`, null, { headers: authHeaders(userId) });
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to leave room'));
+  }
+}
+
+/** Host only: removes a participant from the room. */
+export async function kickSessionRoomParticipant(userId, sessionId, participantId) {
+  try {
+    await client.delete(`/sessions/${sessionId}/room/participants/${participantId}`, { headers: authHeaders(userId) });
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to remove participant'));
+  }
+}
+
 export async function getMySessions(userId, filters = {}, options = {}) {
   try {
     const params = {};

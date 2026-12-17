@@ -41,6 +41,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -638,6 +639,151 @@ class SessionJoinRoomApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"x\":1,\"y\":1}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void enterRoom_startsLinkedSession_notifiesHost_andIsIdempotent() throws Exception {
+        User host = persistUser("host");
+        User participant = persistUser("participant");
+        ActivityType type = persistActivityType("Study");
+        Session session = persistSession(host, type, Visibility.PUBLIC, false);
+        persistJoinRequest(session, participant, SessionJoinRequestStatus.ACCEPTED);
+
+        mvc.perform(post("/api/sessions/{sessionId}/room/enter", session.getId())
+                        .header("X-User-Id", participant.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.joined").value(true))
+                .andExpect(jsonPath("$.linkedSessionId").isNotEmpty());
+
+        Session linked = sessionRepository
+                .findFirstByUser_IdAndEndedAtIsNullOrderByStartedAtDesc(participant.getId()).orElseThrow();
+        assertThat(linked.getHostSession().getId()).isEqualTo(session.getId());
+        assertThat(linked.getActivityType().getId()).isEqualTo(type.getId());
+        assertThat(linked.getVisibility()).isEqualTo(Visibility.PRIVATE);
+
+        mvc.perform(post("/api/sessions/{sessionId}/room/enter", session.getId())
+                        .header("X-User-Id", participant.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.joined").value(false))
+                .andExpect(jsonPath("$.linkedSessionId").value(linked.getId().toString()));
+
+        assertThat(sessionRepository.findAllByHostSession_IdAndEndedAtIsNull(session.getId())).hasSize(1);
+        assertThat(notificationRepository.findAll())
+                .filteredOn(n -> n.getType() == NotificationType.SESSION_PARTICIPANT_JOINED)
+                .hasSize(1)
+                .allSatisfy(n -> assertThat(n.getRecipient().getId()).isEqualTo(host.getId()));
+    }
+
+    @Test
+    void enterRoom_blockedForOutsider_andSkipsLinkedSessionWhenAlreadyLive() throws Exception {
+        User host = persistUser("host");
+        User outsider = persistUser("outsider");
+        User busy = persistUser("busy");
+        ActivityType type = persistActivityType("Study");
+        Session session = persistSession(host, type, Visibility.PUBLIC, false);
+        persistSession(busy, type, Visibility.PRIVATE, false);
+        persistJoinRequest(session, busy, SessionJoinRequestStatus.ACCEPTED);
+
+        mvc.perform(post("/api/sessions/{sessionId}/room/enter", session.getId())
+                        .header("X-User-Id", outsider.getId().toString()))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/api/sessions/{sessionId}/room/enter", session.getId())
+                        .header("X-User-Id", busy.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.linkedSessionId").doesNotExist());
+    }
+
+    @Test
+    void leaveRoom_endsLinkedSession_andAllowsReentry() throws Exception {
+        User host = persistUser("host");
+        User participant = persistUser("participant");
+        ActivityType type = persistActivityType("Study");
+        Session session = persistSession(host, type, Visibility.PUBLIC, false);
+        persistJoinRequest(session, participant, SessionJoinRequestStatus.ACCEPTED);
+
+        mvc.perform(post("/api/sessions/{sessionId}/room/enter", session.getId())
+                .header("X-User-Id", participant.getId().toString())).andExpect(status().isOk());
+
+        mvc.perform(post("/api/sessions/{sessionId}/room/leave", session.getId())
+                        .header("X-User-Id", participant.getId().toString()))
+                .andExpect(status().isNoContent());
+
+        assertThat(sessionRepository.findAllByHostSession_IdAndEndedAtIsNull(session.getId())).isEmpty();
+        assertThat(sessionRepository.existsByUser_IdAndEndedAtIsNull(participant.getId())).isFalse();
+        assertThat(sessionJoinRequestRepository
+                .findBySession_IdAndRequester_Id(session.getId(), participant.getId()).orElseThrow().getStatus())
+                .isEqualTo(SessionJoinRequestStatus.LEFT);
+
+        mvc.perform(get("/api/sessions/{sessionId}/room", session.getId())
+                        .header("X-User-Id", participant.getId().toString()))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/api/sessions/{sessionId}/room/leave", session.getId())
+                        .header("X-User-Id", participant.getId().toString()))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(post("/api/sessions/{sessionId}/room/enter", session.getId())
+                        .header("X-User-Id", participant.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.joined").value(true))
+                .andExpect(jsonPath("$.linkedSessionId").isNotEmpty());
+
+        mvc.perform(post("/api/sessions/{sessionId}/room/leave", session.getId())
+                        .header("X-User-Id", host.getId().toString()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void kickParticipant_endsLinkedSession_blocksAccess_andIsHostOnly() throws Exception {
+        User host = persistUser("host");
+        User participant = persistUser("participant");
+        ActivityType type = persistActivityType("Study");
+        Session session = persistSession(host, type, Visibility.PUBLIC, false);
+        persistJoinRequest(session, participant, SessionJoinRequestStatus.ACCEPTED);
+        mvc.perform(post("/api/sessions/{sessionId}/room/enter", session.getId())
+                .header("X-User-Id", participant.getId().toString())).andExpect(status().isOk());
+
+        mvc.perform(delete("/api/sessions/{sessionId}/room/participants/{id}", session.getId(), participant.getId())
+                        .header("X-User-Id", participant.getId().toString()))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(delete("/api/sessions/{sessionId}/room/participants/{id}", session.getId(), participant.getId())
+                        .header("X-User-Id", host.getId().toString()))
+                .andExpect(status().isNoContent());
+
+        assertThat(sessionRepository.existsByUser_IdAndEndedAtIsNull(participant.getId())).isFalse();
+        mvc.perform(get("/api/sessions/{sessionId}/room", session.getId())
+                        .header("X-User-Id", participant.getId().toString()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/sessions/{sessionId}/room/enter", session.getId())
+                        .header("X-User-Id", participant.getId().toString()))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/sessions/{sessionId}/room/participants/{id}", session.getId(), UUID.randomUUID())
+                        .header("X-User-Id", host.getId().toString()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void hostStop_endsLinkedSessionsOfParticipants() throws Exception {
+        User host = persistUser("host");
+        User participant = persistUser("participant");
+        ActivityType type = persistActivityType("Study");
+        Session session = persistSession(host, type, Visibility.PUBLIC, false);
+        persistJoinRequest(session, participant, SessionJoinRequestStatus.ACCEPTED);
+        mvc.perform(post("/api/sessions/{sessionId}/room/enter", session.getId())
+                .header("X-User-Id", participant.getId().toString())).andExpect(status().isOk());
+
+        mvc.perform(patch("/api/sessions/{id}/stop", session.getId())
+                        .header("X-User-Id", host.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk());
+
+        assertThat(sessionRepository.existsByUser_IdAndEndedAtIsNull(participant.getId())).isFalse();
+        Session linked = sessionRepository.findAll().stream()
+                .filter(s -> s.getHostSession() != null).findFirst().orElseThrow();
+        assertThat(linked.getEndedAt()).isNotNull();
     }
 
     private User persistUser(String prefix) {

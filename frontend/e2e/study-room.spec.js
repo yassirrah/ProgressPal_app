@@ -70,3 +70,50 @@ test('a friend\'s cheer shows up in the host\'s open room right away', async ({ 
   await expect(page.locator('p.visually-hidden[aria-live=polite]', { hasText: 'is cheering you on' }))
     .toHaveCount(1, { timeout: 4000 });
 });
+
+test('a joiner gets a linked session, leaves it, and the host can remove them', async ({ page, browser }) => {
+  const errors = trackPageErrors(page);
+  const host = await createUser('host');
+  const guest = await createUser('guest');
+  const session = await startSession(host, 'Linked block');
+  const call = (user, method, path, body) => fetch(`${API_URL}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const join = await (await call(guest, 'POST', `/sessions/${session.id}/join-requests`, {})).json();
+  await call(host, 'PATCH', `/sessions/${session.id}/join-requests/${join.id}`, { decision: 'ACCEPT' });
+  const liveOf = async (user) => {
+    const response = await call(user, 'GET', '/sessions/live');
+    return response.status === 200 ? response.json() : null;
+  };
+
+  // The host watches the room while the guest walks in.
+  await loginViaUi(page, host);
+  await page.goto(`/sessions/${session.id}/room`);
+  await expect(page.getByTestId('study-room-canvas')).toBeVisible();
+
+  const guestContext = await browser.newContext();
+  const guestPage = await guestContext.newPage();
+  await loginViaUi(guestPage, guest);
+  await guestPage.goto(`/sessions/${session.id}/room`);
+  await expect(guestPage.getByTestId('study-room-canvas')).toBeVisible();
+
+  await expect.poll(async () => (await liveOf(guest))?.title, { timeout: 30_000 }).toBe('Linked block');
+  await expect(page.locator('.session-room-notice')).toContainText(`${guest.username} joined`);
+
+  // Leaving ends the guest's own session.
+  await guestPage.getByRole('button', { name: 'Leave room' }).click();
+  await expect(guestPage).toHaveURL(/\/feed/);
+  await expect.poll(async () => await liveOf(guest), { timeout: 30_000 }).toBeNull();
+
+  // Back in, then removed by the host.
+  await guestPage.goto(`/sessions/${session.id}/room`);
+  await expect.poll(async () => (await liveOf(guest))?.title, { timeout: 30_000 }).toBe('Linked block');
+  await page.getByRole('button', { name: `Remove ${guest.username}` }).click();
+  await expect.poll(async () => await liveOf(guest), { timeout: 30_000 }).toBeNull();
+  await expect(guestPage.getByText('You were removed from this room')).toBeVisible();
+
+  await guestContext.close();
+  expect(errors).toEqual([]);
+});

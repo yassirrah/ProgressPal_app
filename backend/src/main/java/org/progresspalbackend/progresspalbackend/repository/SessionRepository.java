@@ -47,4 +47,10 @@ public interface SessionRepository extends JpaRepository<Session, UUID>, JpaSpec
     Optional<Session> findFirstByUser_IdAndEndedAtIsNullOrderByStartedAtDesc(UUID userId);
     List<Session> findAllByEndedAtIsNullAndPausedAtIsNull();
 
+    List<Session> findAllByHostSession_IdAndEndedAtIsNull(UUID hostSessionId);
+
+    List<Session> findAllByUser_IdAndHostSession_IdAndEndedAtIsNull(UUID userId, UUID hostSessionId);
+
+    Optional<Session> findFirstByUser_IdAndHostSession_IdAndEndedAtIsNull(UUID userId, UUID hostSessionId);
+
 }
