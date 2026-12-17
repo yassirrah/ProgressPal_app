@@ -3,13 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { putSessionRoomPresence } from '../../lib/api';
 import {
   ROOM_H, ROOM_W, SEATS, SPAWN, WALK_SPEED,
-  appearanceFor, clampToFloor, facingFromVector, moveWithCollision, seatAtPoint, seatById,
+  EMOTES, EMOTE_KEYS, EMOTE_LABELS, appearanceFor, clampToFloor, facingFromVector, findPath, moveWithCollision, seatAtPoint, seatById,
 } from '../../lib/roomScene';
 import {
-  drawBackdrop, drawBubble, drawCharacter, drawHud, drawNameTag, drawProps,
+  EMOTE_GLYPHS, drawBackdrop, makeOverlay, drawBubble, drawCat, drawCharacter, drawEmote, drawHud, drawMotes, drawNameTag, drawProps,
 } from './drawRoom';
 
 const PRESENCE_INTERVAL_MS = 800;
+const EMOTE_MS = 4000;
+const CAT_SPOTS = [{ x: 120, y: 360 }, { x: 880, y: 360 }, { x: 500, y: 372 }, { x: 760, y: 560 }, { x: 240, y: 560 }, { x: 500, y: 540 }];
 const BUBBLE_MS = 7000;
 const KEY_DIRS = {
   ArrowUp: [0, -1], w: [0, -1], W: [0, -1],
@@ -33,9 +35,13 @@ const StudyRoomScene = ({
   const backdropRef = useRef(null);
   const selfRef = useRef({
     x: SPAWN.x, y: SPAWN.y, facing: 'up', pose: 'idle', seatId: null,
-    target: null, wantSeat: null, phase: 0, stuck: 0,
+    target: null, path: [], wantSeat: null, phase: 0, stuck: 0,
   });
   const remotesRef = useRef(new Map());
+  const emoteRef = useRef({ glyph: null, until: 0, pending: null });
+  const catRef = useRef({
+    x: 880, y: 360, path: [], facing: 'left', napping: false, nextAt: 0, bubbleUntil: 0,
+  });
   const keysRef = useRef(new Set());
   const labelRef = useRef({ elapsedLabel, paused });
   const messagesRef = useRef(messages);
@@ -76,33 +82,57 @@ const StudyRoomScene = ({
     setAnnounce('Standing up.');
   }, [onSeatChange]);
 
+  const goTo = useCallback((dest) => {
+    const me = selfRef.current;
+    me.target = dest;
+    me.path = findPath(me, dest);
+    if (!me.path.length) { me.target = null; me.wantSeat = null; }
+  }, []);
+
   const handlePointer = useCallback((event) => {
     const me = selfRef.current;
     const point = toRoomPoint(event);
+    const cat = catRef.current;
+    if (Math.hypot(cat.x - point.x, cat.y - 10 - point.y) < 30) {
+      cat.bubbleUntil = Date.now() + 2500;
+      cat.napping = false;
+      return;
+    }
     const seat = seatAtPoint(point.x, point.y, takenSeatIds());
     if (seat && seat.id !== me.seatId) {
       if (me.seatId) standUp();
       me.wantSeat = seat;
-      me.target = { x: seat.stand.x, y: seat.stand.y };
+      goTo({ x: seat.stand.x, y: seat.stand.y });
       return;
     }
     if (me.seatId) standUp();
     me.wantSeat = null;
-    me.target = clampToFloor(point.x, point.y);
-  }, [standUp, takenSeatIds, toRoomPoint]);
+    goTo(clampToFloor(point.x, point.y));
+  }, [goTo, standUp, takenSeatIds, toRoomPoint]);
+
+  const sendEmote = useCallback((name) => {
+    if (!EMOTES.includes(name)) return;
+    emoteRef.current = { glyph: EMOTE_GLYPHS[name], until: Date.now() + EMOTE_MS, pending: name };
+    setAnnounce(`${EMOTE_LABELS[name]}!`);
+  }, []);
 
   const handleKeyDown = useCallback((event) => {
+    if (EMOTE_KEYS[event.key]) {
+      sendEmote(EMOTE_KEYS[event.key]);
+      return;
+    }
     if (KEY_DIRS[event.key]) {
       event.preventDefault();
       keysRef.current.add(event.key);
       const me = selfRef.current;
       me.target = null;
+      me.path = [];
       me.wantSeat = null;
       if (me.seatId) standUp();
     } else if (event.key === 'e' || event.key === 'E' || event.key === 'Escape') {
       if (selfRef.current.seatId) standUp();
     }
-  }, [standUp]);
+  }, [sendEmote, standUp]);
 
   const handleKeyUp = useCallback((event) => {
     keysRef.current.delete(event.key);
@@ -125,8 +155,10 @@ const StudyRoomScene = ({
           facing: me.facing,
           pose: me.pose,
           seatId: me.seatId,
+          emote: emoteRef.current.pending,
         }, { initiator: 'StudyRoomScene:presence' });
         if (cancelled) return;
+        emoteRef.current.pending = null;
         const seen = new Set();
         list.forEach((p) => {
           if (String(p.userId) === String(userId)) return;
@@ -136,10 +168,17 @@ const StudyRoomScene = ({
             Object.assign(existing, {
               tx: p.x, ty: p.y, facing: p.facing, pose: p.pose, seatId: p.seatId, name: p.username,
             });
+            if (p.emoteAt && p.emoteAt !== existing.emoteAt) {
+              existing.emoteAt = p.emoteAt;
+              existing.emote = p.emote;
+              existing.emoteUntil = Date.now() + EMOTE_MS;
+            }
           } else {
             remotesRef.current.set(p.userId, {
               id: p.userId, name: p.username, x: p.x, y: p.y, tx: p.x, ty: p.y,
               facing: p.facing, pose: p.pose, seatId: p.seatId, phase: 0, look: appearanceFor(p.userId),
+              // Remember what was already showing so joining doesn't replay an old emote.
+              emoteAt: p.emoteAt, emote: null, emoteUntil: 0,
             });
           }
         });
@@ -170,10 +209,13 @@ const StudyRoomScene = ({
     const myLook = appearanceFor(userId);
 
     const backdrop = document.createElement('canvas');
-    backdrop.width = ROOM_W;
-    backdrop.height = ROOM_H;
-    drawBackdrop(backdrop.getContext('2d'));
+    backdrop.width = ROOM_W * 2;
+    backdrop.height = ROOM_H * 2;
+    const backdropCtx = backdrop.getContext('2d');
+    backdropCtx.scale(2, 2);
+    drawBackdrop(backdropCtx);
     backdropRef.current = backdrop;
+    const overlay = makeOverlay(ROOM_W, ROOM_H);
 
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -200,11 +242,15 @@ const StudyRoomScene = ({
         if (dir) { dx += dir[0]; dy += dir[1]; }
       });
       if (!dx && !dy && me.target) {
-        const vx = me.target.x - me.x;
-        const vy = me.target.y - me.y;
+        const waypoint = me.path[0] || me.target;
+        const vx = waypoint.x - me.x;
+        const vy = waypoint.y - me.y;
         const dist = Math.hypot(vx, vy);
-        if (dist < 3) {
+        if (dist < 3 && me.path.length > 1) {
+          me.path.shift();
+        } else if (dist < 3) {
           me.target = null;
+          me.path = [];
           if (me.wantSeat) {
             const seat = me.wantSeat;
             me.wantSeat = null;
@@ -227,7 +273,7 @@ const StudyRoomScene = ({
           const next = moveWithCollision(me, (dx / len) * step, (dy / len) * step);
           const moved = Math.hypot(next.x - me.x, next.y - me.y);
           me.stuck = moved < step * 0.2 ? me.stuck + dt : 0;
-          if (me.stuck > 0.5) { me.target = null; me.wantSeat = null; me.stuck = 0; }
+          if (me.stuck > 0.5) { me.target = null; me.path = []; me.wantSeat = null; me.stuck = 0; }
           me.x = next.x; me.y = next.y;
           me.facing = facingFromVector(dx, dy, me.facing);
           me.pose = 'walk';
@@ -248,10 +294,32 @@ const StudyRoomScene = ({
         if (r.moving) r.phase += dt * 11;
       });
 
+      // --- the library cat (local decoration) ---
+      const cat = catRef.current;
+      const nowMs = Date.now();
+      if (cat.path.length) {
+        const wp = cat.path[0];
+        const cx = wp.x - cat.x;
+        const cy = wp.y - cat.y;
+        const d = Math.hypot(cx, cy);
+        if (d < 3) cat.path.shift();
+        else {
+          cat.x += (cx / d) * 55 * dt;
+          cat.y += (cy / d) * 55 * dt;
+          if (Math.abs(cx) > 1) cat.facing = cx > 0 ? 'right' : 'left';
+        }
+        if (!cat.path.length) cat.nextAt = nowMs + 4000 + Math.random() * 6000;
+      } else if (nowMs > cat.nextAt) {
+        const spot = CAT_SPOTS[Math.floor(Math.random() * CAT_SPOTS.length)];
+        cat.path = findPath(cat, spot);
+        cat.napping = !reduceMotion && Math.random() < 0.4;
+        cat.nextAt = nowMs + 8000;
+      }
+
       // --- draw ---
       const scale = canvas.width / ROOM_W;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx.drawImage(backdropRef.current, 0, 0);
+      ctx.drawImage(backdropRef.current, 0, 0, ROOM_W, ROOM_H);
       drawHud(ctx, labelRef.current.elapsedLabel, labelRef.current.paused);
 
       const occupied = new Set();
@@ -267,7 +335,8 @@ const StudyRoomScene = ({
         if (sender && created >= cutoff) bubbles.set(sender, m.content);
       });
 
-      const items = drawProps(ctx, occupied);
+      const items = drawProps(ctx, occupied, time);
+      items.push({ depth: cat.y, draw: () => drawCat(ctx, { ...cat, moving: cat.path.length > 0, napping: cat.napping && !cat.path.length }, time) });
       const people = [{
         id: String(userId), x: me.x, y: me.y, facing: me.facing, pose: me.pose, phase: me.phase,
         look: myLook, name: username || 'You', self: true,
@@ -275,6 +344,7 @@ const StudyRoomScene = ({
       remotesRef.current.forEach((r) => people.push({
         id: String(r.id), x: r.x, y: r.y, facing: r.facing,
         pose: r.moving ? 'walk' : r.pose, phase: r.phase, look: r.look, name: r.name || 'Guest',
+        emoteState: r.emote && r.emoteUntil ? { glyph: EMOTE_GLYPHS[r.emote], until: r.emoteUntil } : null,
       }));
       people.forEach((p) => items.push({
         depth: p.y + (p.pose === 'sit' ? 20 : 0),
@@ -289,7 +359,14 @@ const StudyRoomScene = ({
         });
         const text = bubbles.get(p.id);
         if (text) drawBubble(ctx, p.x, headY, text);
+        const emote = p.self ? emoteRef.current : p.emoteState;
+        if (emote?.glyph && emote.until > nowMs) {
+          drawEmote(ctx, p.x, headY, emote.glyph, 1 - (emote.until - nowMs) / EMOTE_MS);
+        }
       });
+      if (cat.bubbleUntil > nowMs) drawBubble(ctx, cat.x, cat.y - 10, 'mrrp! \u2665');
+      if (!reduceMotion) drawMotes(ctx, time);
+      ctx.drawImage(overlay, 0, 0);
 
       // Seat hint while hovering a free chair is handled with the cursor style in CSS.
       raf = window.requestAnimationFrame(frame);
@@ -308,7 +385,7 @@ const StudyRoomScene = ({
     const me = selfRef.current;
     if (me.seatId) standUp();
     me.wantSeat = free;
-    me.target = { x: free.stand.x, y: free.stand.y };
+    goTo({ x: free.stand.x, y: free.stand.y });
   };
 
   return (
@@ -325,8 +402,22 @@ const StudyRoomScene = ({
         onKeyUp={handleKeyUp}
         onBlur={() => keysRef.current.clear()}
       />
+      <div className="study-room-emotes" role="group" aria-label="Reactions">
+        {EMOTES.map((name, i) => (
+          <button
+            key={name}
+            type="button"
+            className="study-room-emote"
+            onClick={() => sendEmote(name)}
+            title={`${EMOTE_LABELS[name]} (${i + 1})`}
+            aria-label={EMOTE_LABELS[name]}
+          >
+            {EMOTE_GLYPHS[name]}
+          </button>
+        ))}
+      </div>
       <div className="study-room-toolbar">
-        <p className="study-room-hint">Click the floor to walk, click a chair to sit. WASD / arrows move you, E stands up.</p>
+        <p className="study-room-hint">Click the floor to walk, click a chair to sit. WASD / arrows move you, E stands up, 1-5 send a reaction. Pet the cat!</p>
         <button type="button" className="compact-button" onClick={sitFirstFree} data-testid="study-room-sit">
           Find me a seat
         </button>

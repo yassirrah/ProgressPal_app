@@ -589,6 +589,20 @@ class SessionJoinRoomApiTest {
                 .andExpect(jsonPath("$[0].y").value(600.0));
 
         mvc.perform(put("/api/sessions/{sessionId}/room/presence", session.getId())
+                        .header("X-User-Id", host.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"x\":120,\"y\":100,\"emote\":\"coffee\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].emote").value("coffee"));
+
+        mvc.perform(put("/api/sessions/{sessionId}/room/presence", session.getId())
+                        .header("X-User-Id", host.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"x\":120,\"y\":100,\"emote\":\"<script>\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].emote").value("coffee"));
+
+        mvc.perform(put("/api/sessions/{sessionId}/room/presence", session.getId())
                         .header("X-User-Id", participant.getId().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"x\":300,\"y\":200,\"facing\":\"bogus\",\"pose\":\"sit\",\"seatId\":\"seat-1\"}"))
