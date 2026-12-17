@@ -46,6 +46,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -569,6 +570,24 @@ class SessionJoinRoomApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"" + tooLong + "\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void roomStream_opensForMembersAndRejectsOutsiders() throws Exception {
+        User host = persistUser("host");
+        User outsider = persistUser("outsider");
+        ActivityType type = persistActivityType("Study");
+        Session session = persistSession(host, type, Visibility.PUBLIC, false);
+
+        mvc.perform(get("/api/sessions/{sessionId}/room/stream", session.getId())
+                        .header("X-User-Id", host.getId().toString())
+                        .accept(MediaType.TEXT_EVENT_STREAM))
+                .andExpect(request().asyncStarted());
+
+        mvc.perform(get("/api/sessions/{sessionId}/room/stream", session.getId())
+                        .header("X-User-Id", outsider.getId().toString())
+                        .accept(MediaType.TEXT_EVENT_STREAM))
+                .andExpect(status().isForbidden());
     }
 
     @Test

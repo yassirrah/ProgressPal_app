@@ -13,6 +13,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,6 +49,13 @@ public class SessionRoomController {
                                           @RequestBody(required = false) RoomPresenceUpdateDto body) {
         UUID actorUserId = currentUser.id(authentication);
         return sessionJoinRoomService.roomPresence(actorUserId, sessionId, body);
+    }
+
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter stream(Authentication authentication,
+                             @PathVariable UUID sessionId) {
+        UUID actorUserId = currentUser.id(authentication);
+        return sessionJoinRoomService.openRoomStream(actorUserId, sessionId);
     }
 
     @GetMapping("/presence")

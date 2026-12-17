@@ -41,7 +41,7 @@ Spring MVC REST controllers. They handle routing, status codes, validation and e
 | `MeController` | `/api/me` | Account, own sessions, dashboard summary / by-activity-type / trends |
 | `SessionController` | `/api/sessions` | Create; stop, goal, progress, pause, resume, heartbeat; `GET /live` |
 | `SessionJoinRequestController`, `MeJoinRequestController` | `/api/sessions/{id}/join-requests`, `/api/me/join-requests` | Request to join and host decisions |
-| `SessionRoomController` | `/api/sessions/{id}/room` | Room state and chat messages |
+| `SessionRoomController` | `/api/sessions/{id}/room` | Room state, chat messages, presence, and `GET /stream` (Server-Sent Events: `presence`, `message`, `state`, `ended`; clients fall back to polling) |
 | `SessionCommentController` | `/api/sessions/{id}/comments` | Comments and replies |
 | `SessionReactionController` | `/api/sessions/{id}/likes` | Likes |
 | `FeedController` | `/api/feed` | Paginated social feed |

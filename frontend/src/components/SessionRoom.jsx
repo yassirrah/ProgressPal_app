@@ -6,6 +6,7 @@ import {
   getStoredUser,
   postSessionRoomMessage,
 } from '../lib/api';
+import { subscribeRoomStream } from '../lib/roomStream';
 import { toInitials } from '../lib/text';
 import StudyRoomScene from './room/StudyRoomScene';
 import '../styles/session-room.css';
@@ -63,6 +64,7 @@ const SessionRoom = () => {
   const [errorKind, setErrorKind] = useState('');
   const [pollError, setPollError] = useState('');
   const [roomState, setRoomState] = useState(null);
+  const [streamLive, setStreamLive] = useState(false);
   const [messages, setMessages] = useState([]);
   const [messageDraft, setMessageDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -128,7 +130,8 @@ const SessionRoom = () => {
       void loadRoom({ silent: true });
     };
 
-    const intervalId = window.setInterval(poll, 5000);
+    // Polling is the fallback: fast when the push stream is down, only a safety net when it is up.
+    const intervalId = window.setInterval(poll, streamLive ? 30000 : 5000);
     const handleFocus = () => poll();
     window.addEventListener('focus', handleFocus);
 
@@ -136,6 +139,16 @@ const SessionRoom = () => {
       window.clearInterval(intervalId);
       window.removeEventListener('focus', handleFocus);
     };
+  }, [loadRoom, sessionId, streamLive, user?.id]);
+
+  useEffect(() => {
+    if (!user?.id || !sessionId) return undefined;
+    return subscribeRoomStream(sessionId, user.id, {
+      onStatus: setStreamLive,
+      onMessage: (message) => setMessages((prev) => normalizeRoomMessages([...prev, message])),
+      onState: () => { void loadRoom({ silent: true }); },
+      onEnded: () => { void loadRoom({ silent: true }); },
+    });
   }, [loadRoom, sessionId, user?.id]);
 
   useEffect(() => {

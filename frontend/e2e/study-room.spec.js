@@ -24,3 +24,30 @@ test('host walks into the 2D study room, sits down and the position is shared', 
 
   expect(errors).toEqual([]);
 });
+
+test('room chat arrives over the push stream, not on the next poll', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  const host = await createUser('host');
+  const guest = await createUser('guest');
+  const session = await startSession(host, 'Push block');
+  const call = (user, method, path, body) => fetch(`${API_URL}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const join = await (await call(guest, 'POST', `/sessions/${session.id}/join-requests`, {})).json();
+  await call(host, 'PATCH', `/sessions/${session.id}/join-requests/${join.id}`, { decision: 'ACCEPT' });
+
+  await loginViaUi(page, host);
+  await page.goto(`/sessions/${session.id}/room`);
+  await expect(page.getByTestId('study-room-canvas')).toBeVisible();
+
+  const streamed = page.waitForResponse((response) => response.url().endsWith(`/sessions/${session.id}/room/stream`));
+  await page.reload();
+  expect((await streamed).status()).toBe(200);
+
+  // The fallback poll is 30s while the stream is up, so a 4s wait proves the push path.
+  await call(guest, 'POST', `/sessions/${session.id}/room/messages`, { content: 'pushed hello' });
+  await expect(page.locator('.session-room-chat-list')).toContainText('pushed hello', { timeout: 4000 });
+  expect(errors).toEqual([]);
+});
