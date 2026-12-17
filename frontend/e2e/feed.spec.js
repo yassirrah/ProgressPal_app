@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { addComment, befriend, createUser, loginViaUi, startSession, trackPageErrors } from './helpers';
+import { API_URL, addComment, befriend, createUser, loginViaUi, startSession, trackPageErrors } from './helpers';
 
 test('a friend\'s session shows in the feed and can be commented on', async ({ page }) => {
   const errors = trackPageErrors(page);
@@ -49,4 +49,30 @@ test('suggested friends can be added from the feed sidebar', async ({ page }) =>
 
   await page.locator('.feed-suggest-item', { hasText: carol.username }).locator('.feed-suggest-add-button').click();
   await expect(page.locator('.feed-suggest-item', { hasText: carol.username })).toHaveCount(0);
+});
+
+test('reacting with fire shows a count, persists across reload and notifies the owner', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  const [alice, bob] = [await createUser('alice'), await createUser('bob')];
+  await befriend(alice, bob);
+  await startSession(bob, 'Bob sprint', { stop: true });
+
+  await loginViaUi(page, alice);
+  await page.goto('/feed');
+  const card = page.locator('.feed-card', { hasText: 'Bob sprint' });
+  await card.getByTestId('feed-reaction-fire').click();
+  await expect(card.getByTestId('feed-reaction-fire')).toHaveAttribute('aria-pressed', 'true');
+  await expect(card.getByTestId('feed-reaction-fire')).toContainText('1');
+
+  await page.reload();
+  const again = page.locator('.feed-card', { hasText: 'Bob sprint' });
+  await expect(again.getByTestId('feed-reaction-fire')).toHaveAttribute('aria-pressed', 'true');
+  await expect(again.getByTestId('feed-reaction-clap')).toHaveAttribute('aria-pressed', 'false');
+
+  const notifications = await (await fetch(`${API_URL}/me/notifications`, {
+    headers: { Authorization: `Bearer ${bob.token}` },
+  })).json();
+  const rows = notifications.content || notifications;
+  expect(rows.some((n) => /reacted .* to your session/.test(n.message))).toBe(true);
+  expect(errors).toEqual([]);
 });

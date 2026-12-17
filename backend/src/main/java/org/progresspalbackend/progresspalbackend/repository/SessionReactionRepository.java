@@ -67,4 +67,29 @@ public interface SessionReactionRepository extends JpaRepository<SessionReaction
     List<UserAggregateCount> countOnOwnerSessionsGroupedByUser(@Param("ownerId") UUID ownerId,
                                                               @Param("type") ReactionType type,
                                                               @Param("cutoff") Instant cutoff);
+
+    @Query("""
+            select reaction.session.id as sessionId, reaction.type as type, count(reaction.id) as count
+            from SessionReaction reaction
+            where reaction.session.id in :sessionIds
+              and reaction.type in :types
+            group by reaction.session.id, reaction.type
+            """)
+    List<SessionTypeCount> countBySessionIdsAndTypes(
+            @Param("sessionIds") Collection<UUID> sessionIds,
+            @Param("types") Collection<ReactionType> types
+    );
+
+    @Query("""
+            select reaction.session.id as sessionId, reaction.type as type
+            from SessionReaction reaction
+            where reaction.session.id in :sessionIds
+              and reaction.user.id = :userId
+              and reaction.type in :types
+            """)
+    List<SessionTypeUser> findReactionsByUser(
+            @Param("sessionIds") Collection<UUID> sessionIds,
+            @Param("userId") UUID userId,
+            @Param("types") Collection<ReactionType> types
+    );
 }

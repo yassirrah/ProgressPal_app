@@ -20,6 +20,7 @@ import useFeedComments from '../hooks/useFeedComments';
 import AppToast from './AppToast';
 import FeedSidebar from './feed/FeedSidebar';
 import SuggestedFriendsCard from './feed/SuggestedFriendsCard';
+import FeedReactions from './feed/FeedReactions';
 import { DEFAULT_EXPANDED_REPLY_LIMIT, clampFloatingTimerPosition, formatDurationCompact, getLikeSummaryState, getReplyFormKey, getReplyThreadKey, getSummaryCount, groupCommentsWithReplies, hasReplyDraftContent, isPrivateVisibility, isSessionOngoing, isSessionPaused, normalizeLiveSession } from '../lib/feedHelpers';
 import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT } from '../lib/liveSession';
 
@@ -1063,6 +1064,7 @@ const Feed = () => {
                         </span>
                         <span className="feed-action-count">{likeState.likesCount || 0}</span>
                       </button>
+                      <FeedReactions item={item} userId={currentUser?.id} onError={setError} />
                       <button
                         type="button"
                         className={`feed-action-icon-button feed-comment-button ${shouldShowCommentsPanel && !isCommentsCollapsed ? 'active' : ''}`}

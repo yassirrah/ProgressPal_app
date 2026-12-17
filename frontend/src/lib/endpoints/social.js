@@ -65,3 +65,25 @@ export async function createSessionComment(userId, sessionId, comment) {
     throw new Error(toErrorMessage(error, 'Failed to add comment'));
   }
 }
+
+export async function reactToSession(userId, sessionId, type) {
+  try {
+    const { data } = await client.put(`/sessions/${sessionId}/reactions/${type}`, null, {
+      headers: authHeaders(userId),
+    });
+    return data;
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to react to session'));
+  }
+}
+
+export async function unreactToSession(userId, sessionId, type) {
+  try {
+    const { data } = await client.delete(`/sessions/${sessionId}/reactions/${type}`, {
+      headers: authHeaders(userId),
+    });
+    return data;
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to remove reaction'));
+  }
+}

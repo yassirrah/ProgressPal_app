@@ -87,6 +87,17 @@ public class NotificationService {
         );
     }
 
+    public void notifySessionReaction(User recipient, User actor, UUID reactionId, String label) {
+        create(
+                recipient,
+                actor,
+                NotificationType.SESSION_LIKE,
+                NotificationResourceType.REACTION,
+                reactionId,
+                actor.getUsername() + " reacted " + label + " to your session."
+        );
+    }
+
     public void notifySessionJoinRequestReceived(User recipient, User actor, UUID sessionId) {
         create(
                 recipient,
