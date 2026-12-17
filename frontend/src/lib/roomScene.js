@@ -3,7 +3,7 @@
 
 export const ROOM_W = 1000;
 export const ROOM_H = 600;
-export const WALK_MIN_Y = 168;
+const WALK_MIN_Y = 168;
 export const WALK_SPEED = 150; // units per second
 export const SPAWN = { x: 500, y: 560 };
 
@@ -45,7 +45,7 @@ export const clampToFloor = (x, y) => ({
   y: Math.min(ROOM_H - 14, Math.max(WALK_MIN_Y, y)),
 });
 
-export const isBlocked = (x, y) => {
+const isBlocked = (x, y) => {
   if (x < 24 || x > ROOM_W - 24 || y < WALK_MIN_Y || y > ROOM_H - 14) return true;
   return OBSTACLES.some((o) => x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h);
 };
@@ -69,7 +69,7 @@ export const seatAtPoint = (x, y, takenIds = new Set()) => SEATS.find(
   (seat) => !takenIds.has(seat.id) && Math.hypot(seat.x - x, seat.y - (y + 8)) < 26,
 ) || null;
 
-export const SHIRT_COLORS = ['#7c5cff', '#f472b6', '#10b981', '#f59e0b', '#38bdf8', '#fb7185', '#a78bfa', '#34d399'];
+const SHIRT_COLORS = ['#7c5cff', '#f472b6', '#10b981', '#f59e0b', '#38bdf8', '#fb7185', '#a78bfa', '#34d399'];
 const HAIR_COLORS = ['#2b1d4e', '#4a2c2a', '#8a5a2b', '#1c1c24', '#c07a3c', '#6b3b73'];
 const SKIN_COLORS = ['#ffd9bf', '#f1c27d', '#c68642', '#8d5524', '#ffe3d1'];
 

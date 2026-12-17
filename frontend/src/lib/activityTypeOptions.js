@@ -32,7 +32,7 @@ export const ACTIVITY_COLOR_OPTIONS = [
   '#64748b',
 ];
 
-export const buildPresetIconUrl = (emoji, key) => {
+const buildPresetIconUrl = (emoji, key) => {
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text x='50%' y='50%' dominant-baseline='central' text-anchor='middle' font-size='40'>${emoji}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}#pp-icon=${key}`;
 };

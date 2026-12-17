@@ -80,7 +80,7 @@ function logoutEndpoint(config) {
   return `${config.url}/realms/${encodeURIComponent(config.realm)}/protocol/openid-connect/logout`;
 }
 
-export function getKeycloakConfig() {
+function getKeycloakConfig() {
   return {
     url: normalizeBaseUrl(import.meta.env.VITE_KEYCLOAK_URL),
     realm: String(import.meta.env.VITE_KEYCLOAK_REALM || '').trim(),
