@@ -3,50 +3,64 @@
 
 export const ROOM_W = 1000;
 export const ROOM_H = 600;
-const WALK_MIN_Y = 168;
+const WALK_MIN_Y = 196;
+const WALK_MIN_X = 30;
+const WALK_MAX_X = 970;
+const WALK_MAX_Y = 586;
 export const WALK_SPEED = 150; // units per second
-export const SPAWN = { x: 500, y: 560 };
+export const SPAWN = { x: 500, y: 570 };
 
-const TABLE_W = 200;
-const TABLE_H = 70;
+const TABLE_W = 180;
+const TABLE_H = 60;
 
 const makeTable = (id, cx, cy) => ({ id, cx, cy, x: cx - TABLE_W / 2, y: cy - TABLE_H / 2, w: TABLE_W, h: TABLE_H });
 
+/** Four reading desks, two on each side of the red runway. */
 export const TABLES = [
-  makeTable('t1', 200, 262),
-  makeTable('t2', 500, 262),
-  makeTable('t3', 800, 262),
-  makeTable('t4', 350, 452),
-  makeTable('t5', 650, 452),
+  makeTable('t1', 240, 350),
+  makeTable('t2', 240, 515),
+  makeTable('t3', 760, 350),
+  makeTable('t4', 760, 515),
 ];
 
-/** Two chairs on each long side of every table. `facing` is the direction a seated person looks. */
+/** Two chairs on each long side of every desk. `facing` is the direction a seated person looks. */
 export const SEATS = TABLES.flatMap((table) => [
-  { id: `${table.id}-a`, tableId: table.id, x: table.cx - 50, y: table.y - 22, facing: 'down', stand: { x: table.cx - 50, y: table.y - 50 } },
-  { id: `${table.id}-b`, tableId: table.id, x: table.cx + 50, y: table.y - 22, facing: 'down', stand: { x: table.cx + 50, y: table.y - 50 } },
-  { id: `${table.id}-c`, tableId: table.id, x: table.cx - 50, y: table.y + table.h + 22, facing: 'up', stand: { x: table.cx - 50, y: table.y + table.h + 50 } },
-  { id: `${table.id}-d`, tableId: table.id, x: table.cx + 50, y: table.y + table.h + 22, facing: 'up', stand: { x: table.cx + 50, y: table.y + table.h + 50 } },
+  { id: `${table.id}-a`, tableId: table.id, x: table.cx - 45, y: table.y - 22, facing: 'down', stand: { x: table.cx - 45, y: table.y - 30 } },
+  { id: `${table.id}-b`, tableId: table.id, x: table.cx + 45, y: table.y - 22, facing: 'down', stand: { x: table.cx + 45, y: table.y - 30 } },
+  { id: `${table.id}-c`, tableId: table.id, x: table.cx - 45, y: table.y + table.h + 22, facing: 'up', stand: { x: table.cx - 45, y: table.y + table.h + 30 } },
+  { id: `${table.id}-d`, tableId: table.id, x: table.cx + 45, y: table.y + table.h + 22, facing: 'up', stand: { x: table.cx + 45, y: table.y + table.h + 30 } },
 ]);
 
-export const PLANTS = [
-  { x: 52, y: 196 }, { x: 948, y: 196 }, { x: 52, y: 556 }, { x: 948, y: 556 },
-];
+/** Fixed furniture (room units). Drawing code and collision both read from here. */
+export const GLOBE = { x: 500, y: 400 };
+export const STAIRS = { x: 410, y: 190, w: 180, h: 64 };
+export const PARTITIONS = [{ x: 190, y: 204, w: 190, h: 72 }, { x: 620, y: 204, w: 190, h: 72 }];
+export const CLOCKS = [{ x: 124, y: 224, w: 40, h: 96 }, { x: 836, y: 224, w: 40, h: 96 }];
+export const SIDE_CASES = [{ x: 24, y: 240, w: 76, h: 100 }, { x: 900, y: 240, w: 76, h: 100 }];
+export const CANDELABRAS = [{ x: 124, y: 570 }, { x: 876, y: 570 }, { x: 392, y: 186 }, { x: 608, y: 186 }];
 
 const FOOT_PAD = 12;
+const asObstacle = (r, pad = 0) => ({ x: r.x - pad, y: r.y - pad, w: r.w + pad * 2, h: r.h + pad * 2 });
 const OBSTACLES = [
-  ...TABLES.map((t) => ({ x: t.x - FOOT_PAD, y: t.y - FOOT_PAD, w: t.w + FOOT_PAD * 2, h: t.h + FOOT_PAD * 2 })),
-  ...PLANTS.map((p) => ({ x: p.x - 20, y: p.y - 18, w: 40, h: 30 })),
+  ...TABLES.map((t) => asObstacle(t, FOOT_PAD)),
+  asObstacle(STAIRS),
+  ...PARTITIONS.map((r) => asObstacle(r)),
+  ...CLOCKS.map((r) => asObstacle(r)),
+  ...SIDE_CASES.map((r) => asObstacle(r)),
+  { x: GLOBE.x - 30, y: GLOBE.y - 22, w: 60, h: 40 },
+  { x: 108, y: 548, w: 32, h: 38 },
+  { x: 860, y: 548, w: 32, h: 38 },
 ];
 
 export const seatById = (id) => SEATS.find((seat) => seat.id === id) || null;
 
 export const clampToFloor = (x, y) => ({
-  x: Math.min(ROOM_W - 24, Math.max(24, x)),
-  y: Math.min(ROOM_H - 14, Math.max(WALK_MIN_Y, y)),
+  x: Math.min(WALK_MAX_X, Math.max(WALK_MIN_X, x)),
+  y: Math.min(WALK_MAX_Y, Math.max(WALK_MIN_Y, y)),
 });
 
 const isBlocked = (x, y) => {
-  if (x < 24 || x > ROOM_W - 24 || y < WALK_MIN_Y || y > ROOM_H - 14) return true;
+  if (x < WALK_MIN_X || x > WALK_MAX_X || y < WALK_MIN_Y || y > WALK_MAX_Y) return true;
   return OBSTACLES.some((o) => x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h);
 };
 
