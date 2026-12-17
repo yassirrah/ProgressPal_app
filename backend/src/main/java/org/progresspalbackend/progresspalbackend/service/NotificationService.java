@@ -98,6 +98,17 @@ public class NotificationService {
         );
     }
 
+    public void notifySessionCheer(User recipient, User actor, UUID sessionId) {
+        create(
+                recipient,
+                actor,
+                NotificationType.SESSION_CHEER,
+                NotificationResourceType.SESSION,
+                sessionId,
+                actor.getUsername() + " is cheering you on!"
+        );
+    }
+
     public void notifySessionJoinRequestReceived(User recipient, User actor, UUID sessionId) {
         create(
                 recipient,

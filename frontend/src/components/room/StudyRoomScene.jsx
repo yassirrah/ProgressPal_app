@@ -212,7 +212,21 @@ const StudyRoomScene = ({
   // Push channel: everyone else's movement and emotes arrive instantly instead of on the next poll.
   useEffect(() => {
     if (!userId || !sessionId) return undefined;
-    return subscribeRoomStream(sessionId, userId, { onPresence: applyPresence });
+    return subscribeRoomStream(sessionId, userId, {
+      onPresence: applyPresence,
+      onCheer: ({ username: from, hostId: cheered }) => {
+        // A friend cheered the host: show the cheer emote over the host's character.
+        const until = Date.now() + EMOTE_MS;
+        if (String(cheered) === String(userId)) {
+          emoteRef.current = { ...emoteRef.current, glyph: EMOTE_GLYPHS.cheer, until };
+          setAnnounce(`${from} is cheering you on!`);
+        } else {
+          const host = remotesRef.current.get(cheered);
+          if (host) Object.assign(host, { emote: 'cheer', emoteUntil: until });
+          setAnnounce(`${from} cheered the host`);
+        }
+      },
+    });
   }, [applyPresence, sessionId, userId]);
 
   // Render + movement loop.

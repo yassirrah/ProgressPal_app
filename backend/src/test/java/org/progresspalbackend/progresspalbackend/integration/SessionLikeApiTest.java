@@ -27,6 +27,7 @@ import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -108,6 +109,26 @@ class SessionLikeApiTest {
         mvc.perform(put("/api/sessions/{sessionId}/reactions/party", session.getId())
                         .header("X-User-Id", actor.getId().toString()))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cheer_requiresLiveForeignSessionAndIsRateLimited() throws Exception {
+        User owner = persistUser();
+        User actor = persistUser();
+        ActivityType type = persistActivityType("Gym");
+        Session session = persistSession(owner, type, Visibility.PUBLIC);
+
+        mvc.perform(post("/api/sessions/{sessionId}/cheer", session.getId())
+                        .header("X-User-Id", owner.getId().toString()))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/sessions/{sessionId}/cheer", session.getId())
+                        .header("X-User-Id", actor.getId().toString()))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(post("/api/sessions/{sessionId}/cheer", session.getId())
+                        .header("X-User-Id", actor.getId().toString()))
+                .andExpect(status().isTooManyRequests());
     }
 
     @Test
