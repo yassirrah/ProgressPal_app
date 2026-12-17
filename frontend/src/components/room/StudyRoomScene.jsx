@@ -6,12 +6,12 @@ import {
   EMOTES, EMOTE_KEYS, EMOTE_LABELS, appearanceFor, clampToFloor, facingFromVector, findPath, moveWithCollision, seatAtPoint, seatById,
 } from '../../lib/roomScene';
 import {
-  EMOTE_GLYPHS, drawBackdrop, makeOverlay, drawBubble, drawCat, drawCharacter, drawEmote, drawHud, drawMotes, drawNameTag, drawProps,
+  EMOTE_GLYPHS, PX_H, PX_W, drawBackdrop, makeOverlay, drawBubble, drawCat, drawCharacter, drawEmote, drawHud, drawMotes, drawNameTag, drawProps,
 } from './drawRoom';
 
 const PRESENCE_INTERVAL_MS = 800;
 const EMOTE_MS = 4000;
-const CAT_SPOTS = [{ x: 120, y: 360 }, { x: 880, y: 360 }, { x: 500, y: 372 }, { x: 760, y: 560 }, { x: 240, y: 560 }, { x: 500, y: 540 }];
+const CAT_SPOTS = [{ x: 500, y: 300 }, { x: 410, y: 450 }, { x: 590, y: 450 }, { x: 80, y: 450 }, { x: 920, y: 450 }, { x: 500, y: 540 }, { x: 340, y: 580 }, { x: 660, y: 580 }];
 const BUBBLE_MS = 7000;
 const KEY_DIRS = {
   ArrowUp: [0, -1], w: [0, -1], W: [0, -1],
@@ -209,12 +209,15 @@ const StudyRoomScene = ({
     const myLook = appearanceFor(userId);
 
     const backdrop = document.createElement('canvas');
-    backdrop.width = ROOM_W * 2;
-    backdrop.height = ROOM_H * 2;
-    const backdropCtx = backdrop.getContext('2d');
-    backdropCtx.scale(2, 2);
-    drawBackdrop(backdropCtx);
+    backdrop.width = PX_W;
+    backdrop.height = PX_H;
+    drawBackdrop(backdrop.getContext('2d'));
     backdropRef.current = backdrop;
+    // Pixel layer: the room, furniture and people are drawn here at 1/2 resolution, then scaled up crisp.
+    const low = document.createElement('canvas');
+    low.width = PX_W;
+    low.height = PX_H;
+    const lowCtx = low.getContext('2d');
     const overlay = makeOverlay(ROOM_W, ROOM_H);
 
     const resize = () => {
@@ -322,8 +325,7 @@ const StudyRoomScene = ({
       // --- draw ---
       const scale = canvas.width / ROOM_W;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx.drawImage(backdropRef.current, 0, 0, ROOM_W, ROOM_H);
-      drawHud(ctx, labelRef.current.elapsedLabel, labelRef.current.paused);
+      lowCtx.drawImage(backdropRef.current, 0, 0);
 
       const occupied = new Set();
       if (me.seatId) occupied.add(me.seatId);
@@ -338,8 +340,8 @@ const StudyRoomScene = ({
         if (sender && created >= cutoff) bubbles.set(sender, m.content);
       });
 
-      const items = drawProps(ctx, occupied, time);
-      items.push({ depth: cat.y, draw: () => drawCat(ctx, { ...cat, moving: cat.path.length > 0, napping: cat.napping && !cat.path.length }, time) });
+      const items = drawProps(lowCtx, occupied, time);
+      items.push({ depth: cat.y, draw: () => drawCat(lowCtx, { ...cat, moving: cat.path.length > 0, napping: cat.napping && !cat.path.length }, time) });
       const people = [{
         id: String(userId), x: me.x, y: me.y, facing: me.facing, pose: me.pose, phase: me.phase,
         look: myLook, name: username || 'You', self: true,
@@ -351,12 +353,15 @@ const StudyRoomScene = ({
       }));
       people.forEach((p) => items.push({
         depth: p.y + (p.pose === 'sit' ? 20 : 0),
-        draw: () => drawCharacter(ctx, { ...p, time, reduceMotion }),
+        draw: () => drawCharacter(lowCtx, { ...p, time, reduceMotion }),
       }));
       items.sort((a, b) => a.depth - b.depth).forEach((item) => item.draw());
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(low, 0, 0, ROOM_W, ROOM_H);
+      drawHud(ctx, labelRef.current.elapsedLabel, labelRef.current.paused);
 
       people.forEach((p) => {
-        const headY = p.y + (p.pose === 'sit' ? 8 : 0);
+        const headY = p.y + (p.pose === 'sit' ? 4 : 0);
         drawNameTag(ctx, p.x, headY, p.name, {
           isSelf: p.self, isHost: p.id === String(hostId), paused: false,
         });
@@ -367,7 +372,7 @@ const StudyRoomScene = ({
           drawEmote(ctx, p.x, headY, emote.glyph, 1 - (emote.until - nowMs) / EMOTE_MS);
         }
       });
-      if (cat.bubbleUntil > nowMs) drawBubble(ctx, cat.x, cat.y - 10, 'mrrp! \u2665');
+      if (cat.bubbleUntil > nowMs) drawBubble(ctx, cat.x, cat.y + 34, 'mrrp! \u2665');
       if (!reduceMotion) drawMotes(ctx, time);
       ctx.drawImage(overlay, 0, 0);
 
