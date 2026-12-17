@@ -72,7 +72,6 @@ html {
 :root .friend-row-card,
 :root .friends-section-card,
 :root .my-session-card,
-:root .summary-stat-card,
 :root .breakdown-card,
 :root .account-card,
 :root .session-room-card,
@@ -80,9 +79,9 @@ html {
   animation: card-in var(--dur-slow) var(--ease-out) both;
 }
 
-:root .feed-card:nth-child(2), :root .friend-row-card:nth-child(2), :root .my-session-card:nth-child(2), :root .summary-stat-card:nth-child(2), :root .home-card:nth-child(2) { animation-delay: 60ms; }
-:root .feed-card:nth-child(3), :root .friend-row-card:nth-child(3), :root .my-session-card:nth-child(3), :root .summary-stat-card:nth-child(3), :root .home-card:nth-child(3) { animation-delay: 120ms; }
-:root .feed-card:nth-child(4), :root .friend-row-card:nth-child(4), :root .my-session-card:nth-child(4), :root .summary-stat-card:nth-child(4), :root .home-card:nth-child(4) { animation-delay: 180ms; }
+:root .feed-card:nth-child(2), :root .friend-row-card:nth-child(2), :root .my-session-card:nth-child(2), :root .home-card:nth-child(2) { animation-delay: 60ms; }
+:root .feed-card:nth-child(3), :root .friend-row-card:nth-child(3), :root .my-session-card:nth-child(3), :root .home-card:nth-child(3) { animation-delay: 120ms; }
+:root .feed-card:nth-child(4), :root .friend-row-card:nth-child(4), :root .my-session-card:nth-child(4), :root .home-card:nth-child(4) { animation-delay: 180ms; }
 :root .feed-card:nth-child(n+5), :root .friend-row-card:nth-child(n+5), :root .my-session-card:nth-child(n+5) { animation-delay: 240ms; }
 
 /* Hover and press feedback on every interactive surface. */
@@ -193,7 +192,6 @@ details > :not(summary) {
 }
 
 [class*="profile-avatar"],
-.account-avatar,
 [class*="account-avatar"] {
   box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent);
   background: var(--gradient-brand);
@@ -271,8 +269,7 @@ details > :not(summary) {
   button:not(:disabled):hover,
   button:not(:disabled):active,
   .feed-card:hover,
-  .friend-row-card:hover,
-  .summary-stat-card:hover {
+  .friend-row-card:hover {
     transform: none;
   }
 }
