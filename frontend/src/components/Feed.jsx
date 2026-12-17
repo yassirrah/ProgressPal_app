@@ -9,6 +9,7 @@ import {
   getMySessions,
   submitSessionJoinRequest,
   getStoredUser,
+  cheerSession,
   likeSession,
   pauseSession,
   resumeSession,
@@ -46,6 +47,7 @@ const Feed = () => {
   const [floatingTimerDragging, setFloatingTimerDragging] = useState(false);
   const [likesBySession, setLikesBySession] = useState({});
   const [likePendingBySession, setLikePendingBySession] = useState({});
+  const [cheerPendingBySession, setCheerPendingBySession] = useState({});
   const [failedCommentAvatarSrcs, setFailedCommentAvatarSrcs] = useState({});
   const {
     commentsBySession,
@@ -581,6 +583,20 @@ const Feed = () => {
     }
   };
 
+  const handleCheer = async (item) => {
+    if (!currentUser?.id || cheerPendingBySession[item.id]) return;
+    try {
+      setCheerPendingBySession((prev) => ({ ...prev, [item.id]: true }));
+      setError('');
+      await cheerSession(currentUser.id, item.id);
+      showToast(`You cheered ${item.username} on!`);
+    } catch (err) {
+      setError(err.message || 'Failed to send cheer');
+    } finally {
+      setCheerPendingBySession((prev) => ({ ...prev, [item.id]: false }));
+    }
+  };
+
   const handleToggleLike = async (item) => {
     if (!currentUser?.id) {
       setError('Please log in to like sessions');
@@ -1009,6 +1025,16 @@ const Feed = () => {
                             : 'Request to Join'))}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className="compact-button feed-cheer-button"
+                    onClick={() => handleCheer(item)}
+                    disabled={Boolean(cheerPendingBySession[item.id])}
+                    data-testid="feed-cheer"
+                    title="Send a cheer to their room"
+                  >
+                    {'\u{1F4E3}'} Cheer
+                  </button>
                 </div>
               )}
 

@@ -44,6 +44,10 @@ export const notificationPath = (notification) => {
     return '/friends';
   }
 
+  if (type === 'SESSION_CHEER') {
+    return '/';
+  }
+
   if (
     type === 'SESSION_JOIN_REQUEST_ACCEPTED'
   ) {

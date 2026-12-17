@@ -51,3 +51,22 @@ test('room chat arrives over the push stream, not on the next poll', async ({ pa
   await expect(page.locator('.session-room-chat-list')).toContainText('pushed hello', { timeout: 4000 });
   expect(errors).toEqual([]);
 });
+
+test('a friend\'s cheer shows up in the host\'s open room right away', async ({ page }) => {
+  const host = await createUser('host');
+  const guest = await createUser('guest');
+  const session = await startSession(host, 'Cheer block');
+
+  await loginViaUi(page, host);
+  const streamed = page.waitForResponse((response) => response.url().endsWith(`/sessions/${session.id}/room/stream`));
+  await page.goto(`/sessions/${session.id}/room`);
+  await expect(page.getByTestId('study-room-canvas')).toBeVisible();
+  await streamed;
+
+  await fetch(`${API_URL}/sessions/${session.id}/cheer`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${guest.token}` },
+  });
+  await expect(page.locator('p.visually-hidden[aria-live=polite]', { hasText: 'is cheering you on' }))
+    .toHaveCount(1, { timeout: 4000 });
+});

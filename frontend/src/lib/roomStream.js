@@ -51,7 +51,7 @@ function openStream(sessionId, userId) {
   };
 
   const dispatch = ({ name, data }) => {
-    const key = { presence: 'onPresence', message: 'onMessage', state: 'onState', ended: 'onEnded' }[name];
+    const key = { presence: 'onPresence', message: 'onMessage', state: 'onState', ended: 'onEnded', cheer: 'onCheer' }[name];
     if (!key) return;
     entry.subscribers.forEach((sub) => sub[key]?.(data));
   };
@@ -102,7 +102,7 @@ function openStream(sessionId, userId) {
 }
 
 /**
- * handlers: { onPresence(list), onMessage(message), onState(), onEnded(), onStatus(connected) }.
+ * handlers: { onPresence(list), onMessage(message), onState(), onEnded(), onCheer({ userId, username, hostId }), onStatus(connected) }.
  * Returns an unsubscribe function.
  */
 export function subscribeRoomStream(sessionId, userId, handlers) {

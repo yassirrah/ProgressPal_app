@@ -76,3 +76,27 @@ test('reacting with fire shows a count, persists across reload and notifies the 
   expect(rows.some((n) => /reacted .* to your session/.test(n.message))).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('cheering a friend\'s live session notifies them and is rate limited', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  const [alice, bob] = [await createUser('alice'), await createUser('bob')];
+  await befriend(alice, bob);
+  await startSession(bob, 'Bob live grind');
+
+  await loginViaUi(page, alice);
+  await page.goto('/feed');
+  const card = page.locator('.feed-card', { hasText: 'Bob live grind' });
+  await card.getByTestId('feed-cheer').click();
+
+  await expect.poll(async () => {
+    const response = await fetch(`${API_URL}/me/notifications`, {
+      headers: { Authorization: `Bearer ${bob.token}` },
+    });
+    const body = await response.json();
+    return (body.content || body).some((n) => n.type === 'SESSION_CHEER');
+  }).toBe(true);
+
+  await card.getByTestId('feed-cheer').click();
+  await expect(page.locator('.message-error')).toContainText('just cheered');
+  expect(errors).toEqual([]);
+});

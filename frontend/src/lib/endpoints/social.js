@@ -87,3 +87,15 @@ export async function unreactToSession(userId, sessionId, type) {
     throw new Error(toErrorMessage(error, 'Failed to remove reaction'));
   }
 }
+
+/** One-tap cheer for a friend's live session. Resolves true; a cooldown surfaces as an Error. */
+export async function cheerSession(userId, sessionId) {
+  try {
+    await client.post(`/sessions/${sessionId}/cheer`, null, {
+      headers: authHeaders(userId),
+    });
+    return true;
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to send cheer'));
+  }
+}
