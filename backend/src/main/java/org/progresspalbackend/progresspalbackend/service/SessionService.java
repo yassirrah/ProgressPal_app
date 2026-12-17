@@ -40,6 +40,8 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -266,7 +268,15 @@ public class SessionService {
         );
         Map<UUID, Long> commentCounts = toCountMap(sessionCommentRepository.countBySessionIds(sessionIds));
 
-        return new SessionSocialSummaries(likesCounts, likedSessionIds, commentCounts);
+        Map<UUID, Map<String, Long>> reactionCounts = new HashMap<>();
+        sessionReactionRepository.countBySessionIdsAndTypes(sessionIds, ReactionType.EXTRAS).forEach(row ->
+                reactionCounts.computeIfAbsent(row.getSessionId(), id -> new HashMap<>())
+                        .put(row.getType().name(), row.getCount()));
+        Map<UUID, List<String>> myReactions = new HashMap<>();
+        sessionReactionRepository.findReactionsByUser(sessionIds, actorUserId, ReactionType.EXTRAS).forEach(row ->
+                myReactions.computeIfAbsent(row.getSessionId(), id -> new ArrayList<>()).add(row.getType().name()));
+
+        return new SessionSocialSummaries(likesCounts, likedSessionIds, commentCounts, reactionCounts, myReactions);
     }
 
     private Map<UUID, Long> toCountMap(List<SessionAggregateCount> counts) {
@@ -278,7 +288,9 @@ public class SessionService {
         return mapper.toDto(session).withSocialSummary(
                 summaries.likesCount(session.getId()),
                 summaries.likedByMe(session.getId()),
-                summaries.commentCount(session.getId())
+                summaries.commentCount(session.getId()),
+                summaries.reactionCounts(session.getId()),
+                summaries.myReactions(session.getId())
         );
     }
 
@@ -307,15 +319,27 @@ public class SessionService {
                 session.getVisibility(),
                 summaries.likesCount(sessionId),
                 summaries.likedByMe(sessionId),
-                summaries.commentCount(sessionId)
+                summaries.commentCount(sessionId),
+                summaries.reactionCounts(sessionId),
+                summaries.myReactions(sessionId)
         );
     }
 
     private record SessionSocialSummaries(Map<UUID, Long> likesCounts,
                                           Set<UUID> likedSessionIds,
-                                          Map<UUID, Long> commentCounts) {
+                                          Map<UUID, Long> commentCounts,
+                                          Map<UUID, Map<String, Long>> reactionCounts,
+                                          Map<UUID, List<String>> myReactions) {
         static SessionSocialSummaries empty() {
-            return new SessionSocialSummaries(Map.of(), Set.of(), Map.of());
+            return new SessionSocialSummaries(Map.of(), Set.of(), Map.of(), Map.of(), Map.of());
+        }
+
+        Map<String, Long> reactionCounts(UUID sessionId) {
+            return reactionCounts.getOrDefault(sessionId, Map.of());
+        }
+
+        List<String> myReactions(UUID sessionId) {
+            return myReactions.getOrDefault(sessionId, List.of());
         }
 
         long likesCount(UUID sessionId) {

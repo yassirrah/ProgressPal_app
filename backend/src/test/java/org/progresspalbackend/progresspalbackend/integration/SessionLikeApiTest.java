@@ -79,6 +79,38 @@ class SessionLikeApiTest {
     }
 
     @Test
+    void extraReactions_countPerTypeAndRejectUnknownTypes() throws Exception {
+        User owner = persistUser();
+        User actor = persistUser();
+        ActivityType type = persistActivityType("Gym");
+        Session session = persistSession(owner, type, Visibility.PUBLIC);
+
+        mvc.perform(put("/api/sessions/{sessionId}/reactions/fire", session.getId())
+                        .header("X-User-Id", actor.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.counts.FIRE").value(1))
+                .andExpect(jsonPath("$.counts.CLAP").value(0))
+                .andExpect(jsonPath("$.mine[0]").value("FIRE"));
+
+        // idempotent
+        mvc.perform(put("/api/sessions/{sessionId}/reactions/FIRE", session.getId())
+                        .header("X-User-Id", actor.getId().toString()))
+                .andExpect(jsonPath("$.counts.FIRE").value(1));
+
+        mvc.perform(delete("/api/sessions/{sessionId}/reactions/FIRE", session.getId())
+                        .header("X-User-Id", actor.getId().toString()))
+                .andExpect(jsonPath("$.counts.FIRE").value(0))
+                .andExpect(jsonPath("$.mine.length()").value(0));
+
+        mvc.perform(put("/api/sessions/{sessionId}/reactions/like", session.getId())
+                        .header("X-User-Id", actor.getId().toString()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/sessions/{sessionId}/reactions/party", session.getId())
+                        .header("X-User-Id", actor.getId().toString()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void likeAndUnlikeSession_updatesSummary() throws Exception {
         User owner = persistUser();
         User actor = persistUser();

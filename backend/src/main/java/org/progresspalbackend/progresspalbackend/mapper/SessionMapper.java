@@ -23,6 +23,8 @@ public interface SessionMapper {
     @Mapping(target = "likesCount",     expression = "java(0L)")
     @Mapping(target = "likedByMe",      expression = "java(false)")
     @Mapping(target = "commentCount",   expression = "java(0L)")
+    @Mapping(target = "reactionCounts", expression = "java(java.util.Map.of())")
+    @Mapping(target = "myReactions",    expression = "java(java.util.List.of())")
     SessionDto toDto(Session entity);
 
     /* CREATE DTO -> ENTITY (relations & timestamps set elsewhere) */

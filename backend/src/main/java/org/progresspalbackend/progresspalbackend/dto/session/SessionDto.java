@@ -5,6 +5,8 @@ import org.progresspalbackend.progresspalbackend.domain.Visibility;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public record SessionDto(
@@ -29,9 +31,15 @@ public record SessionDto(
         boolean ongoing,
         long likesCount,
         boolean likedByMe,
-        long commentCount
+        long commentCount,
+        Map<String, Long> reactionCounts,
+        List<String> myReactions
 ) {
-    public SessionDto withSocialSummary(long likesCount, boolean likedByMe, long commentCount) {
+    public SessionDto withSocialSummary(long likesCount,
+                                        boolean likedByMe,
+                                        long commentCount,
+                                        Map<String, Long> reactionCounts,
+                                        List<String> myReactions) {
         return new SessionDto(
                 id,
                 userId,
@@ -54,7 +62,9 @@ public record SessionDto(
                 ongoing,
                 likesCount,
                 likedByMe,
-                commentCount
+                commentCount,
+                reactionCounts,
+                myReactions
         );
     }
 }

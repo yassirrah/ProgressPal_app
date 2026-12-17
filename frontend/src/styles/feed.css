@@ -387,6 +387,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+.feed-reactions {
+  display: inline-flex;
+  gap: 0.125rem;
+}
+
+.feed-reaction-glyph {
+  font-size: 1rem;
+  line-height: 1;
+  filter: grayscale(1);
+  opacity: 0.7;
+  transition: filter 0.15s, opacity 0.15s, transform 0.15s;
+}
+
+.feed-reaction-button:hover .feed-reaction-glyph,
+.feed-reaction-button.active .feed-reaction-glyph {
+  filter: none;
+  opacity: 1;
+}
+
+.feed-reaction-button.active .feed-reaction-glyph {
+  transform: scale(1.12);
+}
+
+.feed-reaction-button.active {
+  color: var(--accent-strong, var(--accent));
+}
+
 .feed-action-icon-button.kudos-button.active,
 .feed-action-icon-button.feed-comment-button.active {
   color: var(--accent-strong, var(--accent));
