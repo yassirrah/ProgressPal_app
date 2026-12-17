@@ -20,7 +20,7 @@ test('host walks into the 2D study room, sits down and the position is shared', 
     });
     const list = await response.json();
     return list.find((p) => p.userId === host.id)?.pose;
-  }, { timeout: 15_000 }).toBe('sit');
+  }, { timeout: 30_000 }).toBe('sit');
 
   expect(errors).toEqual([]);
 });

@@ -230,13 +230,15 @@ const StudyRoomScene = ({
     let last = performance.now();
 
     const frame = (now) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      // Generous clamp: on slow machines the avatar should still cross the room in real time.
+      const dt = Math.min(0.25, (now - last) / 1000);
       last = now;
       const me = selfRef.current;
 
       // --- my movement ---
       let dx = 0;
       let dy = 0;
+      let maxStep = Infinity;
       keysRef.current.forEach((key) => {
         const dir = KEY_DIRS[key];
         if (dir) { dx += dir[0]; dy += dir[1]; }
@@ -264,12 +266,13 @@ const StudyRoomScene = ({
         } else {
           dx = vx / dist;
           dy = vy / dist;
+          maxStep = dist; // never overshoot the waypoint on a long frame
         }
       }
       if (me.pose !== 'sit') {
         if (dx || dy) {
           const len = Math.hypot(dx, dy) || 1;
-          const step = WALK_SPEED * dt;
+          const step = Math.min(WALK_SPEED * dt, maxStep);
           const next = moveWithCollision(me, (dx / len) * step, (dy / len) * step);
           const moved = Math.hypot(next.x - me.x, next.y - me.y);
           me.stuck = moved < step * 0.2 ? me.stuck + dt : 0;

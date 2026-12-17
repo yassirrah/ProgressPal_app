@@ -76,11 +76,6 @@ nav {
 .account-card,
 .friends-section-card,
 .friend-row-card,
-.my-sessions-header-card,
-.my-sessions-toolbar-card,
-.my-sessions-stats-card,
-.my-sessions-history-card,
-.summary-stat-card,
 .breakdown-card,
 .session-room-card,
 .live-card,
@@ -92,14 +87,12 @@ nav {
 
 .feed-card,
 .friend-row-card,
-.my-session-card,
-.summary-stat-card {
+.my-session-card {
   transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
 }
 
 .feed-card:hover,
-.friend-row-card:hover,
-.summary-stat-card:hover {
+.friend-row-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-raised);
   border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
@@ -152,8 +145,7 @@ select {
 /* Primary actions get the brand gradient (they are the only buttons filled with the accent). */
 button[type="submit"],
 .feed-suggest-add-button,
-.live-card-actions button:first-child,
-.start-session-button {
+.live-card-actions button:first-child {
   background-image: var(--gradient-brand);
   border-color: transparent;
   color: #fff;
@@ -161,8 +153,7 @@ button[type="submit"],
 }
 
 button[type="submit"]:hover,
-.feed-suggest-add-button:hover,
-.start-session-button:hover {
+.feed-suggest-add-button:hover {
   background-image: var(--gradient-brand);
   filter: brightness(1.07);
   transform: translateY(-1px);
