@@ -8,6 +8,7 @@ import {
   postSessionRoomMessage,
 } from '../lib/api';
 import { normalizeRoomMessages } from '../lib/homeHelpers';
+import { subscribeRoomStream } from '../lib/roomStream';
 
 /**
  * State, polling and handlers for the host's live-session room panel
@@ -20,6 +21,7 @@ const useRoomPanel = ({ user, liveSession }) => {
   const [roomPanelTab, setRoomPanelTab] = useState('requests');
   const [incomingJoinRequests, setIncomingJoinRequests] = useState([]);
   const [roomState, setRoomState] = useState(null);
+  const [streamLive, setStreamLive] = useState(false);
   const [roomMessages, setRoomMessages] = useState([]);
   const [roomMessageDraft, setRoomMessageDraft] = useState('');
   const [sendingRoomMessage, setSendingRoomMessage] = useState(false);
@@ -163,7 +165,7 @@ const useRoomPanel = ({ user, liveSession }) => {
       }
     };
 
-    const intervalId = window.setInterval(poll, 5000);
+    const intervalId = window.setInterval(poll, streamLive ? 30000 : 5000);
     const handleFocus = () => poll();
     window.addEventListener('focus', handleFocus);
 
@@ -171,6 +173,19 @@ const useRoomPanel = ({ user, liveSession }) => {
       window.clearInterval(intervalId);
       window.removeEventListener('focus', handleFocus);
     };
+  }, [liveSession?.id, loadRoomBadgeState, loadRoomPanelData, roomPanelOpen, streamLive, user?.id]);
+
+  // Push updates: new chat messages and membership changes show up without waiting for a poll.
+  useEffect(() => {
+    if (!liveSession?.id || !user?.id) return undefined;
+    return subscribeRoomStream(liveSession.id, user.id, {
+      onStatus: setStreamLive,
+      onMessage: (message) => setRoomMessages((prev) => normalizeRoomMessages([...prev, message])),
+      onState: () => {
+        if (roomPanelOpen) void loadRoomPanelData({ silent: true });
+        else void loadRoomBadgeState({ silent: true });
+      },
+    });
   }, [liveSession?.id, loadRoomBadgeState, loadRoomPanelData, roomPanelOpen, user?.id]);
 
   useEffect(() => {

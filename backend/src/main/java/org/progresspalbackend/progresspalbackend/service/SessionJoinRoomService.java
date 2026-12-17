@@ -26,9 +26,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -41,6 +43,7 @@ public class SessionJoinRoomService {
     private final SessionRoomMessageRepository sessionRoomMessageRepository;
     private final UserRepository userRepository;
     private final RoomPresenceService roomPresenceService;
+    private final RoomEventService roomEventService;
     private final NotificationService notificationService;
 
     @Transactional
@@ -134,6 +137,9 @@ public class SessionJoinRoomService {
                     session.getId()
             );
         }
+        if (decision == JoinRequestDecision.ACCEPT) {
+            roomEventService.publish(sessionId, "state", Map.of("reason", "participant-joined"));
+        }
         return toSessionJoinRequestDto(savedRequest);
     }
 
@@ -168,7 +174,18 @@ public class SessionJoinRoomService {
         if (body == null) {
             return roomPresenceService.list(sessionId);
         }
-        return roomPresenceService.update(sessionId, toRoomUserDto(actor), body);
+        List<RoomPresenceDto> presence = roomPresenceService.update(sessionId, toRoomUserDto(actor), body);
+        roomEventService.publish(sessionId, "presence", presence);
+        return presence;
+    }
+
+    /** Opens a push stream for a room member; the current presence is sent right away. */
+    @Transactional(readOnly = true)
+    public SseEmitter openRoomStream(UUID actorUserId, UUID sessionId) {
+        requireRoomMemberOnLiveSession(actorUserId, sessionId);
+        SseEmitter emitter = roomEventService.subscribe(sessionId);
+        roomEventService.sendTo(emitter, sessionId, "presence", roomPresenceService.list(sessionId));
+        return emitter;
     }
 
     @Transactional(readOnly = true)
@@ -204,7 +221,9 @@ public class SessionJoinRoomService {
         if (!session.getUser().getId().equals(actorUserId)) {
             notificationService.notifySessionRoomMessageReceived(session.getUser(), sender, session.getId());
         }
-        return toRoomMessageDto(savedMessage);
+        RoomMessageDto messageDto = toRoomMessageDto(savedMessage);
+        roomEventService.publish(sessionId, "message", messageDto);
+        return messageDto;
     }
 
     private Session requireRoomMemberOnLiveSession(UUID actorUserId, UUID sessionId) {

@@ -57,6 +57,7 @@ public class SessionService {
     private final ActivityTypeRepository typeRepo;
     private final FriendRepository friendRepository;
     private final SessionMapper mapper;
+    private final RoomEventService roomEventService;
     private final ActivityTypeRepository activityTypeRepository;
     private final NotificationService notificationService;
     private final SessionFreshnessProperties sessionFreshnessProperties;
@@ -198,7 +199,10 @@ public class SessionService {
         }
         s.setEndedAt(endedAt);
         s.setMetricValue(finalMetricValue);
-        return toSessionDtoWithSocial(sessionRepo.save(s), actorUserId);
+        SessionDto stopped = toSessionDtoWithSocial(sessionRepo.save(s), actorUserId);
+        roomEventService.publish(id, "ended", Map.of("sessionId", id));
+        roomEventService.close(id);
+        return stopped;
     }
 
     public Page<SessionDto> findVisibleSessions(UUID actorUserId, UUID targetUserId, @Nullable Visibility visibility, Pageable pageable){

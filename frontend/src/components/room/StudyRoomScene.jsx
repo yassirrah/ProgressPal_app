@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { putSessionRoomPresence } from '../../lib/api';
+import { subscribeRoomStream } from '../../lib/roomStream';
 import {
   ROOM_H, ROOM_W, SEATS, SPAWN, WALK_SPEED,
   EMOTES, EMOTE_KEYS, EMOTE_LABELS, appearanceFor, clampToFloor, facingFromVector, findPath, moveWithCollision, seatAtPoint, seatById,
@@ -38,6 +39,7 @@ const StudyRoomScene = ({
     target: null, path: [], wantSeat: null, phase: 0, stuck: 0,
   });
   const remotesRef = useRef(new Map());
+  const flushPresenceRef = useRef(null);
   const emoteRef = useRef({ glyph: null, until: 0, pending: null });
   const catRef = useRef({
     x: 880, y: 360, path: [], facing: 'left', napping: false, nextAt: 0, bubbleUntil: 0,
@@ -114,6 +116,7 @@ const StudyRoomScene = ({
     if (!EMOTES.includes(name)) return;
     emoteRef.current = { glyph: EMOTE_GLYPHS[name], until: Date.now() + EMOTE_MS, pending: name };
     setAnnounce(`${EMOTE_LABELS[name]}!`);
+    void flushPresenceRef.current?.(); // push it now instead of waiting for the next heartbeat
   }, []);
 
   const handleKeyDown = useCallback((event) => {
@@ -138,7 +141,36 @@ const StudyRoomScene = ({
     keysRef.current.delete(event.key);
   }, []);
 
-  // Presence heartbeat: send my state, receive everyone else's.
+  const applyPresence = useCallback((list) => {
+    const seen = new Set();
+    list.forEach((p) => {
+      if (String(p.userId) === String(userId)) return;
+      seen.add(p.userId);
+      const existing = remotesRef.current.get(p.userId);
+      if (existing) {
+        Object.assign(existing, {
+          tx: p.x, ty: p.y, facing: p.facing, pose: p.pose, seatId: p.seatId, name: p.username,
+        });
+        if (p.emoteAt && p.emoteAt !== existing.emoteAt) {
+          existing.emoteAt = p.emoteAt;
+          existing.emote = p.emote;
+          existing.emoteUntil = Date.now() + EMOTE_MS;
+        }
+      } else {
+        remotesRef.current.set(p.userId, {
+          id: p.userId, name: p.username, x: p.x, y: p.y, tx: p.x, ty: p.y,
+          facing: p.facing, pose: p.pose, seatId: p.seatId, phase: 0, look: appearanceFor(p.userId),
+          // Remember what was already showing so joining doesn't replay an old emote.
+          emoteAt: p.emoteAt, emote: null, emoteUntil: 0,
+        });
+      }
+    });
+    [...remotesRef.current.keys()].forEach((id) => {
+      if (!seen.has(id)) remotesRef.current.delete(id);
+    });
+  }, [userId]);
+
+  // Presence heartbeat: send my state (the reply also carries everyone else's).
   useEffect(() => {
     if (!userId || !sessionId) return undefined;
     let cancelled = false;
@@ -159,32 +191,7 @@ const StudyRoomScene = ({
         }, { initiator: 'StudyRoomScene:presence' });
         if (cancelled) return;
         emoteRef.current.pending = null;
-        const seen = new Set();
-        list.forEach((p) => {
-          if (String(p.userId) === String(userId)) return;
-          seen.add(p.userId);
-          const existing = remotesRef.current.get(p.userId);
-          if (existing) {
-            Object.assign(existing, {
-              tx: p.x, ty: p.y, facing: p.facing, pose: p.pose, seatId: p.seatId, name: p.username,
-            });
-            if (p.emoteAt && p.emoteAt !== existing.emoteAt) {
-              existing.emoteAt = p.emoteAt;
-              existing.emote = p.emote;
-              existing.emoteUntil = Date.now() + EMOTE_MS;
-            }
-          } else {
-            remotesRef.current.set(p.userId, {
-              id: p.userId, name: p.username, x: p.x, y: p.y, tx: p.x, ty: p.y,
-              facing: p.facing, pose: p.pose, seatId: p.seatId, phase: 0, look: appearanceFor(p.userId),
-              // Remember what was already showing so joining doesn't replay an old emote.
-              emoteAt: p.emoteAt, emote: null, emoteUntil: 0,
-            });
-          }
-        });
-        [...remotesRef.current.keys()].forEach((id) => {
-          if (!seen.has(id)) remotesRef.current.delete(id);
-        });
+        applyPresence(list);
       } catch {
         // A dropped heartbeat is fine; the room page surfaces real load errors itself.
       } finally {
@@ -192,13 +199,21 @@ const StudyRoomScene = ({
       }
     };
 
+    flushPresenceRef.current = tick;
     void tick();
     const id = window.setInterval(tick, PRESENCE_INTERVAL_MS);
     return () => {
       cancelled = true;
+      flushPresenceRef.current = null;
       window.clearInterval(id);
     };
-  }, [sessionId, userId]);
+  }, [applyPresence, sessionId, userId]);
+
+  // Push channel: everyone else's movement and emotes arrive instantly instead of on the next poll.
+  useEffect(() => {
+    if (!userId || !sessionId) return undefined;
+    return subscribeRoomStream(sessionId, userId, { onPresence: applyPresence });
+  }, [applyPresence, sessionId, userId]);
 
   // Render + movement loop.
   useEffect(() => {
