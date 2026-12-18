@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  enterSessionRoom,
   getSessionRoomMessages,
   getSessionRoomState,
   getStoredUser,
+  kickSessionRoomParticipant,
+  leaveSessionRoom,
   postSessionRoomMessage,
 } from '../lib/api';
 import { subscribeRoomStream } from '../lib/roomStream';
@@ -51,6 +54,7 @@ const formatVisibilityLabel = (value) => {
 const ROOM_ERROR_COPY = {
   unauthorized: { title: 'Please sign in again', body: 'Your session expired. Sign in again to rejoin this room.' },
   forbidden: { title: 'This room is invite-only', body: 'Ask the host to accept your join request from the feed, then come back.' },
+  kicked: { title: 'You were removed from this room', body: 'The host removed you. Your linked study session has ended.' },
   'not-live': { title: 'This session has ended', body: 'The room closes when the host ends the session.' },
 };
 
@@ -69,6 +73,8 @@ const SessionRoom = () => {
   const [messageDraft, setMessageDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [sceneVisible, setSceneVisible] = useState(true);
+  const [notice, setNotice] = useState('');
+  const [leaving, setLeaving] = useState(false);
   const [clockNow, setClockNow] = useState(Date.now());
   const chatListRef = useRef(null);
   const messageInputRef = useRef(null);
@@ -96,6 +102,13 @@ const SessionRoom = () => {
     } catch (err) {
       const message = err.message || 'Failed to load room';
       if (silent) {
+        const lost = message.toLowerCase();
+        if (lost.includes('cannot access') || lost.includes('forbidden')) {
+          // Access was taken away while we were in the room (the host removed us).
+          setRoomState(null);
+          setErrorKind('kicked');
+          return;
+        }
         setPollError((prev) => (prev === message ? prev : message));
         return;
       }
@@ -119,7 +132,18 @@ const SessionRoom = () => {
 
   useEffect(() => {
     if (!user?.id || !sessionId) return;
-    void loadRoom();
+    let cancelled = false;
+    (async () => {
+      // Entering first lets a participant who left come back, and starts their linked session so
+      // their time counts. It is a no-op for the host and fails harmlessly for outsiders.
+      try {
+        await enterSessionRoom(user.id, sessionId);
+      } catch {
+        // loadRoom below reports forbidden or ended rooms
+      }
+      if (!cancelled) await loadRoom();
+    })();
+    return () => { cancelled = true; };
   }, [loadRoom, sessionId, user?.id]);
 
   useEffect(() => {
@@ -141,9 +165,31 @@ const SessionRoom = () => {
     };
   }, [loadRoom, sessionId, streamLive, user?.id]);
 
+  const isHost = Boolean(roomState?.host?.id) && String(roomState.host.id) === String(user?.id);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = window.setTimeout(() => setNotice(''), 5000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   useEffect(() => {
     if (!user?.id || !sessionId) return undefined;
     return subscribeRoomStream(sessionId, user.id, {
+      onJoined: (joiner) => {
+        if (joiner?.id && String(joiner.id) !== String(user.id)) {
+          setNotice(`${joiner.username || 'Someone'} joined the room`);
+        }
+      },
+      onLeft: ({ userId: leftId } = {}) => {
+        if (leftId && String(leftId) === String(user.id)) return;
+        void loadRoom({ silent: true });
+      },
+      onKicked: ({ userId: kickedId } = {}) => {
+        if (String(kickedId) !== String(user.id)) return;
+        setRoomState(null);
+        setErrorKind('kicked');
+      },
       onStatus: setStreamLive,
       onMessage: (message) => setMessages((prev) => normalizeRoomMessages([...prev, message])),
       onState: () => { void loadRoom({ silent: true }); },
@@ -166,6 +212,29 @@ const SessionRoom = () => {
     });
     return () => window.cancelAnimationFrame(frame);
   }, [messages]);
+
+  const handleLeave = async () => {
+    if (!user?.id || !sessionId || leaving) return;
+    try {
+      setLeaving(true);
+      await leaveSessionRoom(user.id, sessionId);
+      navigate('/feed');
+    } catch (err) {
+      setError(err.message || 'Failed to leave room');
+      setLeaving(false);
+    }
+  };
+
+  const handleKick = async (participant) => {
+    if (!user?.id || !sessionId) return;
+    try {
+      await kickSessionRoomParticipant(user.id, sessionId, participant.id);
+      setNotice(`${participant.username || 'Participant'} was removed`);
+      void loadRoom({ silent: true });
+    } catch (err) {
+      setError(err.message || 'Failed to remove participant');
+    }
+  };
 
   const handleSendMessage = async (event) => {
     event.preventDefault();
@@ -242,13 +311,25 @@ const SessionRoom = () => {
             {visibilityLabel ? <span>{visibilityLabel}</span> : null}
           </p>
         </div>
-        <button
-          type="button"
-          className="session-room-back-link"
-          onClick={() => navigate('/feed')}
-        >
-          &larr; Feed
-        </button>
+        <div className="session-room-head-actions">
+          {hasLiveRoomUi && !isHost && (
+            <button
+              type="button"
+              className="session-room-leave-button"
+              onClick={handleLeave}
+              disabled={leaving}
+            >
+              {leaving ? 'Leaving...' : 'Leave room'}
+            </button>
+          )}
+          <button
+            type="button"
+            className="session-room-back-link"
+            onClick={() => navigate('/feed')}
+          >
+            &larr; Feed
+          </button>
+        </div>
       </div>
 
       {loading && <p className="message-muted">Loading room...</p>}
@@ -265,6 +346,10 @@ const SessionRoom = () => {
       {!loading && hasLiveRoomUi && (
         <>
           {(pollError || error) && <p className="message-error">{pollError || error}</p>}
+          {notice && <p className="session-room-notice" role="status">{notice}</p>}
+          {!isHost && (
+            <p className="message-muted">Your time here counts as your own study session until you leave.</p>
+          )}
           <section className={`session-room-timer-strip${isPaused ? ' is-paused' : ''}`} aria-live="polite">
             <span className="session-room-timer-label">
               <span className="session-room-timer-indicator" aria-hidden="true" />
@@ -341,6 +426,16 @@ const SessionRoom = () => {
                         <strong>{participant.username || 'Participant'}</strong>
                       </div>
                       <span className="session-room-role-badge">Participant</span>
+                      {isHost && (
+                        <button
+                          type="button"
+                          className="session-room-kick-button"
+                          onClick={() => handleKick(participant)}
+                          aria-label={`Remove ${participant.username || 'participant'}`}
+                        >
+                          Remove
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>

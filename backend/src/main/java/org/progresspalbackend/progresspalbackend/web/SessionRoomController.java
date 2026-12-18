@@ -2,6 +2,7 @@ package org.progresspalbackend.progresspalbackend.web;
 
 import lombok.RequiredArgsConstructor;
 import org.progresspalbackend.progresspalbackend.config.CurrentUser;
+import org.progresspalbackend.progresspalbackend.dto.session.RoomEnterDto;
 import org.progresspalbackend.progresspalbackend.dto.session.RoomMessageCreateDto;
 import org.progresspalbackend.progresspalbackend.dto.session.RoomMessageDto;
 import org.progresspalbackend.progresspalbackend.dto.session.RoomPresenceDto;
@@ -16,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -41,6 +43,31 @@ public class SessionRoomController {
                               @PathVariable UUID sessionId) {
         UUID actorUserId = currentUser.id(authentication);
         return sessionJoinRoomService.roomState(actorUserId, sessionId);
+    }
+
+    /** An accepted participant enters the room; starts their linked session. */
+    @PostMapping("/enter")
+    public RoomEnterDto enter(Authentication authentication,
+                              @PathVariable UUID sessionId) {
+        UUID actorUserId = currentUser.id(authentication);
+        return sessionJoinRoomService.enter(actorUserId, sessionId);
+    }
+
+    @PostMapping("/leave")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void leave(Authentication authentication,
+                      @PathVariable UUID sessionId) {
+        UUID actorUserId = currentUser.id(authentication);
+        sessionJoinRoomService.leave(actorUserId, sessionId);
+    }
+
+    @DeleteMapping("/participants/{participantId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void kick(Authentication authentication,
+                     @PathVariable UUID sessionId,
+                     @PathVariable UUID participantId) {
+        UUID actorUserId = currentUser.id(authentication);
+        sessionJoinRoomService.kick(actorUserId, sessionId, participantId);
     }
 
     @PutMapping("/presence")

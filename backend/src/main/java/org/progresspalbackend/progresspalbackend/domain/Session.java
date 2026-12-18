@@ -77,6 +77,11 @@ public class Session {
 
     private Visibility visibility;
 
+    /** Set on a participant's own session that tracks their time in this host session's room. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "host_session_id")
+    private Session hostSession;
+
     @Column(name = "last_sent_heartbeat")
     private Instant lastSentHeartBeat;
 

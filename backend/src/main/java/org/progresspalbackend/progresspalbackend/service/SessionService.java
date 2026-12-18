@@ -202,9 +202,48 @@ public class SessionService {
         s.setEndedAt(endedAt);
         s.setMetricValue(finalMetricValue);
         SessionDto stopped = toSessionDtoWithSocial(sessionRepo.save(s), actorUserId);
+        endLinkedSessions(id, endedAt);
         roomEventService.publish(id, "ended", Map.of("sessionId", id));
         roomEventService.close(id);
         return stopped;
+    }
+
+    /** Ends every participant session that tracks time in the given host session's room. */
+    @Transactional
+    public void endLinkedSessions(UUID hostSessionId, Instant endedAt) {
+        for (Session linked : sessionRepo.findAllByHostSession_IdAndEndedAtIsNull(hostSessionId)) {
+            endLinkedSession(linked, endedAt);
+        }
+    }
+
+    @Transactional
+    public void endLinkedSession(Session linked, Instant endedAt) {
+        if (linked.getEndedAt() != null) {
+            return;
+        }
+        if (linked.getPausedAt() != null) {
+            accruePausedDurationSeconds(linked, endedAt);
+            linked.setPausedAt(null);
+        }
+        linked.setEndedAt(endedAt);
+        sessionRepo.save(linked);
+    }
+
+    /** Starts a private session for a room participant, mirroring the host's activity. */
+    @Transactional
+    public Session startLinkedSession(User participant, Session host) {
+        Session linked = new Session();
+        linked.setUser(participant);
+        linked.setActivityType(host.getActivityType());
+        linked.setTitle(host.getTitle());
+        linked.setVisibility(Visibility.PRIVATE);
+        linked.setHostSession(host);
+        Instant now = Instant.now();
+        linked.setStartedAt(now);
+        linked.setLastSentHeartBeat(now);
+        linked.setPausedDurationSeconds(0L);
+        linked.setGoalType(GoalType.NONE);
+        return sessionRepo.save(linked);
     }
 
     public Page<SessionDto> findVisibleSessions(UUID actorUserId, UUID targetUserId, @Nullable Visibility visibility, Pageable pageable){

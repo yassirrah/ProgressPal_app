@@ -480,3 +480,35 @@
 @media (prefers-reduced-motion: reduce) {
   .study-room-emote { transition: none; }
 }
+
+.session-room-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.session-room-leave-button,
+.session-room-kick-button {
+  border: 1px solid var(--border, rgba(127, 127, 127, 0.4));
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.session-room-leave-button:hover:not(:disabled),
+.session-room-kick-button:hover {
+  border-color: #e5484d;
+  color: #e5484d;
+}
+
+.session-room-notice {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(139, 92, 246, 0.14);
+  font-size: 0.9rem;
+}

@@ -109,6 +109,17 @@ public class NotificationService {
         );
     }
 
+    public void notifySessionParticipantJoined(User recipient, User actor, UUID sessionId) {
+        create(
+                recipient,
+                actor,
+                NotificationType.SESSION_PARTICIPANT_JOINED,
+                NotificationResourceType.SESSION,
+                sessionId,
+                actor.getUsername() + " joined your session."
+        );
+    }
+
     public void notifySessionJoinRequestReceived(User recipient, User actor, UUID sessionId) {
         create(
                 recipient,

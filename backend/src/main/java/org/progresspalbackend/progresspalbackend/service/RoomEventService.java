@@ -25,10 +25,19 @@ public class RoomEventService {
 
     private final Map<UUID, Set<SseEmitter>> bySession = new ConcurrentHashMap<>();
 
+    private final Map<SseEmitter, UUID> owners = new ConcurrentHashMap<>();
+
     public SseEmitter subscribe(UUID sessionId) {
+        return subscribe(sessionId, null);
+    }
+
+    public SseEmitter subscribe(UUID sessionId, UUID userId) {
         SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MS);
         Set<SseEmitter> emitters = bySession.computeIfAbsent(sessionId, id -> new CopyOnWriteArraySet<>());
         emitters.add(emitter);
+        if (userId != null) {
+            owners.put(emitter, userId);
+        }
         Runnable cleanup = () -> remove(sessionId, emitter);
         emitter.onCompletion(cleanup);
         emitter.onTimeout(cleanup);
@@ -58,7 +67,24 @@ public class RoomEventService {
     public void close(UUID sessionId) {
         Set<SseEmitter> emitters = bySession.remove(sessionId);
         if (emitters != null) {
-            emitters.forEach(SseEmitter::complete);
+            emitters.forEach(emitter -> {
+                owners.remove(emitter);
+                emitter.complete();
+            });
+        }
+    }
+
+    /** Closes the streams one user holds on a room, e.g. after they were removed by the host. */
+    public void disconnectUser(UUID sessionId, UUID userId) {
+        Set<SseEmitter> emitters = bySession.get(sessionId);
+        if (emitters == null) {
+            return;
+        }
+        for (SseEmitter emitter : emitters) {
+            if (userId.equals(owners.get(emitter))) {
+                remove(sessionId, emitter);
+                emitter.complete();
+            }
         }
     }
 
@@ -86,6 +112,7 @@ public class RoomEventService {
             return;
         }
         emitters.remove(emitter);
+        owners.remove(emitter);
         if (emitters.isEmpty()) {
             bySession.remove(sessionId, emitters);
         }
