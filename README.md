@@ -35,7 +35,7 @@ ProgressPal is a full-stack social focus and habit tracking app. Users can run l
   - Hosts accept or reject requests from the Home room panel.
   - Accepted users can enter a dedicated room page.
   - Room participants can use persisted chat.
-  - v1 transport is HTTP polling; no WebSocket delivery guarantee yet.
+  - Room updates are pushed over Server-Sent Events, with HTTP polling as the fallback.
 - Profiles and analytics
   - Account/profile update.
   - Visibility-aware user profiles.
