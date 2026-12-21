@@ -508,6 +508,7 @@ const Navbar = () => {
               notificationsOpen={notificationsOpen}
               notificationsRef={notificationsRef}
               unreadCount={unreadCount}
+              userId={user?.id}
             />
 
             <UserMenu

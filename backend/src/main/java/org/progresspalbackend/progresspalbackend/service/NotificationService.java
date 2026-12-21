@@ -31,6 +31,7 @@ public class NotificationService {
     );
 
     private final NotificationRepository notificationRepository;
+    private final PushDeliveryService pushDeliveryService;
 
     public void notifyFriendRequestReceived(User recipient, User actor, UUID friendRequestId) {
         create(
@@ -275,6 +276,7 @@ public class NotificationService {
         notification.setCreatedAt(Instant.now());
 
         notificationRepository.save(notification);
+        pushDeliveryService.sendToUser(recipient.getId(), "ProgressPal", message, "/");
     }
 
     private NotificationScope normalizeScope(NotificationScope scope) {

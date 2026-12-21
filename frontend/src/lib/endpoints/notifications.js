@@ -64,3 +64,28 @@ export async function clearMyNotifications(userId) {
     throw new Error(toErrorMessage(error, 'Failed to clear notifications'));
   }
 }
+
+export async function getPushConfig(userId) {
+  try {
+    const { data } = await client.get('/me/push/config', { headers: authHeaders(userId) });
+    return data;
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to load push settings'));
+  }
+}
+
+export async function savePushSubscription(userId, subscription) {
+  try {
+    await client.post('/me/push/subscriptions', subscription, { headers: authHeaders(userId) });
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to enable push notifications'));
+  }
+}
+
+export async function deletePushSubscription(userId, endpoint) {
+  try {
+    await client.delete('/me/push/subscriptions', { headers: authHeaders(userId), data: { endpoint } });
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to disable push notifications'));
+  }
+}

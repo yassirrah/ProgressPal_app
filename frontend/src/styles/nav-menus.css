@@ -291,3 +291,16 @@
     max-height: min(60vh, 420px);
   }
 }
+
+.nav-notifications-push {
+  border-top: 1px solid var(--border, rgba(127, 127, 127, 0.25));
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.nav-notifications-push label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
