@@ -17,6 +17,7 @@ import LiveSessionCard from './home/LiveSessionCard';
 import useRoomPanel from '../hooks/useRoomPanel';
 import RoomPanel from './home/RoomPanel';
 import SessionToolsCard from './home/SessionToolsCard';
+import FocusRhythmCard from './home/FocusRhythmCard';
 import StartSessionCard from './home/StartSessionCard';
 import GoalReachedModal from './home/GoalReachedModal';
 import SessionCompleteModal from './home/SessionCompleteModal';
@@ -984,6 +985,15 @@ const Home = () => {
               showStopMetricInput={showStopMetricInput}
               stopMetricValue={stopMetricValue}
               stopPanelOpen={stopPanelOpen}
+            />
+          )}
+
+          {liveSession && (
+            <FocusRhythmCard
+              sessionId={liveSession.id}
+              elapsedSeconds={liveElapsedSeconds}
+              isPaused={isSessionPaused}
+              onNudge={(text) => setToast({ text, durationMs: 8000 })}
             />
           )}
 

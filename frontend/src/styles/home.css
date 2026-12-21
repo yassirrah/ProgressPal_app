@@ -551,3 +551,30 @@
   display: grid;
   gap: var(--space-2);
 }
+
+/* Focus rhythm */
+.focus-rhythm-card {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.focus-rhythm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.focus-rhythm-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.focus-rhythm-timer {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}

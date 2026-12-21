@@ -32,6 +32,8 @@ ProgressPal is a full-stack social focus and habit tracking app. Users can run l
   - Host-room notification scope for join requests and unread room chat signals.
 - Group challenges
   - Start a 3/7/14/30-day challenge, invite friends, and rank by total focus time on `/challenges` (`/api/me/challenges`). Invites arrive as notifications.
+- Focus rhythm (Pomodoro)
+  - Optional card on the live session: 25/50 min focus blocks with a break nudge (toast plus browser notification when the tab is hidden). It never pauses the session on its own.
 - Planned sessions
   - Schedule a session on `/plans`, invite friends to RSVP, and get a reminder (in-app + push) about 10 minutes before the start (`/api/me/planned-sessions`).
 - Push notifications
