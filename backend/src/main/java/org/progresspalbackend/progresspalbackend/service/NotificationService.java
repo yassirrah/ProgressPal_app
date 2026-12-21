@@ -121,6 +121,28 @@ public class NotificationService {
         );
     }
 
+    public void notifyPlannedSessionInvite(User recipient, User actor, UUID plannedId, String title) {
+        create(
+                recipient,
+                actor,
+                NotificationType.PLANNED_SESSION_INVITE,
+                NotificationResourceType.PLANNED_SESSION,
+                plannedId,
+                actor.getUsername() + " invited you to \"" + title + "\"."
+        );
+    }
+
+    public void notifyPlannedSessionReminder(User recipient, User actor, UUID plannedId, String title) {
+        create(
+                recipient,
+                actor,
+                NotificationType.PLANNED_SESSION_REMINDER,
+                NotificationResourceType.PLANNED_SESSION,
+                plannedId,
+                "\"" + title + "\" with " + actor.getUsername() + " starts soon."
+        );
+    }
+
     public void notifySessionParticipantJoined(User recipient, User actor, UUID sessionId) {
         create(
                 recipient,

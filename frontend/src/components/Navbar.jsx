@@ -254,6 +254,7 @@ const Navbar = () => {
       { id: 'activity-types', label: 'Activity Types', hint: 'Manage focus activities', path: '/activity-types', category: 'Activity Types' },
       { id: 'feed', label: 'Feed', hint: 'Community sessions and updates', path: '/feed', category: 'Sessions' },
       { id: 'friends', label: 'Friends', hint: 'Search users and manage friends', path: '/friends', category: 'People' },
+      { id: 'plans', label: 'Plans', hint: 'Schedule sessions with friends', path: '/plans', category: 'People' },
       { id: 'challenges', label: 'Challenges', hint: 'Compete with friends on focus time', path: '/challenges', category: 'People' },
     ];
 
@@ -474,6 +475,7 @@ const Navbar = () => {
           <NavLink to="/feed" className={navLinkClass} onClick={closeMobileNav}>Feed</NavLink>
           <NavLink to="/friends" className={navLinkClass} onClick={closeMobileNav}>Friends</NavLink>
           <NavLink to="/challenges" className={navLinkClass} onClick={closeMobileNav}>Challenges</NavLink>
+          <NavLink to="/plans" className={navLinkClass} onClick={closeMobileNav}>Plans</NavLink>
           {!user && (
             <>
               <NavLink to="/login" className={navLinkClass} onClick={closeMobileNav}>Login</NavLink>

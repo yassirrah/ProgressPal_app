@@ -14,6 +14,7 @@ const Signup = lazy(() => import('./components/Signup'));
 const Feed = lazy(() => import('./components/Feed'));
 const Friends = lazy(() => import('./components/Friends'));
 const Challenges = lazy(() => import('./components/Challenges'));
+const Plans = lazy(() => import('./components/Plans'));
 const Account = lazy(() => import('./components/Account'));
 const MySessions = lazy(() => import('./components/MySessions'));
 const ActivityTypes = lazy(() => import('./components/ActivityTypes'));
@@ -220,6 +221,7 @@ function App() {
             <Route path="/feed" element={<Feed />} />
             <Route path="/friends" element={<Friends />} />
             <Route path="/challenges" element={<Challenges />} />
+            <Route path="/plans" element={<Plans />} />
             <Route path="/account" element={<Account />} />
             <Route path="/users/:userId/profile" element={<UserProfile />} />
             <Route path="/sessions/:sessionId/room" element={<SessionRoom />} />

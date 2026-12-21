@@ -5,5 +5,6 @@ public enum NotificationResourceType {
     SESSION,
     COMMENT,
     REACTION,
-    CHALLENGE
+    CHALLENGE,
+    PLANNED_SESSION
 }

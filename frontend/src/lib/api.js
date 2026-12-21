@@ -16,3 +16,4 @@ export * from './endpoints/friends';
 export * from './endpoints/notifications';
 export * from './endpoints/social';
 export * from './endpoints/challenges';
+export * from './endpoints/plans';
