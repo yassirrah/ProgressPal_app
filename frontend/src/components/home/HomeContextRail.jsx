@@ -1,9 +1,11 @@
 import PropTypes from 'prop-types';
+import WeeklyTargetCard from './WeeklyTargetCard';
 
 const HomeContextRail = ({
   activeDaysWidget,
   getInitial,
   homeMomentumStats,
+  refreshKey,
   user,
 }) => (
   <aside className="home-context-rail home-context-rail--secondary" aria-label="Profile and momentum">
@@ -29,6 +31,8 @@ const HomeContextRail = ({
       <p className="feed-side-muted">Active on {homeMomentumStats.activeDaysLast7} of the last 7 days</p>
       <p className={`feed-momentum-trend ${homeMomentumStats.trendTone}`}>{homeMomentumStats.trendText}</p>
     </article>
+
+    <WeeklyTargetCard userId={user?.id} refreshKey={refreshKey} />
 
     <article className="feed-side-card home-context-card home-context-card--compact home-heatmap-card">
       <div className="home-heatmap-head">
@@ -73,6 +77,7 @@ HomeContextRail.propTypes = {
   activeDaysWidget: PropTypes.any,
   getInitial: PropTypes.func,
   homeMomentumStats: PropTypes.any,
+  refreshKey: PropTypes.any,
   user: PropTypes.any,
 };
 

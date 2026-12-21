@@ -489,3 +489,65 @@
 .home-heatmap-scale .home-heatmap-cell {
   width: 10px;
 }
+
+/* Weekly target */
+.weekly-target-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.weekly-target-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.weekly-target-bar {
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--surface-muted, rgba(127, 127, 127, 0.18));
+  overflow: hidden;
+  margin: var(--space-2) 0;
+}
+
+.weekly-target-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-strong);
+  transition: width 0.4s ease;
+}
+
+.weekly-target-fill.is-done {
+  background: var(--color-amber-500);
+}
+
+.weekly-target-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.weekly-target-chip {
+  border: 1px solid var(--border, rgba(127, 127, 127, 0.35));
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 0.25rem 0.8rem;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.weekly-target-chip:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+}
+
+.weekly-target-form {
+  display: grid;
+  gap: var(--space-2);
+}

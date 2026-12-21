@@ -1048,6 +1048,7 @@ const Home = () => {
                 activeDaysWidget={activeDaysWidget}
                 getInitial={getInitial}
                 homeMomentumStats={homeMomentumStats}
+                refreshKey={`${mySessions.length}-${liveSession?.id ?? 'none'}`}
                 user={user}
               />
             </section>

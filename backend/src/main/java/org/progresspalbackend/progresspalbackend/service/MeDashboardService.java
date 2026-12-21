@@ -14,6 +14,8 @@ import org.progresspalbackend.progresspalbackend.dto.dashboard.MetricTrendPointD
 import org.progresspalbackend.progresspalbackend.dto.dashboard.TopActivityTypeByTimeDto;
 import org.progresspalbackend.progresspalbackend.repository.ActivityTypeRepository;
 import org.progresspalbackend.progresspalbackend.repository.SessionRepository;
+import org.progresspalbackend.progresspalbackend.repository.UserRepository;
+import org.progresspalbackend.progresspalbackend.dto.dashboard.WeeklyTargetDto;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -44,6 +46,7 @@ public class MeDashboardService {
 
     private final SessionRepository sessionRepo;
     private final ActivityTypeRepository typeRepo;
+    private final UserRepository userRepo;
 
     @Transactional
     public MeDashboardSummaryDto getMyDashboardSummary(UUID userId,
@@ -101,6 +104,40 @@ public class MeDashboardService {
                 activeDays.size(),
                 top
         );
+    }
+
+    public static final int MAX_WEEKLY_TARGET_MINUTES = 7 * 24 * 60;
+
+    @Transactional
+    public WeeklyTargetDto getWeeklyTarget(UUID userId) {
+        return buildWeeklyTarget(userId);
+    }
+
+    @Transactional
+    public WeeklyTargetDto setWeeklyTarget(UUID userId, @Nullable Integer minutes) {
+        if (minutes != null && (minutes <= 0 || minutes > MAX_WEEKLY_TARGET_MINUTES)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "targetMinutes must be between 1 and " + MAX_WEEKLY_TARGET_MINUTES);
+        }
+        var user = userRepo.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        user.setWeeklyTargetMinutes(minutes);
+        userRepo.save(user);
+        return buildWeeklyTarget(userId);
+    }
+
+    private WeeklyTargetDto buildWeeklyTarget(UUID userId) {
+        var user = userRepo.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        LocalDate weekStart = LocalDate.now(ZoneOffset.UTC).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        Specification<Session> spec = SessionQuerySupport.buildMySessionsSpec(
+                userId, weekStart, null, null, null, SessionQuerySupport.SessionStatusFilter.ALL);
+        Instant now = Instant.now();
+        long weekSeconds = 0;
+        for (Session session : sessionRepo.findAll(spec)) {
+            weekSeconds += computeSessionDurationSeconds(session, now);
+        }
+        return new WeeklyTargetDto(user.getWeeklyTargetMinutes(), weekSeconds, weekStart);
     }
 
     @Transactional

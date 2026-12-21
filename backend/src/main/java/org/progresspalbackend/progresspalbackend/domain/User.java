@@ -34,6 +34,9 @@ public class User {
     private String authSubject;
     private String authIssuer;
 
+    @Column(name = "weekly_target_minutes")
+    private Integer weeklyTargetMinutes;
+
     private Instant createdAt = Instant.now();
     private Instant updatedAt;
 }

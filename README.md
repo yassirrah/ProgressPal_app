@@ -36,6 +36,8 @@ ProgressPal is a full-stack social focus and habit tracking app. Users can run l
   - Accepted users can enter a dedicated room page.
   - Room participants can use persisted chat.
   - v1 transport is HTTP polling; no WebSocket delivery guarantee yet.
+- Weekly focus target
+  - Set a weekly hours goal on Home; progress resets each Monday (UTC) via `GET/PUT /me/weekly-target`.
 - Profiles and analytics
   - Account/profile update.
   - Visibility-aware user profiles.

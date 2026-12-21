@@ -318,3 +318,21 @@ export async function putSessionRoomPresence(userId, sessionId, presence, option
     throw new Error(toErrorMessage(error, 'Failed to update room presence'));
   }
 }
+
+export async function getWeeklyTarget(userId) {
+  try {
+    const { data } = await client.get('/me/weekly-target', { headers: authHeaders(userId) });
+    return data;
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to load weekly target'));
+  }
+}
+
+export async function setWeeklyTarget(userId, targetMinutes) {
+  try {
+    const { data } = await client.put('/me/weekly-target', { targetMinutes }, { headers: authHeaders(userId) });
+    return data;
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to save weekly target'));
+  }
+}
