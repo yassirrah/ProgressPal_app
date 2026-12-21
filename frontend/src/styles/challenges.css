@@ -1,0 +1,116 @@
+.challenges-page {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.challenges-head h1 {
+  margin: 0;
+}
+
+.challenge-form,
+.challenge-card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.challenge-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.challenge-chip {
+  border: 1px solid var(--border, rgba(127, 127, 127, 0.35));
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 0.25rem 0.85rem;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.challenge-chip.is-active {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff;
+}
+
+.challenge-submit {
+  justify-self: start;
+}
+
+.challenge-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.challenge-card-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.challenge-state {
+  font-size: var(--text-sm);
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgba(127, 127, 127, 0.35));
+}
+
+.challenge-state.state-active {
+  color: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.challenge-invite {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.challenge-standings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.challenge-standings li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) minmax(3rem, 30%) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.challenge-standings li.is-me .challenge-name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.challenge-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.challenge-bar {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.18);
+  overflow: hidden;
+}
+
+.challenge-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent-strong);
+}
+
+.challenge-time {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}

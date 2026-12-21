@@ -84,7 +84,7 @@ class MeWeeklyTargetApiTest {
     void weeklyTarget_countsThisWeeksSessions_andRejectsInvalidTargets() throws Exception {
         User me = persistUser();
         ActivityType type = persistActivityType("Reading");
-        sessionRepo.save(session(me, type, Instant.now().minusSeconds(3600), 1800));
+        sessionRepo.save(session(me, type, java.time.LocalDate.now(java.time.ZoneOffset.UTC).atStartOfDay().toInstant(java.time.ZoneOffset.UTC).plusSeconds(1), 1800));
         sessionRepo.save(session(me, type, Instant.parse("2020-01-01T10:00:00Z"), 5000)); // old week
 
         mvc.perform(get("/api/me/weekly-target").header("X-User-Id", me.getId().toString()))

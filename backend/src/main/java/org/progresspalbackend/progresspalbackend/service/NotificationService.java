@@ -110,6 +110,17 @@ public class NotificationService {
         );
     }
 
+    public void notifyChallengeInvite(User recipient, User actor, UUID challengeId, String title) {
+        create(
+                recipient,
+                actor,
+                NotificationType.CHALLENGE_INVITE,
+                NotificationResourceType.CHALLENGE,
+                challengeId,
+                actor.getUsername() + " invited you to the challenge \"" + title + "\"."
+        );
+    }
+
     public void notifySessionParticipantJoined(User recipient, User actor, UUID sessionId) {
         create(
                 recipient,

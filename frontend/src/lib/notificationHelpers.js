@@ -44,6 +44,10 @@ export const notificationPath = (notification) => {
     return '/friends';
   }
 
+  if (type === 'CHALLENGE_INVITE' || resourceType === 'CHALLENGE') {
+    return '/challenges';
+  }
+
   if (type === 'SESSION_CHEER') {
     return '/';
   }

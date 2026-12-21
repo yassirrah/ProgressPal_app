@@ -30,6 +30,8 @@ ProgressPal is a full-stack social focus and habit tracking app. Users can run l
 - Notifications
   - Navbar-visible notifications with unread counts and read/clear actions.
   - Host-room notification scope for join requests and unread room chat signals.
+- Group challenges
+  - Start a 3/7/14/30-day challenge, invite friends, and rank by total focus time on `/challenges` (`/api/me/challenges`). Invites arrive as notifications.
 - Push notifications
   - Opt-in browser push (service worker + Web Push/VAPID) from the notifications menu; mirrors in-app notifications. Enabled by setting `APP_PUSH_VAPID_PUBLIC_KEY` / `APP_PUSH_VAPID_PRIVATE_KEY`; endpoints under `/api/me/push`.
 - Live session join rooms

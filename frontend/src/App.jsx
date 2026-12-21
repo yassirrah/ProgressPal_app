@@ -13,6 +13,7 @@ import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT, STALE_PAUSED_NO
 const Signup = lazy(() => import('./components/Signup'));
 const Feed = lazy(() => import('./components/Feed'));
 const Friends = lazy(() => import('./components/Friends'));
+const Challenges = lazy(() => import('./components/Challenges'));
 const Account = lazy(() => import('./components/Account'));
 const MySessions = lazy(() => import('./components/MySessions'));
 const ActivityTypes = lazy(() => import('./components/ActivityTypes'));
@@ -218,6 +219,7 @@ function App() {
             <Route path="/activity-types" element={<ActivityTypes />} />
             <Route path="/feed" element={<Feed />} />
             <Route path="/friends" element={<Friends />} />
+            <Route path="/challenges" element={<Challenges />} />
             <Route path="/account" element={<Account />} />
             <Route path="/users/:userId/profile" element={<UserProfile />} />
             <Route path="/sessions/:sessionId/room" element={<SessionRoom />} />
