@@ -332,6 +332,8 @@ const Account = () => {
               type="password"
               value={form.newPassword}
               onChange={(e) => onChange('newPassword', e.target.value)}
+              autoComplete="new-password"
+              minLength={8}
               placeholder="Leave empty to keep current password"
             />
           </div>

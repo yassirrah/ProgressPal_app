@@ -36,7 +36,7 @@ Spring MVC REST controllers. They handle routing, status codes, validation and e
 | Controller | Base path | Purpose |
 |---|---|---|
 | `AuthController` | `/api/auth` | Local login (`POST /login`) |
-| `UserController` | `/api/users` | Signup, search, get, profile, update |
+| `UserController` | `/api/users` | Signup, search, profile (account reads and updates go through `/api/me/account`) |
 | `UserSessionsController` | `/api/users/{id}/sessions` | A user's sessions (paged) |
 | `MeController` | `/api/me` | Account, own sessions, dashboard summary / by-activity-type / trends |
 | `SessionController` | `/api/sessions` | Create; stop, goal, progress, pause, resume, heartbeat; `GET /live` |
@@ -83,7 +83,7 @@ DTOs are grouped by feature (`session`, `user`, `friendship`, `comment`, `dashbo
 - `HybridJwtDecoder` accepts either a locally issued HS256 JWT (from `/api/auth/login`, secret `app.security.jwt.secret`) or a Keycloak OIDC token validated against its issuer / JWK set. Keycloak can be disabled by leaving its URIs empty; `require-verified-email` defaults to true.
 - Bcrypt password hashing; login lockout (default 5 failures, 15 min).
 - `HeaderUserIdAuthenticationFilter` is a dev/test shortcut (user id from a header), enabled only when `app.security.allow-header-auth=true` (default false).
-- Deny by default: `anyRequest()` is `authenticated()`. Public matchers are ping, health, login, signup, `GET /api/users/search`, `GET /api/users/{id}`, `GET /api/activity-types/{id}` and Swagger/OpenAPI. Everything else needs a token; see the matcher list in `SecurityConfig`. `PUT /api/users/{id}` (self only) and `PUT /api/activity-types/{id}` (owner of a custom type only) are also enforced in the service layer.
+- Deny by default: `anyRequest()` is `authenticated()`. Public matchers are ping, health, login, signup, `GET /api/users/search`, `GET /api/activity-types/{id}` and Swagger/OpenAPI. Everything else needs a token; see the matcher list in `SecurityConfig`. `PUT /api/activity-types/{id}` (owner of a custom type only) is also enforced in the service layer.
 - Auth failures return the shared `ErrorResponse` JSON.
 
 ### Live session freshness

@@ -169,6 +169,33 @@ class MeAccountApiTest {
     }
 
     @Test
+    void meAccount_patch_shortNewPassword_returns400_andKeepsOldPassword() throws Exception {
+        User user = persistUser("secure_user4", "secure4@test.com", "pw123");
+
+        mvc.perform(patch("/api/me/account")
+                        .header("X-User-Id", user.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("currentPassword", "pw123", "newPassword", "short12"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("password must be at least 8 characters"));
+
+        User unchanged = userRepo.findById(user.getId()).orElseThrow();
+        assertThat(passwordEncoder.matches("pw123", unchanged.getPassword())).isTrue();
+    }
+
+    @Test
+    void meAccount_patch_invalidEmail_returns400() throws Exception {
+        User user = persistUser("mail_user", "mail@test.com", "pw123");
+
+        mvc.perform(patch("/api/me/account")
+                        .header("X-User-Id", user.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("email", "not-an-email"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("email: must be a valid email address"));
+    }
+
+    @Test
     void meAccount_patch_password_forKeycloakLinkedAccount_returns400() throws Exception {
         User user = persistUser("kc_user", "kc@test.com", "pw123");
         user.setAuthProvider("KEYCLOAK");
