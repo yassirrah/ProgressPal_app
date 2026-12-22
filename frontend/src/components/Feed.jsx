@@ -1,508 +1,47 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  getActivityTypes,
-  getFeed,
-  getFriendSuggestions,
-  getLiveSession,
-  getOutgoingSessionJoinRequests,
-  getActivityDays,
-  getMySessions,
-  submitSessionJoinRequest,
-  getStoredUser,
-  cheerSession,
-  likeSession,
-  pauseSession,
-  resumeSession,
-  sendFriendRequest,
-  unlikeSession,
-} from '../lib/api';
-import { getInitial } from '../lib/text';
+import { cheerSession, getStoredUser } from '../lib/api';
+import useActivityTypesById from '../hooks/useActivityTypesById';
 import useFeedComments from '../hooks/useFeedComments';
+import useFeedSessions from '../hooks/useFeedSessions';
+import useFloatingLiveSession from '../hooks/useFloatingLiveSession';
+import useJoinRequests from '../hooks/useJoinRequests';
+import useSuggestedFriends from '../hooks/useSuggestedFriends';
 import AppToast from './AppToast';
+import FeedCard from './feed/FeedCard';
 import FeedSidebar from './feed/FeedSidebar';
+import FeedToolbar from './feed/FeedToolbar';
+import FloatingLiveTimer from './feed/FloatingLiveTimer';
 import SuggestedFriendsCard from './feed/SuggestedFriendsCard';
-import FeedReactions from './feed/FeedReactions';
-import { DEFAULT_EXPANDED_REPLY_LIMIT, clampFloatingTimerPosition, formatDurationCompact, getLikeSummaryState, getReplyFormKey, getReplyThreadKey, getSummaryCount, groupCommentsWithReplies, hasReplyDraftContent, isPrivateVisibility, isSessionOngoing, isSessionPaused, normalizeLiveSession } from '../lib/feedHelpers';
-import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT } from '../lib/liveSession';
-import { imageSrc } from '../lib/imageSrc';
-import { countSessionsByDay, getCurrentStreak } from '../lib/homeHelpers';
+import { getLikeSummaryState, getSidebarStats, isSessionOngoing, isSessionPaused } from '../lib/feedHelpers';
+import { formatClock, getElapsedSeconds } from '../lib/sessionTime';
 
 const Feed = () => {
   const navigate = useNavigate();
   const currentUser = useMemo(() => getStoredUser(), []);
-  const floatingTimerDragRef = useRef(null);
-  const suppressFloatingTimerClickRef = useRef(false);
-  const [feedItems, setFeedItems] = useState([]);
-  const [mySessions, setMySessions] = useState([]);
-  const [mySessionTotal, setMySessionTotal] = useState(0);
-  const [activityDays, setActivityDays] = useState([]);
-  const [activityTypesById, setActivityTypesById] = useState({});
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [sortOrder, setSortOrder] = useState('RECENT');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
   const [now, setNow] = useState(Date.now());
-  const [feedLiveSession, setFeedLiveSession] = useState(null);
-  const [floatingTimerCollapsed, setFloatingTimerCollapsed] = useState(false);
-  const [savingFloatingTimerState, setSavingFloatingTimerState] = useState(false);
-  const [floatingTimerError, setFloatingTimerError] = useState('');
-  const [floatingTimerPosition, setFloatingTimerPosition] = useState(null);
-  const [floatingTimerDragging, setFloatingTimerDragging] = useState(false);
-  const [likesBySession, setLikesBySession] = useState({});
-  const [likePendingBySession, setLikePendingBySession] = useState({});
   const [cheerPendingBySession, setCheerPendingBySession] = useState({});
-  const [failedCommentAvatarSrcs, setFailedCommentAvatarSrcs] = useState({});
+
+  const activityTypesById = useActivityTypesById(currentUser);
   const {
-    commentsBySession,
-    commentComposerOpenBySession,
-    commentDraftBySession,
-    setCommentDraftBySession,
-    commentLoadingBySession,
-    commentSubmittingBySession,
-    commentErrorBySession,
-    commentCollapsedBySession,
-    replyFormOpenByComment,
-    replyDraftByComment,
-    setReplyDraftByComment,
-    replySubmittingByComment,
-    replyErrorByComment,
-    expandedReplyThreads,
-    handleToggleCommentComposer,
-    handlePostComment,
-    handleToggleCommentsCollapsed,
-    handleOpenReplyForm,
-    handleCancelReply,
-    handlePostReply,
-    handleToggleReplyThread,
-  } = useFeedComments({ currentUser, feedItems });
-  const [suggestedFriends, setSuggestedFriends] = useState([]);
-  const [sendingSuggestionId, setSendingSuggestionId] = useState('');
-  const [suggestionsLoading, setSuggestionsLoading] = useState(true);
-  const [outgoingJoinRequestsBySession, setOutgoingJoinRequestsBySession] = useState({});
-  const [joinRequestSubmittingBySession, setJoinRequestSubmittingBySession] = useState({});
-
-  const mapMySessionToFeedItem = useCallback((session) => {
-    const activityType = activityTypesById[session.activityTypeId];
-    return {
-      ...session,
-      username: currentUser?.username || 'You',
-      profileImage: currentUser?.profileImage || null,
-      activityTypeName: activityType?.name || 'Activity',
-      metricLabel: activityType?.metricLabel || null,
-      metricValue: session.metricValue ?? session.metricCurrentValue ?? null,
-    };
-  }, [activityTypesById, currentUser]);
-
-  const refreshFeed = useCallback(async ({ showLoading = false } = {}) => {
-    if (!currentUser?.id) {
-      setFeedItems([]);
-      setMySessions([]);
-      setLikesBySession({});
-      setLoading(false);
-      setError('Please log in to view your friends feed');
-      return;
-    }
-
-    if (showLoading) {
-      setLoading(true);
-    }
-
-    try {
-      if (showLoading) {
-        setError('');
-      }
-      const [feedResponse, mySessionsResponse, days] = await Promise.all([
-        getFeed(currentUser.id, 0, 20, { initiator: 'Feed:refreshFeed' }),
-        getMySessions(currentUser.id, { page: 0, size: 100, status: 'ALL' }, { initiator: 'Feed:refreshFeed' }),
-        getActivityDays(currentUser.id).catch(() => []),
-      ]);
-
-      const friendItems = feedResponse.content || [];
-      const mySessionItems = mySessionsResponse?.content || [];
-      setMySessions(mySessionItems);
-      setMySessionTotal(mySessionsResponse?.totalElements ?? mySessionItems.length);
-      setActivityDays(days);
-      // The sidebar totals use up to 100 of your sessions; the feed itself shows the newest 20.
-      const myItems = mySessionItems.slice(0, 20).map(mapMySessionToFeedItem);
-      const mergedItems = [...friendItems, ...myItems];
-      const dedupedItems = Array.from(new Map(mergedItems.map((item) => [item.id, item])).values());
-
-      const nextItems = dedupedItems;
-      setError('');
-      setFeedItems(nextItems);
-      setLikesBySession((prev) => {
-        const next = {};
-        nextItems.forEach((item) => {
-          next[item.id] = getLikeSummaryState(item, prev[item.id]);
-        });
-        return next;
-      });
-    } catch (err) {
-      setError(err.message || 'Failed to load feed');
-    } finally {
-      if (showLoading) {
-        setLoading(false);
-      }
-    }
-  }, [currentUser, mapMySessionToFeedItem]);
-
-  useEffect(() => {
-    refreshFeed({ showLoading: true });
-  }, [refreshFeed]);
-
-  useEffect(() => {
-    if (!currentUser?.id) {
-      setFeedLiveSession(null);
-      setFloatingTimerError('');
-      return undefined;
-    }
-
-    let cancelled = false;
-    const loadFloatingTimerSession = async () => {
-      try {
-        const liveSession = await getLiveSession(currentUser.id, { initiator: 'Feed:floatingLiveTimer' });
-        if (cancelled) return;
-        setFeedLiveSession(normalizeLiveSession(liveSession));
-        setFloatingTimerError('');
-      } catch (err) {
-        if (cancelled) return;
-        setFeedLiveSession(null);
-        setFloatingTimerError(err.message || 'Failed to load live session timer');
-      }
-    };
-
-    void loadFloatingTimerSession();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [currentUser?.id]);
-
-  useEffect(() => {
-    if (!currentUser?.id) return undefined;
-
-    const handleLiveSessionRefresh = (event) => {
-      const detail = event?.detail || {};
-      if (detail.userId && String(detail.userId) !== String(currentUser.id)) return;
-      setFeedLiveSession(normalizeLiveSession(detail.session));
-      setFloatingTimerError('');
-    };
-
-    window.addEventListener(LIVE_SESSION_REFRESHED_EVENT, handleLiveSessionRefresh);
-
-    return () => {
-      window.removeEventListener(LIVE_SESSION_REFRESHED_EVENT, handleLiveSessionRefresh);
-    };
-  }, [currentUser?.id]);
-
-  useEffect(() => {
-    setFloatingTimerCollapsed(false);
-    setFloatingTimerError('');
-    setSavingFloatingTimerState(false);
-    setFloatingTimerPosition(null);
-    setFloatingTimerDragging(false);
-    floatingTimerDragRef.current = null;
-    suppressFloatingTimerClickRef.current = false;
-  }, [feedLiveSession?.id]);
-
-  useEffect(() => {
-    const loadActivityTypes = async () => {
-      if (!currentUser?.id) {
-        setActivityTypesById({});
-        return;
-      }
-      try {
-        const types = await getActivityTypes(currentUser.id, 'ALL');
-        const next = {};
-        (types || []).forEach((type) => {
-          next[type.id] = type;
-        });
-        setActivityTypesById(next);
-      } catch {
-        // Keep feed usable even if activity types fail to load.
-      }
-    };
-
-    loadActivityTypes();
-  }, [currentUser]);
-
-  const loadSuggestedFriends = useCallback(async () => {
-    if (!currentUser?.id) {
-      setSuggestedFriends([]);
-      setSuggestionsLoading(false);
-      return;
-    }
-    try {
-      const suggestions = await getFriendSuggestions(currentUser.id, 3);
-      setSuggestedFriends(Array.isArray(suggestions) ? suggestions.slice(0, 3) : []);
-    } catch {
-      setSuggestedFriends([]);
-    } finally {
-      setSuggestionsLoading(false);
-    }
-  }, [currentUser]);
-
-  useEffect(() => {
-    void loadSuggestedFriends();
-  }, [loadSuggestedFriends]);
-
-  const loadOutgoingJoinRequests = useCallback(async () => {
-    if (!currentUser?.id) {
-      setOutgoingJoinRequestsBySession({});
-      return;
-    }
-    try {
-      const outgoing = await getOutgoingSessionJoinRequests(currentUser.id, { liveOnly: true }, { initiator: 'Feed:outgoingJoinRequests' });
-      const next = {};
-      (Array.isArray(outgoing) ? outgoing : []).forEach((request) => {
-        if (!request?.sessionId) return;
-        next[request.sessionId] = request;
-      });
-      setOutgoingJoinRequestsBySession(next);
-    } catch {
-      // Keep feed usable on transient polling failures.
-    }
-  }, [currentUser?.id]);
-
-  // Booleans derived from feedItems. The polling effects below depend on these instead of
-  // feedItems itself, so a silent refresh (a new array every few seconds) does not tear down
-  // and restart the intervals or fire an extra join-request fetch.
-  const hasJoinableLiveCards = useMemo(
-    () => feedItems.some(
-      (item) => (isSessionOngoing(item) || isSessionPaused(item)) && item.userId !== currentUser?.id,
-    ),
-    [feedItems, currentUser?.id],
-  );
-  const hasActiveFeedSessions = useMemo(
-    () => feedItems.some((item) => isSessionOngoing(item) || isSessionPaused(item)),
-    [feedItems],
-  );
-  const hasOngoingFeedSessions = useMemo(
-    () => feedItems.some((item) => isSessionOngoing(item)),
-    [feedItems],
-  );
-
-  useEffect(() => {
-    if (!currentUser?.id) return undefined;
-
-    if (!hasJoinableLiveCards) {
-      setOutgoingJoinRequestsBySession({});
-      return undefined;
-    }
-
-    const refreshStatuses = () => {
-      if (document.visibilityState !== 'visible') return;
-      void loadOutgoingJoinRequests();
-    };
-
-    refreshStatuses();
-    const intervalId = window.setInterval(refreshStatuses, 5000);
-    const handleFocus = () => refreshStatuses();
-    const handleVisibility = () => refreshStatuses();
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibility);
-
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, [currentUser?.id, hasJoinableLiveCards, loadOutgoingJoinRequests]);
-
-  useEffect(() => {
-    if (!currentUser?.id) return undefined;
-
-    const pollIntervalMs = hasActiveFeedSessions ? 4000 : 15000;
-
-    const refreshSilently = () => {
-      if (document.visibilityState !== 'visible') return;
-      refreshFeed();
-    };
-
-    const intervalId = window.setInterval(refreshSilently, pollIntervalMs);
-    const handleFocus = () => refreshFeed();
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        refreshFeed();
-      }
-    };
-
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibility);
-
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, [currentUser?.id, hasActiveFeedSessions, refreshFeed]);
-
-  useEffect(() => {
-    const hasLiveSessions = hasOngoingFeedSessions || Boolean(feedLiveSession?.id);
-    if (!hasLiveSessions) return;
-
-    const intervalId = window.setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
-
-    return () => window.clearInterval(intervalId);
-  }, [hasOngoingFeedSessions, feedLiveSession?.id]);
-
-  useEffect(() => {
-    if (!toast) return undefined;
-    const timeoutId = window.setTimeout(() => setToast(null), toast.durationMs || 3200);
-    return () => window.clearTimeout(timeoutId);
-  }, [toast]);
-
-  const getDurationSeconds = useCallback((item) => {
-    const started = new Date(item.startedAt).getTime();
-    const endMs = item.endedAt ? new Date(item.endedAt).getTime() : now;
-    const rawSeconds = Math.max(0, Math.floor((endMs - started) / 1000));
-
-    const persistedPaused = Number(item.pausedDurationSeconds ?? 0);
-    let pausedSeconds = Number.isFinite(persistedPaused) ? persistedPaused : 0;
-    if (item.pausedAt) {
-      const pausedStartMs = new Date(item.pausedAt).getTime();
-      pausedSeconds += Math.max(0, Math.floor((endMs - pausedStartMs) / 1000));
-    }
-
-    return Math.max(0, rawSeconds - pausedSeconds);
-  }, [now]);
-
-
-  const formatDurationClock = (totalSeconds) => {
-    const seconds = Math.max(0, Math.floor(totalSeconds || 0));
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const remainingSeconds = seconds % 60;
-    return [hours, minutes, remainingSeconds]
-      .map((value) => String(value).padStart(2, '0'))
-      .join(':');
-  };
-
-  const formatRelativeFromNow = (value) => {
-    const ts = new Date(value).getTime();
-    const diffSeconds = Math.max(0, Math.floor((now - ts) / 1000));
-    if (diffSeconds < 60) return `${diffSeconds}s ago`;
-    const diffMinutes = Math.floor(diffSeconds / 60);
-    if (diffMinutes < 60) return `${diffMinutes}m ago`;
-    const diffHours = Math.floor(diffMinutes / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    const diffDays = Math.floor(diffHours / 24);
-    return `${diffDays}d ago`;
-  };
-
-  const formatMetric = (item) => {
-    if (item.metricValue == null) return null;
-    const label = item.metricLabel || 'units';
-    return `${item.metricValue} ${label}`;
-  };
-
-
-  const renderCommentAvatar = (comment, className = '') => {
-    const profileImage = comment?.authorProfileImage || comment?.profileImage || '';
-    const avatarKey = String(profileImage || '');
-    const showImage = Boolean(profileImage) && !failedCommentAvatarSrcs[avatarKey];
-    const fullClassName = className
-      ? `feed-comment-avatar ${className}`
-      : 'feed-comment-avatar';
-    const imageClassName = className
-      ? `feed-comment-avatar-image ${className}`
-      : 'feed-comment-avatar-image';
-
-    if (showImage) {
-      return (
-        <img
-          src={imageSrc(profileImage)}
-          alt=""
-          className={imageClassName}
-          aria-hidden="true"
-          onError={() => setFailedCommentAvatarSrcs((prev) => ({ ...prev, [avatarKey]: true }))}
-        />
-      );
-    }
-
-    return (
-      <span className={fullClassName} aria-hidden="true">
-        {getInitial(comment?.authorUsername || comment?.username)}
-      </span>
-    );
-  };
-
-
-  const getActivityIconKey = (activityName) => {
-    const value = (activityName || '').toLowerCase();
-    if (value.includes('study') || value.includes('read') || value.includes('learn')) return 'study';
-    if (value.includes('gym') || value.includes('workout') || value.includes('fitness')) return 'fitness';
-    if (value.includes('chess')) return 'chess';
-    if (value.includes('code') || value.includes('program') || value.includes('dev')) return 'coding';
-    if (value.includes('run') || value.includes('jog')) return 'run';
-    if (value.includes('write')) return 'write';
-    return 'default';
-  };
-
-  const renderActivityIcon = (iconKey) => {
-    if (iconKey === 'study') {
-      return (
-        <svg viewBox="0 0 20 20" focusable="false">
-          <path d="M3 4.5h6.5a2.3 2.3 0 0 1 2 1.2V16a2.6 2.6 0 0 0-2-1H3v-10.5Zm14 0h-6.5a2.3 2.3 0 0 0-2 1.2V16a2.6 2.6 0 0 1 2-1H17v-10.5Z" />
-        </svg>
-      );
-    }
-    if (iconKey === 'fitness') {
-      return (
-        <svg viewBox="0 0 20 20" focusable="false">
-          <path d="M2.5 8h2v4h-2V8Zm13 0h2v4h-2V8Zm-11 1.2h2.2V7h2v2.2h2.6V7h2v2.2h2.2v1.6h-2.2V13h-2v-2.2H8.7V13h-2v-2.2H4.5V9.2Z" />
-        </svg>
-      );
-    }
-    if (iconKey === 'chess') {
-      return (
-        <svg viewBox="0 0 20 20" focusable="false">
-          <path d="M9.2 3.2a1.8 1.8 0 1 1 1.6 0V5h2l-.8 1.8h-1v1.5h1.2l-.8 1.9h-1.6v2.1h2.6v1.8H6.6v-1.8h2.6v-2.1H7.6l-.8-1.9H8V6.8H7l-.8-1.8h2v-1.8Z" />
-        </svg>
-      );
-    }
-    if (iconKey === 'coding') {
-      return (
-        <svg viewBox="0 0 20 20" focusable="false">
-          <path d="m7 6-4 4 4 4 1.1-1.1L5.2 10l2.9-2.9L7 6Zm6 0-1.1 1.1L14.8 10l-2.9 2.9L13 14l4-4-4-4Z" />
-        </svg>
-      );
-    }
-    if (iconKey === 'run') {
-      return (
-        <svg viewBox="0 0 20 20" focusable="false">
-          <path d="M11 3.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm1.3 3 .9 1.6 2 .8-.7 1.7-2.5-1-1-1.7-1.3 1.4L11 11v4h-2v-4.4L7.3 8.8 8.6 7l2 1.5 1.7-2Z" />
-        </svg>
-      );
-    }
-    if (iconKey === 'write') {
-      return (
-        <svg viewBox="0 0 20 20" focusable="false">
-          <path d="m13.8 2.8 3.4 3.4-8.9 8.9H4.9v-3.4l8.9-8.9ZM3 16h14v1.8H3V16Z" />
-        </svg>
-      );
-    }
-    return (
-      <svg viewBox="0 0 20 20" focusable="false">
-        <path d="M10 2.7 12 7l4.8.6-3.6 3.3 1 4.7L10 13.5 5.8 15.6l1-4.7L3.2 7.6 8 7l2-4.3Z" />
-      </svg>
-    );
-  };
-
-  const formatMetricPill = (item) => {
-    const metricText = formatMetric(item);
-    if (!metricText) return null;
-    const label = (item.metricLabel || '').toLowerCase();
-    if (label === 'game' || label === 'games') {
-      return `${item.metricValue} ${label} played`;
-    }
-    return metricText;
-  };
-
+    feedItems,
+    mySessions,
+    mySessionTotal,
+    activityDays,
+    loading,
+    error,
+    setError,
+    refreshFeed,
+    likesBySession,
+    likePendingBySession,
+    toggleLike,
+  } = useFeedSessions({ currentUser, activityTypesById });
+  const comments = useFeedComments({ currentUser, feedItems });
+  const liveTimer = useFloatingLiveSession({ currentUser, onChanged: refreshFeed });
+  const liveSessionId = liveTimer.session?.id;
 
   const showToast = (text, options = {}) => {
     setToast({
@@ -514,87 +53,51 @@ const Feed = () => {
     });
   };
 
-  const handleFloatingTimerPointerDown = (event) => {
-    if (event.button !== undefined && event.button !== 0) return;
-    const timerNode = event.currentTarget.closest('.feed-floating-live-card, .feed-floating-live-pill')
-      || event.currentTarget;
-    const rect = timerNode.getBoundingClientRect();
-    floatingTimerDragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: rect.left,
-      originY: rect.top,
-      width: rect.width,
-      height: rect.height,
-      moved: false,
-    };
-    setFloatingTimerDragging(true);
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    event.preventDefault();
-  };
+  const {
+    suggestedFriends, suggestionsLoading, sendingSuggestionId, handleSendSuggestionRequest,
+  } = useSuggestedFriends({
+    currentUser,
+    onSent: (candidate) => showToast(`Friend request sent to ${candidate.username || 'user'}.`),
+    onError: setError,
+  });
 
-  const handleFloatingTimerPointerMove = (event) => {
-    const drag = floatingTimerDragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
+  // Booleans derived from feedItems. The polling effects below depend on these instead of
+  // feedItems itself, so a silent refresh (a new array every few seconds) does not tear down
+  // and restart the intervals or fire an extra join-request fetch.
+  const hasJoinableLiveCards = useMemo(
+    () => feedItems.some(
+      (item) => (isSessionOngoing(item) || isSessionPaused(item)) && item.userId !== currentUser?.id,
+    ),
+    [feedItems, currentUser?.id],
+  );
+  const hasOngoingFeedSessions = useMemo(
+    () => feedItems.some((item) => isSessionOngoing(item)),
+    [feedItems],
+  );
 
-    const deltaX = event.clientX - drag.startX;
-    const deltaY = event.clientY - drag.startY;
-    if (Math.abs(deltaX) + Math.abs(deltaY) > 3) {
-      drag.moved = true;
-    }
+  const { joinRequestSubmittingBySession, getJoinRequestStatus, handleSubmitJoinRequest } = useJoinRequests({
+    currentUser,
+    hasJoinableLiveCards,
+    onSent: (item) => showToast(`Join request sent to ${item.username}.`),
+    onError: setError,
+  });
 
-    setFloatingTimerPosition(clampFloatingTimerPosition(
-      drag.originX + deltaX,
-      drag.originY + deltaY,
-      drag.width,
-      drag.height,
-    ));
-  };
+  useEffect(() => {
+    const hasLiveSessions = hasOngoingFeedSessions || Boolean(liveSessionId);
+    if (!hasLiveSessions) return;
 
-  const handleFloatingTimerPointerEnd = (event) => {
-    const drag = floatingTimerDragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
+    const intervalId = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
 
-    suppressFloatingTimerClickRef.current = Boolean(drag.moved);
-    floatingTimerDragRef.current = null;
-    setFloatingTimerDragging(false);
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
-  };
+    return () => window.clearInterval(intervalId);
+  }, [hasOngoingFeedSessions, liveSessionId]);
 
-  const handleFloatingTimerPillClick = () => {
-    if (suppressFloatingTimerClickRef.current) {
-      suppressFloatingTimerClickRef.current = false;
-      return;
-    }
-    setFloatingTimerCollapsed(false);
-  };
-
-  const handleToggleFloatingTimerState = async () => {
-    if (!currentUser?.id || !feedLiveSession?.id || savingFloatingTimerState) return;
-
-    try {
-      setSavingFloatingTimerState(true);
-      setFloatingTimerError('');
-      const updatedSession = isSessionPaused(feedLiveSession)
-        ? await resumeSession(currentUser.id, feedLiveSession.id)
-        : await pauseSession(currentUser.id, feedLiveSession.id);
-
-      const nextSession = normalizeLiveSession(updatedSession);
-      setFeedLiveSession(nextSession);
-      window.dispatchEvent(new CustomEvent(LIVE_SESSION_LOCAL_EVENT, {
-        detail: {
-          session: nextSession,
-          userId: currentUser.id,
-        },
-      }));
-      void refreshFeed();
-    } catch (err) {
-      setFloatingTimerError(err.message || 'Failed to update live session');
-    } finally {
-      setSavingFloatingTimerState(false);
-    }
-  };
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timeoutId = window.setTimeout(() => setToast(null), toast.durationMs || 3200);
+    return () => window.clearTimeout(timeoutId);
+  }, [toast]);
 
   const handleCheer = async (item) => {
     if (!currentUser?.id || cheerPendingBySession[item.id]) return;
@@ -611,87 +114,14 @@ const Feed = () => {
   };
 
   const handleToggleLike = async (item) => {
-    if (!currentUser?.id) {
-      setError('Please log in to like sessions');
-      return;
-    }
-    if (likePendingBySession[item.id]) return;
-
-    const current = likesBySession[item.id] || getLikeSummaryState(item);
-
-    try {
-      setLikePendingBySession((prev) => ({ ...prev, [item.id]: true }));
-      setError('');
-      const summary = current.likedByMe
-        ? await unlikeSession(currentUser.id, item.id)
-        : await likeSession(currentUser.id, item.id);
-
-      const fallbackLikedByMe = !current.likedByMe;
-      const fallbackLikesCount = getSummaryCount(
-        current.likesCount + (fallbackLikedByMe ? 1 : -1),
-      );
-
-      setLikesBySession((prev) => ({
-        ...prev,
-        [item.id]: getLikeSummaryState(summary, {
-          likesCount: fallbackLikesCount,
-          likedByMe: fallbackLikedByMe,
-        }),
-      }));
-
-      showToast(current.likedByMe ? 'Like removed.' : `You liked ${item.username}'s session.`);
-    } catch (err) {
-      setError(err.message || 'Failed to update like');
-    } finally {
-      setLikePendingBySession((prev) => ({ ...prev, [item.id]: false }));
-    }
+    const liked = await toggleLike(item);
+    if (liked === null) return;
+    showToast(liked ? `You liked ${item.username}'s session.` : 'Like removed.');
   };
 
-
-  const handleViewProfile = (targetUserId) => {
-    if (!targetUserId) return;
-    navigate(`/users/${targetUserId}/profile`);
-  };
-
-  const handleSendSuggestionRequest = async (candidate) => {
-    if (!currentUser?.id || !candidate?.userId) return;
-    try {
-      setSendingSuggestionId(candidate.userId);
-      setError('');
-      await sendFriendRequest(currentUser.id, candidate.userId);
-      setSuggestedFriends((prev) => prev.filter((item) => item.userId !== candidate.userId));
-      showToast(`Friend request sent to ${candidate.username || 'user'}.`);
-    } catch (err) {
-      setError(err.message || 'Failed to send friend request');
-    } finally {
-      setSendingSuggestionId('');
-    }
-  };
-
-  const getJoinRequestStatus = (sessionId) => (
-    String(outgoingJoinRequestsBySession[sessionId]?.status || '').toUpperCase()
-  );
-
-  const getRoomParticipantCount = (item) => item?.participantCount ?? 1;
-
-  const handleSubmitJoinRequest = async (item) => {
-    if (!currentUser?.id || !item?.id) return;
-    if (joinRequestSubmittingBySession[item.id]) return;
-
-    try {
-      setJoinRequestSubmittingBySession((prev) => ({ ...prev, [item.id]: true }));
-      setError('');
-      const created = await submitSessionJoinRequest(currentUser.id, item.id);
-      if (created?.sessionId) {
-        setOutgoingJoinRequestsBySession((prev) => ({ ...prev, [created.sessionId]: created }));
-      }
-      showToast(`Join request sent to ${item.username}.`);
-    } catch (err) {
-      setError(err.message || 'Failed to submit join request');
-      void loadOutgoingJoinRequests();
-    } finally {
-      setJoinRequestSubmittingBySession((prev) => ({ ...prev, [item.id]: false }));
-    }
+  const openProfile = (userId) => {
+    if (!userId) return;
+    navigate(`/users/${userId}/profile`);
   };
 
   const visibleFeedItems = useMemo(() => {
@@ -714,88 +144,14 @@ const Feed = () => {
     return filtered;
   }, [feedItems, sortOrder, statusFilter]);
 
-  const sidebarStats = useMemo(() => {
-    const dayMs = 24 * 60 * 60 * 1000;
-    const nowMs = now;
-    const sevenDaysAgo = nowMs - (7 * dayMs);
-    const fourteenDaysAgo = nowMs - (14 * dayMs);
-    const recentActiveDayKeys = new Set();
-
-    let sessionsLast7 = 0;
-    let sessionsPrev7 = 0;
-    let visibleDurationLast7 = 0;
-    let liveStatus = 'Offline';
-
-    mySessions.forEach((session) => {
-      if (!session?.startedAt) return;
-      const startedMs = new Date(session.startedAt).getTime();
-      if (Number.isNaN(startedMs)) return;
-
-      const started = new Date(startedMs);
-      const dayKey = `${started.getFullYear()}-${started.getMonth() + 1}-${started.getDate()}`;
-      if (startedMs >= sevenDaysAgo) {
-        sessionsLast7 += 1;
-        recentActiveDayKeys.add(dayKey);
-        visibleDurationLast7 += getDurationSeconds(session);
-      } else if (startedMs >= fourteenDaysAgo) {
-        sessionsPrev7 += 1;
-      }
-
-      if (isSessionPaused(session)) {
-        liveStatus = 'Paused now';
-      } else if (isSessionOngoing(session) && liveStatus !== 'Paused now') {
-        liveStatus = 'Live now';
-      }
-    });
-
-    const streak = getCurrentStreak(countSessionsByDay(mySessions, activityDays));
-
-    const trendDelta = sessionsLast7 - sessionsPrev7;
-    let trendText = 'Same rhythm as last week';
-    let trendTone = 'neutral';
-    if (trendDelta > 0) {
-      trendText = `${trendDelta} more sessions than last week`;
-      trendTone = 'up';
-    } else if (trendDelta < 0) {
-      trendText = `${Math.abs(trendDelta)} fewer sessions than last week`;
-      trendTone = 'down';
-    }
-
-    return {
-      totalSessions: mySessionTotal,
-      sessionsLast7,
-      activeDaysLast7: recentActiveDayKeys.size,
-      visibleDurationLast7,
-      streak,
-      trendText,
-      trendTone,
-      liveStatus,
-    };
-  }, [activityDays, getDurationSeconds, mySessionTotal, mySessions, now]);
+  const sidebarStats = useMemo(
+    () => getSidebarStats({
+      mySessions, mySessionTotal, activityDays, now,
+    }),
+    [activityDays, mySessionTotal, mySessions, now],
+  );
 
   const identityBio = (currentUser?.bio || '').trim();
-  const shouldShowFloatingTimer = Boolean(feedLiveSession?.id);
-  const floatingTimerActivityType = shouldShowFloatingTimer
-    ? activityTypesById[feedLiveSession.activityTypeId]
-    : null;
-  const floatingTimerActivityName = floatingTimerActivityType?.name
-    || feedLiveSession?.activityTypeName
-    || 'Live session';
-  const floatingTimerElapsed = shouldShowFloatingTimer
-    ? formatDurationClock(getDurationSeconds(feedLiveSession))
-    : '00:00:00';
-  const floatingTimerPaused = isSessionPaused(feedLiveSession);
-  const floatingTimerStatusLabel = floatingTimerPaused ? 'Paused' : 'Live';
-  const floatingTimerPlacementClass = [
-    floatingTimerPosition ? 'is-moved' : '',
-    floatingTimerDragging ? 'is-dragging' : '',
-  ].filter(Boolean).join(' ');
-  const floatingTimerStyle = floatingTimerPosition
-    ? {
-      '--feed-floating-live-left': `${floatingTimerPosition.x}px`,
-      '--feed-floating-live-top': `${floatingTimerPosition.y}px`,
-    }
-    : undefined;
 
   return (
     <div className="feed-layout">
@@ -813,41 +169,12 @@ const Feed = () => {
             See what you and your friends are doing and join live sessions.
           </p>
         </div>
-        <section className="feed-toolbar">
-          <div className="feed-status-filters" role="group" aria-label="Feed status filter">
-            <button
-              type="button"
-              className={`feed-status-chip ${statusFilter === 'ALL' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('ALL')}
-              aria-pressed={statusFilter === 'ALL'}
-            >
-              All
-            </button>
-            <button
-              type="button"
-              className={`feed-status-chip ${statusFilter === 'LIVE' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('LIVE')}
-              aria-pressed={statusFilter === 'LIVE'}
-            >
-              Live
-            </button>
-            <button
-              type="button"
-              className={`feed-status-chip ${statusFilter === 'FINISHED' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('FINISHED')}
-              aria-pressed={statusFilter === 'FINISHED'}
-            >
-              Finished
-            </button>
-          </div>
-          <label className="feed-sort-control">
-            <span>Sort:</span>
-            <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}>
-              <option value="RECENT">Recent</option>
-              <option value="OLDEST">Oldest</option>
-            </select>
-          </label>
-        </section>
+        <FeedToolbar
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          sortOrder={sortOrder}
+          onSortOrderChange={setSortOrder}
+        />
         <div className="friends-divider" />
         {error && <p className="message-error">{error}</p>}
         {loading && <p>Loading...</p>}
@@ -856,532 +183,25 @@ const Feed = () => {
           !loading && <p>No sessions for this filter yet.</p>
         ) : (
           <div className="feed-grid">
-            {visibleFeedItems.map((item) => {
-            const likeState = likesBySession[item.id] || getLikeSummaryState(item);
-            const isCommentComposerOpen = Boolean(commentComposerOpenBySession[item.id]);
-            const loadedSessionComments = commentsBySession[item.id];
-            const hasLoadedComments = Array.isArray(loadedSessionComments);
-            const sessionComments = hasLoadedComments ? loadedSessionComments : [];
-            const commentThreads = groupCommentsWithReplies(sessionComments);
-            const commentsCount = hasLoadedComments
-              ? sessionComments.length
-              : getSummaryCount(item.commentCount);
-            const commentCountLabel = `${commentsCount} comment${commentsCount === 1 ? '' : 's'}`;
-            const commentDraft = commentDraftBySession[item.id] || '';
-            const isCommentSubmitting = Boolean(commentSubmittingBySession[item.id]);
-            const hasCommentDraft = commentDraft.trim().length > 0;
-            const canToggleComments = hasLoadedComments && commentsCount > 0;
-            const isCommentsCollapsed = canToggleComments && Boolean(commentCollapsedBySession[item.id]);
-            const commentButtonLabel = canToggleComments
-              ? (isCommentsCollapsed ? 'Expand comments' : 'Collapse comments')
-              : (commentsCount > 0
-                ? 'Open comments'
-                : (isCommentComposerOpen ? 'Hide comment form' : 'Add comment'));
-            const isLiveCard = isSessionOngoing(item) || isSessionPaused(item);
-            const isPrivateSession = isPrivateVisibility(item);
-            const joinStatus = getJoinRequestStatus(item.id);
-            const roomParticipantCount = getRoomParticipantCount(item);
-            const roomParticipantLabel = roomParticipantCount === 1
-              ? '1 participant'
-              : `${roomParticipantCount} participants`;
-            const visibilityLabel = item.visibility
-              ? `${item.visibility.charAt(0)}${item.visibility.slice(1).toLowerCase()}`
-              : 'Private';
-            const footerScopeLabel = isPrivateSession
-              ? 'Private session'
-              : isLiveCard
-              ? `${visibilityLabel} room`
-              : `${visibilityLabel} session recap`;
-            const shouldShowCommentsPanel = !isPrivateSession && (
-              isCommentComposerOpen
-              || Boolean(commentLoadingBySession[item.id])
-              || Boolean(commentErrorBySession[item.id])
-              || (hasLoadedComments && commentsCount > 0)
-            );
-            return (
-            <article
-              key={item.id}
-              className={`feed-card ${isLiveCard ? 'feed-card--live' : 'feed-card--ended'}${shouldShowCommentsPanel ? ' feed-card--comments-open' : ''}`}
-            >
-              <div className="feed-card-head">
-                <div className="feed-author">
-                  <button
-                    type="button"
-                    className="feed-avatar-button"
-                    onClick={() => handleViewProfile(item.userId)}
-                    aria-label={`View ${item.username}'s profile`}
-                  >
-                    {item.profileImage ? (
-                      <img
-                        src={imageSrc(item.profileImage)}
-                        alt=""
-                        className="feed-avatar-image"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <span className="feed-avatar" aria-hidden="true">
-                        {getInitial(item.username)}
-                      </span>
-                    )}
-                  </button>
-                  <div className="feed-user-row">
-                    <p className="feed-user-line">
-                      <button
-                        type="button"
-                        className="feed-user-link"
-                        onClick={() => handleViewProfile(item.userId)}
-                      >
-                        {item.username}
-                      </button>
-                      <span className="feed-ago-inline">{formatRelativeFromNow(item.startedAt)}</span>
-                    </p>
-                  </div>
-                </div>
-                {(isSessionOngoing(item) || isSessionPaused(item)) && (
-                  <div className="feed-head-right">
-                    <span className={`feed-status-badge ${isSessionPaused(item) ? 'paused' : 'live'}`}>
-                      {isSessionPaused(item) ? 'Paused' : 'Live'}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="feed-activity-hero">
-                <div className="feed-activity-icon" aria-hidden="true">
-                  {renderActivityIcon(getActivityIconKey(item.activityTypeName))}
-                </div>
-                <div>
-                  <p className="feed-title-large">{item.activityTypeName}</p>
-                  {item.title && <p className="feed-title">{item.title}</p>}
-                </div>
-              </div>
-
-              <div className="feed-hero-row">
-                <div className="feed-hero-stat">
-                  <span className="feed-hero-label">Total Time</span>
-                  <strong className="feed-hero-value">
-                    {formatDurationCompact(getDurationSeconds(item))}
-                  </strong>
-                </div>
-                {isLiveCard && (
-                  <div className="feed-hero-stat feed-hero-stat--room">
-                    <span className="feed-hero-label">Room</span>
-                    <strong className="feed-hero-value">
-                      {roomParticipantLabel}
-                    </strong>
-                  </div>
-                )}
-                {formatMetricPill(item) && (
-                  <div className="feed-metric-pill" title={formatMetric(item)}>
-                    {formatMetricPill(item)}
-                  </div>
-                )}
-              </div>
-
-              {isLiveCard && currentUser && currentUser.id !== item.userId && (
-                <div className="feed-join-request-row">
-                  {joinStatus === 'ACCEPTED' ? (
-                    <button
-                      type="button"
-                      className="compact-button feed-room-cta-button feed-room-cta-button--enter"
-                      onClick={() => navigate(`/sessions/${item.id}/room`, {
-                        state: {
-                          sessionContext: {
-                            hostName: item.username,
-                            activityName: item.activityTypeName,
-                            startedAt: item.startedAt,
-                            visibility: item.visibility,
-                          },
-                        },
-                      })}
-                    >
-                      Enter Room
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className={`compact-button feed-room-cta-button feed-room-cta-button--request${joinStatus === 'PENDING' ? ' is-pending' : ''}${joinStatus === 'REJECTED' ? ' is-rejected' : ''}`}
-                      onClick={() => handleSubmitJoinRequest(item)}
-                      disabled={
-                        joinRequestSubmittingBySession[item.id]
-                        || joinStatus === 'PENDING'
-                        || joinStatus === 'REJECTED'
-                      }
-                    >
-                      {joinRequestSubmittingBySession[item.id]
-                        ? 'Requesting...'
-                        : (joinStatus === 'PENDING'
-                          ? 'Pending'
-                          : (joinStatus === 'REJECTED'
-                            ? 'Rejected'
-                            : 'Request to Join'))}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="compact-button feed-cheer-button"
-                    onClick={() => handleCheer(item)}
-                    disabled={Boolean(cheerPendingBySession[item.id])}
-                    data-testid="feed-cheer"
-                    title="Send a cheer to their room"
-                  >
-                    {'\u{1F4E3}'} Cheer
-                  </button>
-                </div>
-              )}
-
-              <div className="feed-card-footer">
-                {isPrivateSession ? (
-                  <div className="feed-private-session-label" aria-label="Private session">
-                    <span className="feed-private-session-icon" aria-hidden="true">
-                      <svg viewBox="0 0 16 16" focusable="false">
-                        <path d="M8 1.8a3 3 0 0 0-3 3V6H4a1 1 0 0 0-1 1v6.2a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1V4.8a3 3 0 0 0-3-3Zm1.8 4.2H6.2V4.8a1.8 1.8 0 0 1 3.6 0V6Z" />
-                      </svg>
-                    </span>
-                    <span>{footerScopeLabel}</span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="feed-engagement-summary">
-                      {item.profileImage ? (
-                        <img
-                          src={imageSrc(item.profileImage)}
-                          alt=""
-                          className="feed-engagement-avatar-image"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <span className="feed-engagement-avatar" aria-hidden="true">
-                          {getInitial(item.username)}
-                        </span>
-                      )}
-                      <span className="feed-engagement-text">
-                        {footerScopeLabel}
-                      </span>
-                    </div>
-
-                    <div className="feed-engagement-actions">
-                      <button
-                        type="button"
-                        className={`feed-action-icon-button kudos-button ${likeState.likedByMe ? 'active' : ''}`}
-                        onClick={() => handleToggleLike(item)}
-                        disabled={likePendingBySession[item.id]}
-                        aria-label={likeState.likedByMe ? 'Unlike session' : 'Like session'}
-                        title={likeState.likedByMe ? 'Unlike' : 'Like'}
-                      >
-                        <span className="feed-action-icon" aria-hidden="true">
-                          <svg viewBox="0 0 24 24" focusable="false">
-                            <path
-                              d="M12.001 20.727l-.886-.808C6.12 15.36 3 12.527 3 9.045 3 6.207 5.239 4 8.032 4c1.579 0 3.094.734 3.969 1.904C12.874 4.734 14.389 4 15.968 4 18.761 4 21 6.207 21 9.045c0 3.482-3.12 6.315-8.115 10.874z"
-                              fill={likeState.likedByMe ? 'currentColor' : 'none'}
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </span>
-                        <span className="feed-action-count">{likeState.likesCount || 0}</span>
-                      </button>
-                      <FeedReactions item={item} userId={currentUser?.id} onError={setError} />
-                      <button
-                        type="button"
-                        className={`feed-action-icon-button feed-comment-button ${shouldShowCommentsPanel && !isCommentsCollapsed ? 'active' : ''}`}
-                        onClick={() => handleToggleCommentComposer(item.id)}
-                        aria-label={commentButtonLabel}
-                        title={commentButtonLabel}
-                      >
-                        <span className="feed-action-icon" aria-hidden="true">
-                          <svg viewBox="0 0 24 24" focusable="false">
-                            <path
-                              d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17.5H9l-4.5 3v-3H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </span>
-                        <span className="feed-action-count">{commentsCount}</span>
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {shouldShowCommentsPanel && (
-                <section className="feed-comments-panel" aria-label="Comments">
-                  {canToggleComments ? (
-                    <button
-                      type="button"
-                      className={`feed-comments-header feed-comments-header-button${isCommentsCollapsed ? ' is-collapsed' : ''}`}
-                      onClick={() => handleToggleCommentsCollapsed(item.id)}
-                      aria-expanded={!isCommentsCollapsed}
-                    >
-                      <span className="feed-comments-header-label">
-                        <span>{commentCountLabel}</span>
-                        <span className="feed-comments-chevron" aria-hidden="true">▾</span>
-                      </span>
-                      <span aria-hidden="true" />
-                    </button>
-                  ) : (
-                    <div className="feed-comments-header">
-                      <span>{commentCountLabel}</span>
-                      <span aria-hidden="true" />
-                    </div>
-                  )}
-
-                  <div className={`feed-comments-collapsible${isCommentsCollapsed ? ' is-collapsed' : ''}`}>
-                    <div className="feed-comments-collapsible-inner">
-                      {isCommentComposerOpen && (
-                        <form className="feed-comment-form" onSubmit={(event) => handlePostComment(item.id, event)}>
-                          <div className="feed-comment-input-shell">
-                            <input
-                              type="text"
-                              className="feed-comment-input"
-                              value={commentDraft}
-                              onChange={(event) => setCommentDraftBySession((prev) => ({
-                                ...prev,
-                                [item.id]: event.target.value.slice(0, 1000),
-                              }))}
-                              placeholder="Add a comment..."
-                              disabled={isCommentSubmitting}
-                            />
-                            <button
-                              type="submit"
-                              className={`feed-comment-send-button${hasCommentDraft ? ' has-draft' : ''}`}
-                              disabled={isCommentSubmitting || !hasCommentDraft}
-                              aria-label={isCommentSubmitting ? 'Posting comment' : 'Post comment'}
-                            >
-                              {isCommentSubmitting ? (
-                                <span className="feed-comment-send-status" aria-hidden="true">...</span>
-                              ) : (
-                                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-                                  <path d="M4 11.2 20 4l-7.2 16-1.8-6.7L4 11.2Zm7.4 1.4 1 3.7 3.9-8.6-8.6 3.9 3.7 1Zm0 0 4.9-4.9" />
-                                </svg>
-                              )}
-                            </button>
-                          </div>
-                        </form>
-                      )}
-
-                      {commentErrorBySession[item.id] && (
-                        <p className="message-error">{commentErrorBySession[item.id]}</p>
-                      )}
-
-                      {commentLoadingBySession[item.id] && (
-                        <p className="message-muted">Loading comments...</p>
-                      )}
-
-                      {!commentLoadingBySession[item.id] && commentsCount > 0 && (
-                        <div className="feed-comments-list">
-                          {commentThreads.map((comment) => {
-                        const replyKey = getReplyFormKey(item.id, comment.id);
-                        const isReplyFormOpen = Boolean(replyFormOpenByComment[replyKey]);
-                        const replyDraft = replyDraftByComment[replyKey] || '';
-                        const isReplySubmitting = Boolean(replySubmittingByComment[replyKey]);
-                        const replyError = replyErrorByComment[replyKey] || '';
-                        const repliesCount = comment.replies.length;
-                        const replyThreadKey = getReplyThreadKey(item.id, comment.id);
-                        const replyThreadExpansionState = expandedReplyThreads[replyThreadKey];
-                        const areRepliesExpanded = repliesCount > 0 && (
-                          replyThreadExpansionState ?? repliesCount <= DEFAULT_EXPANDED_REPLY_LIMIT
-                        );
-                        const replyToggleLabel = `${areRepliesExpanded ? 'Hide' : 'View'} ${repliesCount} ${repliesCount === 1 ? 'reply' : 'replies'}`;
-                        const hasReplyDraft = hasReplyDraftContent(replyDraft, comment);
-
-                        return (
-                          <article key={comment.id} className="feed-comment-thread">
-                            <div className={`feed-comment-item feed-comment-item--parent${areRepliesExpanded ? ' has-replies' : ''}`}>
-                              <div className="feed-comment-meta">
-                                <div className="feed-comment-author">
-                                  {renderCommentAvatar(comment)}
-                                  <strong>{comment.authorUsername || 'User'}</strong>
-                                </div>
-                                <span>{formatRelativeFromNow(comment.createdAt)}</span>
-                              </div>
-                              <p className="feed-comment-content">{comment.content}</p>
-                              <div className="feed-comment-actions">
-                                <button
-                                  type="button"
-                                  className="feed-comment-reply-button"
-                                  onClick={() => handleOpenReplyForm(item.id, comment)}
-                                  disabled={isReplySubmitting}
-                                >
-                                  <span className="feed-reply-arrow" aria-hidden="true">
-                                    <svg viewBox="0 0 16 16" focusable="false">
-                                      <path d="M5 3v3.4c0 1.7 1.3 3 3 3h4M9.5 7 12 9.4l-2.5 2.4" />
-                                    </svg>
-                                  </span>
-                                  <span>Reply</span>
-                                </button>
-                              </div>
-                            </div>
-
-                            {isReplyFormOpen && (
-                              <form
-                                className="feed-comment-form feed-comment-reply-form"
-                                onSubmit={(event) => handlePostReply(item.id, comment, event)}
-                              >
-                                {renderCommentAvatar(comment, 'feed-comment-reply-compose-avatar')}
-                                <div className="feed-comment-input-shell">
-                                  <input
-                                    type="text"
-                                    className="feed-comment-input"
-                                    value={replyDraft}
-                                    onChange={(event) => setReplyDraftByComment((prev) => ({
-                                      ...prev,
-                                      [replyKey]: event.target.value.slice(0, 1000),
-                                    }))}
-                                    placeholder={`Reply to @${comment.authorUsername || 'user'}…`}
-                                    disabled={isReplySubmitting}
-                                  />
-                                  <button
-                                    type="submit"
-                                    className={`feed-comment-send-button${hasReplyDraft ? ' has-draft' : ''}`}
-                                    disabled={isReplySubmitting || !hasReplyDraft}
-                                    aria-label={isReplySubmitting ? 'Posting reply' : 'Post reply'}
-                                  >
-                                    {isReplySubmitting ? (
-                                      <span className="feed-comment-send-status" aria-hidden="true">...</span>
-                                    ) : (
-                                      <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-                                        <path d="M4 11.2 20 4l-7.2 16-1.8-6.7L4 11.2Zm7.4 1.4 1 3.7 3.9-8.6-8.6 3.9 3.7 1Zm0 0 4.9-4.9" />
-                                      </svg>
-                                    )}
-                                  </button>
-                                </div>
-                                <button
-                                  type="button"
-                                  className="feed-reply-cancel-button"
-                                  onClick={() => handleCancelReply(item.id, comment.id)}
-                                  disabled={isReplySubmitting}
-                                  aria-label="Cancel reply"
-                                >
-                                  <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-                                    <path d="M6 6l12 12M18 6 6 18" />
-                                  </svg>
-                                </button>
-                                {replyError && <p className="message-error feed-reply-error">{replyError}</p>}
-                              </form>
-                            )}
-
-                            {repliesCount > 0 && (
-                              <button
-                                type="button"
-                                className={`feed-view-replies-button${areRepliesExpanded ? ' is-expanded' : ''}`}
-                                onClick={() => handleToggleReplyThread(item.id, comment.id, !areRepliesExpanded)}
-                                aria-expanded={areRepliesExpanded}
-                              >
-                                {replyToggleLabel}
-                              </button>
-                            )}
-
-                            {areRepliesExpanded && (
-                              <div className="feed-comment-replies">
-                                {comment.replies.map((reply) => {
-                                  const nestedReplyKey = getReplyFormKey(item.id, reply.id);
-                                  const isNestedReplyFormOpen = Boolean(replyFormOpenByComment[nestedReplyKey]);
-                                  const nestedReplyDraft = replyDraftByComment[nestedReplyKey] || '';
-                                  const isNestedReplySubmitting = Boolean(replySubmittingByComment[nestedReplyKey]);
-                                  const nestedReplyError = replyErrorByComment[nestedReplyKey] || '';
-                                  const hasNestedReplyDraft = hasReplyDraftContent(nestedReplyDraft, reply);
-
-                                  return (
-                                    <article key={reply.id} className="feed-comment-reply-thread">
-                                      <div className="feed-comment-item feed-comment-item--reply">
-                                        <div className="feed-comment-meta">
-                                          <div className="feed-comment-author">
-                                            {renderCommentAvatar(reply)}
-                                            <strong>{reply.authorUsername || 'User'}</strong>
-                                          </div>
-                                          <span>{formatRelativeFromNow(reply.createdAt)}</span>
-                                        </div>
-                                        <p className="feed-comment-content">{reply.content}</p>
-                                        <div className="feed-comment-actions">
-                                          <button
-                                            type="button"
-                                            className="feed-comment-reply-button"
-                                            onClick={() => handleOpenReplyForm(item.id, reply)}
-                                            disabled={isNestedReplySubmitting}
-                                          >
-                                            <span className="feed-reply-arrow" aria-hidden="true">
-                                              <svg viewBox="0 0 16 16" focusable="false">
-                                                <path d="M5 3v3.4c0 1.7 1.3 3 3 3h4M9.5 7 12 9.4l-2.5 2.4" />
-                                              </svg>
-                                            </span>
-                                            <span>Reply</span>
-                                          </button>
-                                        </div>
-                                      </div>
-
-                                      {isNestedReplyFormOpen && (
-                                        <form
-                                          className="feed-comment-form feed-comment-reply-form"
-                                          onSubmit={(event) => handlePostReply(item.id, reply, event)}
-                                        >
-                                          {renderCommentAvatar(reply, 'feed-comment-reply-compose-avatar')}
-                                          <div className="feed-comment-input-shell">
-                                            <input
-                                              type="text"
-                                              className="feed-comment-input"
-                                              value={nestedReplyDraft}
-                                              onChange={(event) => setReplyDraftByComment((prev) => ({
-                                                ...prev,
-                                                [nestedReplyKey]: event.target.value.slice(0, 1000),
-                                              }))}
-                                              placeholder={`Reply to @${reply.authorUsername || 'user'}…`}
-                                              disabled={isNestedReplySubmitting}
-                                            />
-                                            <button
-                                              type="submit"
-                                              className={`feed-comment-send-button${hasNestedReplyDraft ? ' has-draft' : ''}`}
-                                              disabled={isNestedReplySubmitting || !hasNestedReplyDraft}
-                                              aria-label={isNestedReplySubmitting ? 'Posting reply' : 'Post reply'}
-                                            >
-                                              {isNestedReplySubmitting ? (
-                                                <span className="feed-comment-send-status" aria-hidden="true">...</span>
-                                              ) : (
-                                                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-                                                  <path d="M4 11.2 20 4l-7.2 16-1.8-6.7L4 11.2Zm7.4 1.4 1 3.7 3.9-8.6-8.6 3.9 3.7 1Zm0 0 4.9-4.9" />
-                                                </svg>
-                                              )}
-                                            </button>
-                                          </div>
-                                          <button
-                                            type="button"
-                                            className="feed-reply-cancel-button"
-                                            onClick={() => handleCancelReply(item.id, reply.id)}
-                                            disabled={isNestedReplySubmitting}
-                                            aria-label="Cancel reply"
-                                          >
-                                            <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-                                              <path d="M6 6l12 12M18 6 6 18" />
-                                            </svg>
-                                          </button>
-                                          {nestedReplyError && <p className="message-error feed-reply-error">{nestedReplyError}</p>}
-                                        </form>
-                                      )}
-                                    </article>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </article>
-                        );
-                          })}
-                        </div>
-                      )}
-
-                      {!commentLoadingBySession[item.id] && isCommentComposerOpen && commentsCount === 0 && (
-                        <p className="message-muted" style={{ margin: 0 }}>No comments yet.</p>
-                      )}
-                    </div>
-                  </div>
-                </section>
-              )}
-            </article>
-            );
-            })}
+            {visibleFeedItems.map((item) => (
+              <FeedCard
+                key={item.id}
+                item={item}
+                currentUser={currentUser}
+                now={now}
+                likeState={likesBySession[item.id] || getLikeSummaryState(item)}
+                likePending={likePendingBySession[item.id]}
+                onToggleLike={handleToggleLike}
+                joinStatus={getJoinRequestStatus(item.id)}
+                joinSubmitting={joinRequestSubmittingBySession[item.id]}
+                onRequestJoin={handleSubmitJoinRequest}
+                cheerPending={Boolean(cheerPendingBySession[item.id])}
+                onCheer={handleCheer}
+                comments={comments}
+                onOpenProfile={openProfile}
+                onError={setError}
+              />
+            ))}
           </div>
         )}
       </div>
@@ -1394,85 +214,18 @@ const Feed = () => {
         onOpenProfile={(userId) => navigate(`/users/${userId}/profile`)}
       />
 
-      {shouldShowFloatingTimer && (
-        floatingTimerCollapsed ? (
-          <button
-            type="button"
-            className={`feed-floating-live-pill ${floatingTimerPlacementClass}${floatingTimerPaused ? ' is-paused' : ''}`}
-            style={floatingTimerStyle}
-            onPointerDown={handleFloatingTimerPointerDown}
-            onPointerMove={handleFloatingTimerPointerMove}
-            onPointerUp={handleFloatingTimerPointerEnd}
-            onPointerCancel={handleFloatingTimerPointerEnd}
-            onClick={handleFloatingTimerPillClick}
-            aria-label={`${floatingTimerActivityName} ${floatingTimerStatusLabel.toLowerCase()} session, ${floatingTimerElapsed}. Expand live session timer`}
-          >
-            <span className="feed-floating-live-dot" aria-hidden="true" />
-            <span className="feed-floating-live-pill-text">
-              <strong>{floatingTimerActivityName}</strong>
-              <span>{floatingTimerStatusLabel} · {floatingTimerElapsed}</span>
-            </span>
-          </button>
-        ) : (
-          <aside
-            className={`feed-floating-live-card ${floatingTimerPlacementClass}${floatingTimerPaused ? ' is-paused' : ''}`}
-            style={floatingTimerStyle}
-            aria-label="Current live session timer"
-          >
-            <div className="feed-floating-live-head">
-              <div className="feed-floating-live-status">
-                <span className="feed-floating-live-dot" aria-hidden="true" />
-                <span>{floatingTimerStatusLabel}</span>
-              </div>
-              <div className="feed-floating-live-head-actions">
-                <button
-                  type="button"
-                  className="feed-floating-live-drag-handle"
-                  onPointerDown={handleFloatingTimerPointerDown}
-                  onPointerMove={handleFloatingTimerPointerMove}
-                  onPointerUp={handleFloatingTimerPointerEnd}
-                  onPointerCancel={handleFloatingTimerPointerEnd}
-                  aria-label="Move live session timer"
-                  title="Drag timer"
-                >
-                  <svg viewBox="0 0 16 16" focusable="false" aria-hidden="true">
-                    <path d="M5 4.2a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm6 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM5 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm6 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm-6 4.8a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm6 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className="feed-floating-live-collapse"
-                  onClick={() => setFloatingTimerCollapsed(true)}
-                  aria-label="Collapse live session timer"
-                >
-                  <svg viewBox="0 0 16 16" focusable="false" aria-hidden="true">
-                    <path d="M4.2 6.2 8 10l3.8-3.8 1.1 1.1L8 12.2 3.1 7.3l1.1-1.1Z" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-            <div className="feed-floating-live-body">
-              <p className="feed-floating-live-label">Current session</p>
-              <h2 className="feed-floating-live-title">{floatingTimerActivityName}</h2>
-              <p className="feed-floating-live-time" aria-live="polite">{floatingTimerElapsed}</p>
-            </div>
-            {floatingTimerError && (
-              <p className="feed-floating-live-error" role="status">
-                {floatingTimerError}
-              </p>
-            )}
-            <button
-              type="button"
-              className="feed-floating-live-action"
-              onClick={handleToggleFloatingTimerState}
-              disabled={savingFloatingTimerState}
-            >
-              {savingFloatingTimerState
-                ? 'Saving...'
-                : (floatingTimerPaused ? 'Resume Session' : 'Pause Session')}
-            </button>
-          </aside>
-        )
+      {liveSessionId && (
+        <FloatingLiveTimer
+          key={liveSessionId}
+          activityName={activityTypesById[liveTimer.session.activityTypeId]?.name
+            || liveTimer.session.activityTypeName
+            || 'Live session'}
+          elapsed={formatClock(getElapsedSeconds(liveTimer.session, now))}
+          isPaused={isSessionPaused(liveTimer.session)}
+          saving={liveTimer.saving}
+          error={liveTimer.error}
+          onTogglePause={liveTimer.togglePause}
+        />
       )}
 
       <AppToast toast={toast} onDismiss={() => setToast(null)} />
