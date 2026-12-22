@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import PushToggle from './PushToggle';
 import { formatRelativeFromNow, notificationDisplay } from '../../lib/notificationHelpers';
 
 const NotificationsMenu = ({
@@ -12,6 +13,7 @@ const NotificationsMenu = ({
   notificationsOpen,
   notificationsRef,
   unreadCount,
+  userId,
 }) => (
   <div className="nav-notifications" ref={notificationsRef}>
     <button
@@ -114,6 +116,8 @@ const NotificationsMenu = ({
             })}
           </ul>
         )}
+
+        <PushToggle userId={userId} />
       </div>
     )}
   </div>
@@ -130,6 +134,7 @@ NotificationsMenu.propTypes = {
   notificationsOpen: PropTypes.any,
   notificationsRef: PropTypes.shape({ current: PropTypes.any }),
   unreadCount: PropTypes.any,
+  userId: PropTypes.string,
 };
 
 export default NotificationsMenu;

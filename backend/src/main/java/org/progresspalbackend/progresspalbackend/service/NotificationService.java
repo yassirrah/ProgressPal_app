@@ -31,6 +31,7 @@ public class NotificationService {
     );
 
     private final NotificationRepository notificationRepository;
+    private final PushDeliveryService pushDeliveryService;
 
     public void notifyFriendRequestReceived(User recipient, User actor, UUID friendRequestId) {
         create(
@@ -106,6 +107,51 @@ public class NotificationService {
                 NotificationResourceType.SESSION,
                 sessionId,
                 actor.getUsername() + " is cheering you on!"
+        );
+    }
+
+    public void notifyChallengeInvite(User recipient, User actor, UUID challengeId, String title) {
+        create(
+                recipient,
+                actor,
+                NotificationType.CHALLENGE_INVITE,
+                NotificationResourceType.CHALLENGE,
+                challengeId,
+                actor.getUsername() + " invited you to the challenge \"" + title + "\"."
+        );
+    }
+
+    public void notifyPlannedSessionInvite(User recipient, User actor, UUID plannedId, String title) {
+        create(
+                recipient,
+                actor,
+                NotificationType.PLANNED_SESSION_INVITE,
+                NotificationResourceType.PLANNED_SESSION,
+                plannedId,
+                actor.getUsername() + " invited you to \"" + title + "\"."
+        );
+    }
+
+    public void notifyPlannedSessionReminder(User recipient, User actor, UUID plannedId, String title) {
+        create(
+                recipient,
+                actor,
+                NotificationType.PLANNED_SESSION_REMINDER,
+                NotificationResourceType.PLANNED_SESSION,
+                plannedId,
+                "\"" + title + "\" with " + actor.getUsername() + " starts soon."
+        );
+    }
+
+    /** The host's own reminder. No other notification goes to the person who caused it. */
+    public void notifyOwnPlannedSessionReminder(User host, UUID plannedId, String title) {
+        deliver(
+                host,
+                host,
+                NotificationType.PLANNED_SESSION_REMINDER,
+                NotificationResourceType.PLANNED_SESSION,
+                plannedId,
+                host.getUsername() + " planned \"" + title + "\", which starts soon."
         );
     }
 
@@ -265,6 +311,15 @@ public class NotificationService {
             return;
         }
 
+        deliver(recipient, actor, type, resourceType, resourceId, message);
+    }
+
+    private void deliver(User recipient,
+                         User actor,
+                         NotificationType type,
+                         NotificationResourceType resourceType,
+                         UUID resourceId,
+                         String message) {
         Notification notification = new Notification();
         notification.setRecipient(recipient);
         notification.setActor(actor);
@@ -275,6 +330,15 @@ public class NotificationService {
         notification.setCreatedAt(Instant.now());
 
         notificationRepository.save(notification);
+        pushDeliveryService.sendToUser(recipient.getId(), "ProgressPal", message, pushPath(resourceType));
+    }
+
+    /** The page a push notification opens. */
+    private static String pushPath(NotificationResourceType resourceType) {
+        if (resourceType == NotificationResourceType.PLANNED_SESSION) {
+            return "/plans";
+        }
+        return resourceType == NotificationResourceType.CHALLENGE ? "/challenges" : "/";
     }
 
     private NotificationScope normalizeScope(NotificationScope scope) {

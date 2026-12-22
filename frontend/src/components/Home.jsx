@@ -18,6 +18,7 @@ import useLiveNote from '../hooks/useLiveNote';
 import useRoomPanel from '../hooks/useRoomPanel';
 import RoomPanel from './home/RoomPanel';
 import SessionToolsCard from './home/SessionToolsCard';
+import FocusRhythmCard from './home/FocusRhythmCard';
 import StartSessionCard from './home/StartSessionCard';
 import GoalReachedModal from './home/GoalReachedModal';
 import SessionCompleteModal from './home/SessionCompleteModal';
@@ -955,6 +956,15 @@ const Home = () => {
           )}
 
           {liveSession && (
+            <FocusRhythmCard
+              sessionId={liveSession.id}
+              elapsedSeconds={liveElapsedSeconds}
+              isPaused={isSessionPaused}
+              onNudge={(text) => setToast({ text, durationMs: 8000 })}
+            />
+          )}
+
+          {liveSession && (
             <SessionToolsCard
               formatGoalValue={formatGoalValue}
               goalPanelOpen={goalPanelOpen}
@@ -1016,6 +1026,7 @@ const Home = () => {
                 activeDaysWidget={activeDaysWidget}
                 getInitial={getInitial}
                 homeMomentumStats={homeMomentumStats}
+                refreshKey={`${mySessions.length}-${liveSession?.id ?? 'none'}`}
                 user={user}
               />
             </section>

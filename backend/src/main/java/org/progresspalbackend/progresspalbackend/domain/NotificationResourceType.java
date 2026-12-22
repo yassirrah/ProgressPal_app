@@ -4,5 +4,7 @@ public enum NotificationResourceType {
     FRIEND_REQUEST,
     SESSION,
     COMMENT,
-    REACTION
+    REACTION,
+    CHALLENGE,
+    PLANNED_SESSION
 }

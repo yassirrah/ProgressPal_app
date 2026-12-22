@@ -7,6 +7,8 @@ const TITLES = [
   [/^\/activity-types/, 'Activity Types'],
   [/^\/feed/, 'Feed'],
   [/^\/friends/, 'Friends'],
+  [/^\/challenges/, 'Challenges'],
+  [/^\/plans/, 'Plans'],
   [/^\/account/, 'Account'],
   [/^\/users\//, 'Profile'],
   [/^\/sessions\//, 'Study room'],

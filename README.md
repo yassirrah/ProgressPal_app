@@ -30,6 +30,14 @@ ProgressPal is a full-stack social focus and habit tracking app. Users can run l
 - Notifications
   - Navbar-visible notifications with unread counts and read/clear actions.
   - Host-room notification scope for join requests and unread room chat signals.
+- Group challenges
+  - Start a 3/7/14/30-day challenge, invite friends, and rank by total focus time on `/challenges` (`/api/me/challenges`). Invites arrive as notifications.
+- Focus rhythm (Pomodoro)
+  - Optional card on the live session: 25/50 min focus blocks with a break nudge (toast plus browser notification when the tab is hidden). It never pauses the session on its own.
+- Planned sessions
+  - Schedule a session on `/plans`, invite friends to RSVP, and get a reminder (in-app + push) about 10 minutes before the start (`/api/me/planned-sessions`).
+- Push notifications
+  - Opt-in browser push (service worker + Web Push/VAPID) from the notifications menu; mirrors in-app notifications. Enabled by setting `APP_PUSH_VAPID_PUBLIC_KEY` / `APP_PUSH_VAPID_PRIVATE_KEY`; endpoints under `/api/me/push`.
 - Live session join rooms
   - Friends can request to join visible live sessions.
   - Hosts accept or reject requests from the Home room panel.
@@ -37,6 +45,13 @@ ProgressPal is a full-stack social focus and habit tracking app. Users can run l
   - "Enter the library" on the live session card opens that page for the host, and for people who joined.
   - Room participants can use persisted chat.
   - Room updates are pushed over Server-Sent Events, with HTTP polling as the fallback.
+- Weekly focus target
+  - Set a weekly hours goal on Home; progress resets each Monday (UTC) via `GET/PUT /me/weekly-target`.
+- Challenges and planned sessions
+  - Friends compete on total focus time; private sessions don't count.
+  - Plan a session, invite friends, and get a reminder shortly before it starts.
+- Web Push (optional)
+  - Needs a VAPID key pair; see `backend/env/app.dev.env.example`. Only the browsers' own push services are accepted.
 - Profiles and analytics
   - Account/profile update.
   - Visibility-aware user profiles.

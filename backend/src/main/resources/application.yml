@@ -37,6 +37,12 @@ logging:
     org.springframework: INFO
 
 app:
+  push:
+    vapid-public-key: ${APP_PUSH_VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${APP_PUSH_VAPID_PRIVATE_KEY:}
+    subject: ${APP_PUSH_SUBJECT:mailto:admin@progresspal.local}
+    # Comma-separated push service hosts; empty means the ones Chrome, Firefox, Safari and Edge use.
+    allowed-hosts: ${APP_PUSH_ALLOWED_HOSTS:}
   security:
     allow-header-auth: ${APP_SECURITY_ALLOW_HEADER_AUTH:false}
     login:

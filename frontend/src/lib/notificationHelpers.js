@@ -44,6 +44,14 @@ export const notificationPath = (notification) => {
     return '/friends';
   }
 
+  if (type.startsWith('PLANNED_SESSION') || resourceType === 'PLANNED_SESSION') {
+    return '/plans';
+  }
+
+  if (type === 'CHALLENGE_INVITE' || resourceType === 'CHALLENGE') {
+    return '/challenges';
+  }
+
   if (type === 'SESSION_CHEER') {
     return '/';
   }

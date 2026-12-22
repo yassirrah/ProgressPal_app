@@ -91,7 +91,7 @@ Clients send heartbeats (`PATCH /api/sessions/{id}/heartbeat`). `app.sessions.fr
 
 ## Data and infrastructure
 
-- **PostgreSQL 15**, schema owned by **Flyway** (`db/migration`, V1 to V25). Hibernate runs with `ddl-auto: validate`.
+- **PostgreSQL 15**, schema owned by **Flyway** (`db/migration`, V1 to V29). Hibernate runs with `ddl-auto: validate`.
 - **Keycloak 26** (optional, docker-compose `auth` profile) with its own Postgres; the realm is imported from `backend/keycloak/import/progresspal-realm.json`.
 - Room updates are pushed over Server-Sent Events (`GET /api/sessions/{id}/room/stream`), held in memory by `RoomEventService`, so the backend currently assumes a single instance. REST endpoints remain as the polling fallback.
 - springdoc OpenAPI (Swagger UI) and Spring Actuator are enabled; Tomcat access logs are configurable via `SERVER_TOMCAT_ACCESSLOG_*`.

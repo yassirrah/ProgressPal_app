@@ -13,6 +13,7 @@ import {
   markNotificationRead,
   searchUsersByUsername,
 } from '../lib/api';
+import { disablePushOnThisDevice } from '../lib/push';
 import {
   clearKeycloakSession,
   getKeycloakLogoutUrl,
@@ -161,7 +162,7 @@ const Navbar = () => {
     void loadNotifications();
   }, [notificationsOpen, loadNotifications]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setMenuOpen(false);
     setNotificationsOpen(false);
     setSearchOpen(false);
@@ -171,6 +172,8 @@ const Navbar = () => {
     clearStoredUser();
     clearKeycloakSession();
     if (keycloakLogoutUrl) {
+      // Leaving the page would cut the sign-out cleanup off, so give it a moment first.
+      await Promise.race([disablePushOnThisDevice(), new Promise((resolve) => { setTimeout(resolve, 2000); })]);
       window.location.assign(keycloakLogoutUrl);
       return;
     }
@@ -254,6 +257,8 @@ const Navbar = () => {
       { id: 'activity-types', label: 'Activity Types', hint: 'Manage focus activities', path: '/activity-types', category: 'Activity Types' },
       { id: 'feed', label: 'Feed', hint: 'Community sessions and updates', path: '/feed', category: 'Sessions' },
       { id: 'friends', label: 'Friends', hint: 'Search users and manage friends', path: '/friends', category: 'People' },
+      { id: 'plans', label: 'Plans', hint: 'Schedule sessions with friends', path: '/plans', category: 'People' },
+      { id: 'challenges', label: 'Challenges', hint: 'Compete with friends on focus time', path: '/challenges', category: 'People' },
     ];
 
     if (user) {
@@ -472,6 +477,8 @@ const Navbar = () => {
           <NavLink to="/activity-types" className={navLinkClass} onClick={closeMobileNav}>Activity Types</NavLink>
           <NavLink to="/feed" className={navLinkClass} onClick={closeMobileNav}>Feed</NavLink>
           <NavLink to="/friends" className={navLinkClass} onClick={closeMobileNav}>Friends</NavLink>
+          <NavLink to="/challenges" className={navLinkClass} onClick={closeMobileNav}>Challenges</NavLink>
+          <NavLink to="/plans" className={navLinkClass} onClick={closeMobileNav}>Plans</NavLink>
           {!user && (
             <>
               <NavLink to="/login" className={navLinkClass} onClick={closeMobileNav}>Login</NavLink>
@@ -508,6 +515,7 @@ const Navbar = () => {
               notificationsOpen={notificationsOpen}
               notificationsRef={notificationsRef}
               unreadCount={unreadCount}
+              userId={user?.id}
             />
 
             <UserMenu

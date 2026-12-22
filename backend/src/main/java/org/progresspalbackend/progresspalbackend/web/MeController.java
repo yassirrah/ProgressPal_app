@@ -7,6 +7,8 @@ import org.progresspalbackend.progresspalbackend.config.CurrentUser;
 import org.progresspalbackend.progresspalbackend.dto.dashboard.MeDashboardByActivityTypeDto;
 import org.progresspalbackend.progresspalbackend.dto.dashboard.MeDashboardSummaryDto;
 import org.progresspalbackend.progresspalbackend.dto.dashboard.MeDashboardTrendsDto;
+import org.progresspalbackend.progresspalbackend.dto.dashboard.WeeklyTargetDto;
+import org.progresspalbackend.progresspalbackend.dto.dashboard.WeeklyTargetUpdateDto;
 import org.progresspalbackend.progresspalbackend.dto.session.SessionDto;
 import org.progresspalbackend.progresspalbackend.dto.user.UserAccountUpdateDto;
 import org.progresspalbackend.progresspalbackend.dto.user.UserDto;
@@ -21,6 +23,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -107,6 +110,17 @@ public class MeController {
                                             @RequestParam(required = false) UUID activityTypeId) {
         UUID userId = currentUser.id(authentication);
         return meDashboardService.getMyDashboardTrends(userId, from, to, bucket, activityTypeId);
+    }
+
+    @GetMapping("/weekly-target")
+    WeeklyTargetDto getWeeklyTarget(Authentication authentication) {
+        return meDashboardService.getWeeklyTarget(currentUser.id(authentication));
+    }
+
+    @PutMapping("/weekly-target")
+    WeeklyTargetDto setWeeklyTarget(Authentication authentication,
+                                    @RequestBody WeeklyTargetUpdateDto dto) {
+        return meDashboardService.setWeeklyTarget(currentUser.id(authentication), dto.targetMinutes());
     }
 
     private Pageable clampPageable(Pageable pageable) {

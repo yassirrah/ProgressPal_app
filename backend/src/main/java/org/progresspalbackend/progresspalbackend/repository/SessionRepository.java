@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,6 +24,21 @@ public interface SessionRepository extends JpaRepository<Session, UUID>, JpaSpec
     Page<Session> findByUserIdAndVisibilityOrderByStartedAtDesc(UUID userId, Visibility visibility, Pageable pageable);
     Page<Session> findByUserIdAndVisibilityInOrderByStartedAtDesc(UUID userId, List<Visibility> visibilities, Pageable pageable);
     List<Session> findByUserId(UUID userId);
+
+    /**
+     * Sessions that count towards a challenge. Private ones are left out, except the ones recorded for
+     * time in someone else's room: those are stored as private, but the room itself never is.
+     */
+    @Query("""
+            select s from Session s
+            where s.user.id in :userIds
+              and s.startedAt >= :from and s.startedAt < :to
+              and (s.visibility <> :hidden or s.hostSession is not null)
+            """)
+    List<Session> findForChallenge(@Param("userIds") Collection<UUID> userIds,
+                                   @Param("from") Instant from,
+                                   @Param("to") Instant to,
+                                   @Param("hidden") Visibility hidden);
     @Query("""
             select s.user.id as userId, s.activityType.id as activityTypeId, max(s.startedAt) as lastStartedAt
             from Session s

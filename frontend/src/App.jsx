@@ -5,6 +5,7 @@ import AuthCallback from './components/AuthCallback';
 import Home from './components/Home';
 import Navbar from './components/Navbar';
 import PageTitle from './components/PageTitle';
+import { disablePushOnThisDevice } from './lib/push';
 import { getLiveSession, getStoredUser, sendSessionHeartbeat } from './lib/api';
 import './App.css';
 import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT, STALE_PAUSED_NOTICE_KEY } from './lib/liveSession';
@@ -14,6 +15,8 @@ import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT, STALE_PAUSED_NO
 const Signup = lazy(() => import('./components/Signup'));
 const Feed = lazy(() => import('./components/Feed'));
 const Friends = lazy(() => import('./components/Friends'));
+const Challenges = lazy(() => import('./components/Challenges'));
+const Plans = lazy(() => import('./components/Plans'));
 const Account = lazy(() => import('./components/Account'));
 const MySessions = lazy(() => import('./components/MySessions'));
 const ActivityTypes = lazy(() => import('./components/ActivityTypes'));
@@ -30,7 +33,23 @@ const resolveInitialTheme = () => {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 };
 
+/** A signed-out browser must not keep showing the last account's notifications. */
+function useStopPushOnSignOut() {
+  useEffect(() => {
+    let userId = getStoredUser()?.id;
+    const check = () => {
+      const nextUserId = getStoredUser()?.id;
+      if (!nextUserId || (userId && nextUserId !== userId)) void disablePushOnThisDevice();
+      userId = nextUserId;
+    };
+    check();
+    window.addEventListener('progresspal-auth-changed', check);
+    return () => window.removeEventListener('progresspal-auth-changed', check);
+  }, []);
+}
+
 function App() {
+  useStopPushOnSignOut();
   const [user, setUser] = useState(() => getStoredUser());
   const [managedLiveSession, setManagedLiveSession] = useState(null);
   const managedLiveSessionRef = useRef(null);
@@ -221,6 +240,8 @@ function App() {
             <Route path="/activity-types" element={<ActivityTypes />} />
             <Route path="/feed" element={<Feed />} />
             <Route path="/friends" element={<Friends />} />
+            <Route path="/challenges" element={<Challenges />} />
+            <Route path="/plans" element={<Plans />} />
             <Route path="/account" element={<Account />} />
             <Route path="/users/:userId/profile" element={<UserProfile />} />
             <Route path="/sessions/:sessionId/room" element={<SessionRoom />} />
