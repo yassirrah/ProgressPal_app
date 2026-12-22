@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import { formatDurationCompact } from '../../lib/feedHelpers';
 import { getInitial } from '../../lib/text';
+import { imageSrc } from '../../lib/imageSrc';
 
 const FeedSidebar = ({ currentUser, identityBio, sidebarStats, onOpenProfile }) => (
     <aside className="feed-sidebar" aria-label="Identity and momentum">
@@ -9,7 +10,7 @@ const FeedSidebar = ({ currentUser, identityBio, sidebarStats, onOpenProfile }) 
         <div className="feed-identity-row">
           {currentUser?.profileImage ? (
             <img
-              src={currentUser.profileImage}
+              src={imageSrc(currentUser.profileImage)}
               alt=""
               className="feed-identity-avatar-image"
               aria-hidden="true"

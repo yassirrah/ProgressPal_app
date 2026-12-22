@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import { imageSrc } from '../../lib/imageSrc';
 
 const HomeContextRail = ({
   activeDaysWidget,
@@ -11,7 +12,7 @@ const HomeContextRail = ({
       <p className="feed-side-kicker">Profile</p>
       <div className="feed-identity-row">
         {user.profileImage ? (
-          <img src={user.profileImage} alt="" className="feed-identity-avatar-image" aria-hidden="true" />
+          <img src={imageSrc(user.profileImage)} alt="" className="feed-identity-avatar-image" aria-hidden="true" />
         ) : (
           <span className="feed-identity-avatar" aria-hidden="true">{getInitial(user.username)}</span>
         )}

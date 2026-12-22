@@ -13,6 +13,7 @@ import { subscribeRoomStream } from '../lib/roomStream';
 import { toInitials } from '../lib/text';
 import StudyRoomScene from './room/StudyRoomScene';
 import '../styles/session-room.css';
+import { imageSrc } from '../lib/imageSrc';
 
 const normalizeRoomMessages = (payload) => {
   const rows = Array.isArray(payload?.content) ? payload.content : (Array.isArray(payload) ? payload : []);
@@ -400,7 +401,7 @@ const SessionRoom = () => {
                       <div className="session-room-participant-main">
                         {roomState.host.profileImage ? (
                           <img
-                            src={roomState.host.profileImage}
+                            src={imageSrc(roomState.host.profileImage)}
                             alt={`${roomState.host.username || 'Host'} avatar`}
                             className="session-room-avatar"
                           />
@@ -419,7 +420,7 @@ const SessionRoom = () => {
                       <div className="session-room-participant-main">
                         {participant.profileImage ? (
                           <img
-                            src={participant.profileImage}
+                            src={imageSrc(participant.profileImage)}
                             alt={`${participant.username || 'Participant'} avatar`}
                             className="session-room-avatar"
                           />

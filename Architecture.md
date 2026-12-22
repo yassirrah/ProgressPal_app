@@ -83,7 +83,7 @@ DTOs are grouped by feature (`session`, `user`, `friendship`, `comment`, `dashbo
 - `HybridJwtDecoder` accepts either a locally issued HS256 JWT (from `/api/auth/login`, secret `app.security.jwt.secret`) or a Keycloak OIDC token validated against its issuer / JWK set. Keycloak can be disabled by leaving its URIs empty; `require-verified-email` defaults to true.
 - Bcrypt password hashing; login lockout (default 5 failures, 15 min).
 - `HeaderUserIdAuthenticationFilter` is a dev/test shortcut (user id from a header), enabled only when `app.security.allow-header-auth=true` (default false).
-- Deny by default: `anyRequest()` is `authenticated()`. Public matchers are ping, health, login, signup, `GET /api/users/search`, `GET /api/activity-types/{id}` and Swagger/OpenAPI. Everything else needs a token; see the matcher list in `SecurityConfig`. `PUT /api/activity-types/{id}` (owner of a custom type only) is also enforced in the service layer.
+- Deny by default: `anyRequest()` is `authenticated()`. Public matchers are ping, health, login, signup, `GET /api/users/search`, `GET /api/avatars/{id}` (random ids), `GET /api/activity-types/{id}` and Swagger/OpenAPI. Everything else needs a token; see the matcher list in `SecurityConfig`. `PUT /api/activity-types/{id}` (owner of a custom type only) is also enforced in the service layer.
 - Auth failures return the shared `ErrorResponse` JSON.
 
 ### Live session freshness
@@ -91,7 +91,7 @@ Clients send heartbeats (`PATCH /api/sessions/{id}/heartbeat`). `app.sessions.fr
 
 ## Data and infrastructure
 
-- **PostgreSQL 15**, schema owned by **Flyway** (`db/migration`, V1 to V24). Hibernate runs with `ddl-auto: validate`.
+- **PostgreSQL 15**, schema owned by **Flyway** (`db/migration`, V1 to V25). Hibernate runs with `ddl-auto: validate`.
 - **Keycloak 26** (optional, docker-compose `auth` profile) with its own Postgres; the realm is imported from `backend/keycloak/import/progresspal-realm.json`.
 - Room updates are pushed over Server-Sent Events (`GET /api/sessions/{id}/room/stream`), held in memory by `RoomEventService`, so the backend currently assumes a single instance. REST endpoints remain as the polling fallback.
 - springdoc OpenAPI (Swagger UI) and Spring Actuator are enabled; Tomcat access logs are configurable via `SERVER_TOMCAT_ACCESSLOG_*`.

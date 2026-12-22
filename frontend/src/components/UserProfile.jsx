@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getStoredUser, getUserProfile, sendFriendRequest } from '../lib/api';
+import { imageSrc } from '../lib/imageSrc';
 
 const CHART_PALETTE = [
   'var(--chart-series-1)',
@@ -213,7 +214,7 @@ const UserProfile = () => {
       <section className="user-profile-header">
         <div className="user-profile-identity">
           {profileImage ? (
-            <img src={profileImage} alt={`${username} profile`} className="user-profile-image" />
+            <img src={imageSrc(profileImage)} alt={`${username} profile`} className="user-profile-image" />
           ) : (
             <div className="user-profile-avatar" aria-hidden="true">
               {getInitial(username)}

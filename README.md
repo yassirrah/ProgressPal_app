@@ -93,6 +93,7 @@ Base path: `/api`.
 ### Users and Profiles
 
 - `GET /users/search`
+- `GET /avatars/{id}` (public; uploaded profile photos, cached by the browser)
 - `GET /users/{id}/profile`
 - `GET /users/{userId}/sessions`
 
