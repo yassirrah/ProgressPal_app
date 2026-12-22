@@ -46,7 +46,7 @@
   min-width: 18px;
   padding: 0 0.35rem;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--action-primary-bg);
   color: var(--action-primary-text);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -324,12 +324,12 @@
 
 .friends-primary-action {
   border: 1px solid var(--accent);
-  background: var(--accent);
+  background: var(--action-primary-bg);
   color: var(--action-primary-text);
 }
 
 .friends-primary-action:hover:not(:disabled) {
-  background: var(--accent-strong, var(--accent));
+  background: var(--action-primary-hover);
 }
 
 .friends-secondary-action,

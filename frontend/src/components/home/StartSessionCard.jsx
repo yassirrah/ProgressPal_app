@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 
 const StartSessionCard = ({
   activityTypes,
+  loadingTypes,
   goalEnabled,
   handleStartSession,
   moreOptionsOpen,
@@ -101,7 +102,7 @@ const StartSessionCard = ({
           </label>
         </div>
 
-        {activityTypes.length === 0 && (
+        {!loadingTypes && activityTypes.length === 0 && (
           <p className="message-muted" style={{ margin: 0 }}>
             Create an activity type first.
           </p>
@@ -265,6 +266,7 @@ const StartSessionCard = ({
 );
 
 StartSessionCard.propTypes = {
+  loadingTypes: PropTypes.bool.isRequired,
   activityTypes: PropTypes.any,
   goalEnabled: PropTypes.any,
   handleStartSession: PropTypes.func,

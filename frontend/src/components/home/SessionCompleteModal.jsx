@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
+import { useModalDialog } from '../../hooks/useModalDialog';
 
 const VISIBILITY_LINES = {
   PRIVATE: 'Private: only you can see this session',
@@ -11,12 +12,6 @@ const SessionCompleteModal = ({ summary, onSaveNote, onDismiss }) => {
   const [note, setNote] = useState(summary.note);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const noteRef = useRef(null);
-
-  useEffect(() => {
-    noteRef.current?.focus();
-  }, []);
-
   const handleDone = async () => {
     if (note === summary.note && summary.noteSaved) {
       onDismiss();
@@ -33,9 +28,15 @@ const SessionCompleteModal = ({ summary, onSaveNote, onDismiss }) => {
     setSaveFailed(true);
   };
 
+  // Escape does what Done does, so a typed note is saved rather than thrown away.
+  const dialogRef = useModalDialog(() => {
+    if (!saving) void handleDone();
+  });
+
   return (
     <div className="modal-overlay session-complete-overlay" role="presentation">
       <div
+        ref={dialogRef}
         className="session-complete-modal"
         role="dialog"
         aria-modal="true"
@@ -91,7 +92,7 @@ const SessionCompleteModal = ({ summary, onSaveNote, onDismiss }) => {
           </label>
           <textarea
             id="session-complete-reflection"
-            ref={noteRef}
+            data-autofocus
             rows={3}
             maxLength={2000}
             value={note}

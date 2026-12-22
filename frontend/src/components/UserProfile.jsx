@@ -83,7 +83,7 @@ const UserProfile = () => {
   const { userId } = useParams();
   const currentUser = useMemo(() => getStoredUser(), []);
   const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [requestSending, setRequestSending] = useState(false);
   const [requestMessage, setRequestMessage] = useState('');
@@ -208,6 +208,14 @@ const UserProfile = () => {
     { label: 'Last active', value: latestSession ? formatRelativeFromNow(latestSession.startedAt) : '—' },
   ];
 
+  if (loading) {
+    return (
+      <div className="user-profile-page">
+        <p className="message-muted">Loading profile...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="user-profile-page">
       <section className="user-profile-header">
@@ -257,7 +265,6 @@ const UserProfile = () => {
       </section>
 
       {error && <p className="message-error">{error}</p>}
-      {loading && <p className="message-muted">Loading profile...</p>}
 
       {profile && (
         <>

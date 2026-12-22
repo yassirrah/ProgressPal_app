@@ -22,7 +22,7 @@ const SessionHistory = ({
       <div>
         <h2>Session history</h2>
         <p>
-          {pageData.totalElements ?? 0} sessions · page {(pageData.number ?? 0) + 1} of {Math.max(pageData.totalPages || 1, 1)}
+          {loading ? 'Loading...' : `${pageData.totalElements ?? 0} sessions · page ${(pageData.number ?? 0) + 1} of ${Math.max(pageData.totalPages || 1, 1)}`}
         </p>
       </div>
       <div className="my-sessions-history-controls">

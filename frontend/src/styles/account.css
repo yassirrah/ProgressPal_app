@@ -90,3 +90,11 @@
   color: var(--text-muted);
   font-size: 0.8125rem;
 }
+
+/* The form is the card; its wrapper drew a second, wider one behind it. */
+:root .account-card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}

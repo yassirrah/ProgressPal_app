@@ -29,7 +29,7 @@ const Friends = () => {
   const [userSuggestions, setUserSuggestions] = useState([]);
   const [searchingUsers, setSearchingUsers] = useState(false);
   const [lookupFocused, setLookupFocused] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => Boolean(getStoredUser()));
   const [sending, setSending] = useState(false);
   const [acceptingRequesterId, setAcceptingRequesterId] = useState('');
   const [rejectingRequesterId, setRejectingRequesterId] = useState('');
@@ -198,6 +198,8 @@ const Friends = () => {
 
   const handleDeleteFriend = async (friendId) => {
     if (!user) return;
+    const name = friends.find((friend) => friend.FriendId === friendId)?.username || 'this friend';
+    if (!window.confirm(`Remove ${name} from your friends?`)) return;
     try {
       setDeletingFriendId(friendId);
       setError('');
@@ -362,6 +364,7 @@ const Friends = () => {
       )}
 
       <DiscoverSection
+        loading={loading}
         avatarStyleFor={avatarStyleFor}
         displayedSuggestions={displayedSuggestions}
         getInitial={getInitial}
@@ -376,6 +379,7 @@ const Friends = () => {
       />
 
       <CircleSection
+        loading={loading}
         avatarStyleFor={avatarStyleFor}
         deletingFriendId={deletingFriendId}
         friendPreviewFor={friendPreviewFor}

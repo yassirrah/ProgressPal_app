@@ -30,7 +30,7 @@ const Home = () => {
   const [mySessions, setMySessions] = useState([]);
   const [liveSession, setLiveSession] = useState(null);
   const [now, setNow] = useState(Date.now());
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [dashboardError, setDashboardError] = useState('');
   const [sessionError, setSessionError] = useState('');
@@ -996,6 +996,7 @@ const Home = () => {
             <section className="home-no-live-layout">
               <StartSessionCard
                 activityTypes={activityTypes}
+                loadingTypes={loading}
                 goalEnabled={goalEnabled}
                 handleStartSession={handleStartSession}
                 moreOptionsOpen={moreOptionsOpen}

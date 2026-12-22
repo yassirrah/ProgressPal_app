@@ -18,7 +18,7 @@ const MySessions = () => {
   const [activityTypes, setActivityTypes] = useState([]);
   const [activityTypesError, setActivityTypesError] = useState('');
   const [sessionsError, setSessionsError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => Boolean(getStoredUser()));
   const [summaryError, setSummaryError] = useState('');
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [breakdownError, setBreakdownError] = useState('');

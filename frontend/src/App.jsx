@@ -4,6 +4,7 @@ import Login from './components/Login';
 import AuthCallback from './components/AuthCallback';
 import Home from './components/Home';
 import Navbar from './components/Navbar';
+import PageTitle from './components/PageTitle';
 import { getLiveSession, getStoredUser, sendSessionHeartbeat } from './lib/api';
 import './App.css';
 import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT, STALE_PAUSED_NOTICE_KEY } from './lib/liveSession';
@@ -209,8 +210,10 @@ function App() {
   return (
     <Router>
       <div className="app-shell">
+        <PageTitle />
+        <a className="skip-link" href="#main-content">Skip to main content</a>
         <Navbar />
-        <main className="app-main">
+        <main className="app-main" id="main-content" tabIndex={-1}>
           <Suspense fallback={<div className="route-loading" aria-busy="true" />}>
           <Routes>
             <Route path="/" element={<Home />} />
