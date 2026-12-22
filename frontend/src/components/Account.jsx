@@ -92,7 +92,10 @@ const compressImageFileIfNeeded = async (file, maxBytes) => {
 
 const Account = () => {
   const user = useMemo(() => getStoredUser(), []);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => Boolean(user));
+  // The form stays hidden until your details arrive: choices made earlier would be overwritten,
+  // and saving an empty form would remove your photo and bio.
+  const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -126,6 +129,7 @@ const Account = () => {
         // An uploaded photo is not a web address the person typed, so the URL field stays empty for it.
         setProfileImageUrl(/^https?:/.test(initialProfileImage) ? initialProfileImage : '');
         setSelectedImageFileName('');
+        setLoaded(true);
       } catch (err) {
         setError(err.message || 'Failed to load account');
       } finally {
@@ -231,132 +235,134 @@ const Account = () => {
       {message && <p className="message-muted">{message}</p>}
       {loading && <p>Loading...</p>}
 
-      <section className="account-card">
-        <form onSubmit={handleSave} className="account-form">
-          <div>
-            <label>Profile Photo</label>
-            <div className="account-photo-row">
-              {form.profileImage ? (
-                <img src={imageSrc(form.profileImage)} alt="Profile preview" className="account-photo-preview" />
-              ) : (
-                <div className="account-photo-placeholder" aria-hidden="true">
-                  {(form.username || '?').trim().charAt(0).toUpperCase() || '?'}
-                </div>
-              )}
-              <div className="account-photo-actions">
-                <input
-                  id="account-profile-file"
-                  className="account-photo-file-input"
-                  type="file"
-                  accept={ACCEPTED_IMAGE_TYPES.join(',')}
-                  onChange={onProfileImageFileChange}
-                />
-                <div className="account-photo-upload-row">
-                  <label htmlFor="account-profile-file" className="compact-button account-photo-upload-button">
-                    Choose photo
-                  </label>
-                  <span className="account-photo-file-name">
-                    {selectedImageFileName || 'No file selected'}
-                  </span>
-                </div>
-                {form.profileImage && (
-                  <button
-                    type="button"
-                    className="compact-button secondary-button"
-                    onClick={clearProfileImage}
-                  >
-                    Remove photo
-                  </button>
+      {loaded && (
+        <section className="account-card">
+          <form onSubmit={handleSave} className="account-form">
+            <div>
+              <label>Profile Photo</label>
+              <div className="account-photo-row">
+                {form.profileImage ? (
+                  <img src={imageSrc(form.profileImage)} alt="Profile preview" className="account-photo-preview" />
+                ) : (
+                  <div className="account-photo-placeholder" aria-hidden="true">
+                    {(form.username || '?').trim().charAt(0).toUpperCase() || '?'}
+                  </div>
                 )}
+                <div className="account-photo-actions">
+                  <input
+                    id="account-profile-file"
+                    className="account-photo-file-input"
+                    type="file"
+                    accept={ACCEPTED_IMAGE_TYPES.join(',')}
+                    onChange={onProfileImageFileChange}
+                  />
+                  <div className="account-photo-upload-row">
+                    <label htmlFor="account-profile-file" className="compact-button account-photo-upload-button">
+                      Choose photo
+                    </label>
+                    <span className="account-photo-file-name">
+                      {selectedImageFileName || 'No file selected'}
+                    </span>
+                  </div>
+                  {form.profileImage && (
+                    <button
+                      type="button"
+                      className="compact-button secondary-button"
+                      onClick={clearProfileImage}
+                    >
+                      Remove photo
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
 
-          <div>
-            <label htmlFor="account-username">Username</label>
-            <input
-              id="account-username"
-              type="text"
-              value={form.username}
-              onChange={(e) => onChange('username', e.target.value)}
-              required
-            />
-          </div>
+            <div>
+              <label htmlFor="account-username">Username</label>
+              <input
+                id="account-username"
+                type="text"
+                value={form.username}
+                onChange={(e) => onChange('username', e.target.value)}
+                required
+              />
+            </div>
 
-          <div>
-            <label htmlFor="account-email">Email</label>
-            <input
-              id="account-email"
-              type="email"
-              value={form.email}
-              onChange={(e) => onChange('email', e.target.value)}
-              required
-            />
-          </div>
+            <div>
+              <label htmlFor="account-email">Email</label>
+              <input
+                id="account-email"
+                type="email"
+                value={form.email}
+                onChange={(e) => onChange('email', e.target.value)}
+                required
+              />
+            </div>
 
-          <div>
-            <label htmlFor="account-profile-image">Profile Image URL (optional)</label>
-            <input
-              id="account-profile-image"
-              type="url"
-              value={profileImageUrl}
-              onChange={(e) => onProfileImageUrlChange(e.target.value)}
-              placeholder="https://..."
-            />
-          </div>
+            <div>
+              <label htmlFor="account-profile-image">Profile Image URL (optional)</label>
+              <input
+                id="account-profile-image"
+                type="url"
+                value={profileImageUrl}
+                onChange={(e) => onProfileImageUrlChange(e.target.value)}
+                placeholder="https://..."
+              />
+            </div>
 
-          <div>
-            <label htmlFor="account-bio">Bio</label>
-            <textarea
-              id="account-bio"
-              value={form.bio}
-              onChange={(e) => onChange('bio', e.target.value)}
-              rows={3}
-              placeholder="Tell us a little about you"
-            />
-          </div>
+            <div>
+              <label htmlFor="account-bio">Bio</label>
+              <textarea
+                id="account-bio"
+                value={form.bio}
+                onChange={(e) => onChange('bio', e.target.value)}
+                rows={3}
+                placeholder="Tell us a little about you"
+              />
+            </div>
 
-          <hr style={{ border: 0, borderTop: '1px solid var(--border)', width: '100%' }} />
+            <hr style={{ border: 0, borderTop: '1px solid var(--border)', width: '100%' }} />
 
-          <div>
-            <label htmlFor="account-current-password">Current Password</label>
-            <input
-              id="account-current-password"
-              type="password"
-              value={form.currentPassword}
-              onChange={(e) => onChange('currentPassword', e.target.value)}
-              placeholder="Required only when changing password"
-            />
-          </div>
+            <div>
+              <label htmlFor="account-current-password">Current Password</label>
+              <input
+                id="account-current-password"
+                type="password"
+                value={form.currentPassword}
+                onChange={(e) => onChange('currentPassword', e.target.value)}
+                placeholder="Required only when changing password"
+              />
+            </div>
 
-          <div>
-            <label htmlFor="account-new-password">New Password</label>
-            <input
-              id="account-new-password"
-              type="password"
-              value={form.newPassword}
-              onChange={(e) => onChange('newPassword', e.target.value)}
-              autoComplete="new-password"
-              minLength={8}
-              placeholder="Leave empty to keep current password"
-            />
-          </div>
+            <div>
+              <label htmlFor="account-new-password">New Password</label>
+              <input
+                id="account-new-password"
+                type="password"
+                value={form.newPassword}
+                onChange={(e) => onChange('newPassword', e.target.value)}
+                autoComplete="new-password"
+                minLength={8}
+                placeholder="Leave empty to keep current password"
+              />
+            </div>
 
-          <div>
-            <label htmlFor="account-confirm-new-password">Confirm New Password</label>
-            <input
-              id="account-confirm-new-password"
-              type="password"
-              value={form.confirmNewPassword}
-              onChange={(e) => onChange('confirmNewPassword', e.target.value)}
-            />
-          </div>
+            <div>
+              <label htmlFor="account-confirm-new-password">Confirm New Password</label>
+              <input
+                id="account-confirm-new-password"
+                type="password"
+                value={form.confirmNewPassword}
+                onChange={(e) => onChange('confirmNewPassword', e.target.value)}
+              />
+            </div>
 
-          <button type="submit" disabled={saving}>
-            {saving ? 'Saving...' : 'Save Changes'}
-          </button>
-        </form>
-      </section>
+            <button type="submit" disabled={saving}>
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </form>
+        </section>
+      )}
     </div>
   );
 };
