@@ -25,6 +25,9 @@ public interface SessionRepository extends JpaRepository<Session, UUID>, JpaSpec
     Page<Session> findByUserIdAndVisibilityInOrderByStartedAtDesc(UUID userId, List<Visibility> visibilities, Pageable pageable);
     List<Session> findByUserId(UUID userId);
 
+    @Query("select s.startedAt from Session s where s.user.id = :userId and s.startedAt >= :from")
+    List<Instant> findStartTimesSince(@Param("userId") UUID userId, @Param("from") Instant from);
+
     /**
      * Sessions that count towards a challenge. Private ones are left out, except the ones recorded for
      * time in someone else's room: those are stored as private, but the room itself never is.

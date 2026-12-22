@@ -100,26 +100,64 @@ export const countSessionsWithinDays = (sessions, days) => {
   }, 0);
 };
 
-export const getLongestStreakThisMonth = (sessions) => {
-  const source = Array.isArray(sessions) ? sessions : [];
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+const dayKey = (date) => (
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+);
 
-  const activeDays = new Set();
-  source.forEach((session) => {
+/**
+ * Sessions per local day, keyed YYYY-MM-DD. `activityDays` is the server's full year; the loaded
+ * sessions add whatever happened since it was fetched.
+ */
+export const countSessionsByDay = (sessions, activityDays = []) => {
+  const loaded = new Map();
+  (Array.isArray(sessions) ? sessions : []).forEach((session) => {
     if (!session?.startedAt) return;
     const started = new Date(session.startedAt);
     if (Number.isNaN(started.getTime())) return;
-    if (started.getFullYear() !== year || started.getMonth() !== month) return;
-    activeDays.add(started.getDate());
+    const key = dayKey(started);
+    loaded.set(key, (loaded.get(key) || 0) + 1);
   });
+
+  const counts = new Map((Array.isArray(activityDays) ? activityDays : []).map((day) => [day.date, day.sessions]));
+  loaded.forEach((count, key) => counts.set(key, Math.max(count, counts.get(key) || 0)));
+  return counts;
+};
+
+export const dayCount = (counts, date) => counts.get(dayKey(date)) || 0;
+
+/** Consecutive days up to today. A day with nothing yet does not break the streak until it is over. */
+export const getCurrentStreak = (counts) => {
+  const cursor = new Date();
+  cursor.setHours(12, 0, 0, 0);
+  if (!dayCount(counts, cursor)) cursor.setDate(cursor.getDate() - 1);
+
+  let streak = 0;
+  while (dayCount(counts, cursor)) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+};
+
+/** The counts as they were before the given session started. */
+export const withoutSession = (counts, session) => {
+  const started = new Date(session?.startedAt);
+  if (Number.isNaN(started.getTime())) return counts;
+  const next = new Map(counts);
+  const remaining = dayCount(counts, started) - 1;
+  if (remaining > 0) next.set(dayKey(started), remaining);
+  else next.delete(dayKey(started));
+  return next;
+};
+
+export const getLongestStreakThisMonth = (counts) => {
+  const now = new Date();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
 
   let longest = 0;
   let current = 0;
   for (let day = 1; day <= daysInMonth; day += 1) {
-    if (activeDays.has(day)) {
+    if (dayCount(counts, new Date(now.getFullYear(), now.getMonth(), day))) {
       current += 1;
       longest = Math.max(longest, current);
     } else {
@@ -127,28 +165,6 @@ export const getLongestStreakThisMonth = (sessions) => {
     }
   }
   return longest;
-};
-
-export const getCurrentStreak = (sessions) => {
-  const source = Array.isArray(sessions) ? sessions : [];
-  const activeDays = new Set();
-  source.forEach((session) => {
-    if (!session?.startedAt) return;
-    const started = new Date(session.startedAt);
-    if (Number.isNaN(started.getTime())) return;
-    activeDays.add(`${started.getFullYear()}-${started.getMonth() + 1}-${started.getDate()}`);
-  });
-
-  let streak = 0;
-  const cursor = new Date();
-  cursor.setHours(0, 0, 0, 0);
-  for (let i = 0; i < 365; i += 1) {
-    const key = `${cursor.getFullYear()}-${cursor.getMonth() + 1}-${cursor.getDate()}`;
-    if (!activeDays.has(key)) break;
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return streak;
 };
 
 export const formatRoomClock = (value) => {

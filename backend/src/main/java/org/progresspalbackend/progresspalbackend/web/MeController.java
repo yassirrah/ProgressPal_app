@@ -1,6 +1,7 @@
 package org.progresspalbackend.progresspalbackend.web;
 
 
+import org.progresspalbackend.progresspalbackend.dto.dashboard.ActivityDayDto;
 import jakarta.validation.Valid;
 import org.progresspalbackend.progresspalbackend.domain.Visibility;
 import org.progresspalbackend.progresspalbackend.config.CurrentUser;
@@ -110,6 +111,12 @@ public class MeController {
                                             @RequestParam(required = false) UUID activityTypeId) {
         UUID userId = currentUser.id(authentication);
         return meDashboardService.getMyDashboardTrends(userId, from, to, bucket, activityTypeId);
+    }
+
+    @GetMapping("/activity-days")
+    List<ActivityDayDto> getActivityDays(Authentication authentication,
+                                         @RequestParam(required = false) String zone) {
+        return meDashboardService.getMyActivityDays(currentUser.id(authentication), zone);
     }
 
     @GetMapping("/weekly-target")

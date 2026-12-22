@@ -6,6 +6,7 @@ import {
   getFriendSuggestions,
   getLiveSession,
   getOutgoingSessionJoinRequests,
+  getActivityDays,
   getMySessions,
   submitSessionJoinRequest,
   getStoredUser,
@@ -25,6 +26,7 @@ import FeedReactions from './feed/FeedReactions';
 import { DEFAULT_EXPANDED_REPLY_LIMIT, clampFloatingTimerPosition, formatDurationCompact, getLikeSummaryState, getReplyFormKey, getReplyThreadKey, getSummaryCount, groupCommentsWithReplies, hasReplyDraftContent, isPrivateVisibility, isSessionOngoing, isSessionPaused, normalizeLiveSession } from '../lib/feedHelpers';
 import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT } from '../lib/liveSession';
 import { imageSrc } from '../lib/imageSrc';
+import { countSessionsByDay, getCurrentStreak } from '../lib/homeHelpers';
 
 const Feed = () => {
   const navigate = useNavigate();
@@ -33,6 +35,8 @@ const Feed = () => {
   const suppressFloatingTimerClickRef = useRef(false);
   const [feedItems, setFeedItems] = useState([]);
   const [mySessions, setMySessions] = useState([]);
+  const [mySessionTotal, setMySessionTotal] = useState(0);
+  const [activityDays, setActivityDays] = useState([]);
   const [activityTypesById, setActivityTypesById] = useState({});
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [sortOrder, setSortOrder] = useState('RECENT');
@@ -109,15 +113,19 @@ const Feed = () => {
       if (showLoading) {
         setError('');
       }
-      const [feedResponse, mySessionsResponse] = await Promise.all([
+      const [feedResponse, mySessionsResponse, days] = await Promise.all([
         getFeed(currentUser.id, 0, 20, { initiator: 'Feed:refreshFeed' }),
-        getMySessions(currentUser.id, { page: 0, size: 20, status: 'ALL' }, { initiator: 'Feed:refreshFeed' }),
+        getMySessions(currentUser.id, { page: 0, size: 100, status: 'ALL' }, { initiator: 'Feed:refreshFeed' }),
+        getActivityDays(currentUser.id).catch(() => []),
       ]);
 
       const friendItems = feedResponse.content || [];
       const mySessionItems = mySessionsResponse?.content || [];
       setMySessions(mySessionItems);
-      const myItems = mySessionItems.map(mapMySessionToFeedItem);
+      setMySessionTotal(mySessionsResponse?.totalElements ?? mySessionItems.length);
+      setActivityDays(days);
+      // The sidebar totals use up to 100 of your sessions; the feed itself shows the newest 20.
+      const myItems = mySessionItems.slice(0, 20).map(mapMySessionToFeedItem);
       const mergedItems = [...friendItems, ...myItems];
       const dedupedItems = Array.from(new Map(mergedItems.map((item) => [item.id, item])).values());
 
@@ -711,7 +719,6 @@ const Feed = () => {
     const nowMs = now;
     const sevenDaysAgo = nowMs - (7 * dayMs);
     const fourteenDaysAgo = nowMs - (14 * dayMs);
-    const allActiveDayKeys = new Set();
     const recentActiveDayKeys = new Set();
 
     let sessionsLast7 = 0;
@@ -726,8 +733,6 @@ const Feed = () => {
 
       const started = new Date(startedMs);
       const dayKey = `${started.getFullYear()}-${started.getMonth() + 1}-${started.getDate()}`;
-      allActiveDayKeys.add(dayKey);
-
       if (startedMs >= sevenDaysAgo) {
         sessionsLast7 += 1;
         recentActiveDayKeys.add(dayKey);
@@ -743,15 +748,7 @@ const Feed = () => {
       }
     });
 
-    let streak = 0;
-    const cursor = new Date(nowMs);
-    cursor.setHours(0, 0, 0, 0);
-    for (let i = 0; i < 365; i += 1) {
-      const key = `${cursor.getFullYear()}-${cursor.getMonth() + 1}-${cursor.getDate()}`;
-      if (!allActiveDayKeys.has(key)) break;
-      streak += 1;
-      cursor.setDate(cursor.getDate() - 1);
-    }
+    const streak = getCurrentStreak(countSessionsByDay(mySessions, activityDays));
 
     const trendDelta = sessionsLast7 - sessionsPrev7;
     let trendText = 'Same rhythm as last week';
@@ -765,7 +762,7 @@ const Feed = () => {
     }
 
     return {
-      totalSessions: mySessions.length,
+      totalSessions: mySessionTotal,
       sessionsLast7,
       activeDaysLast7: recentActiveDayKeys.size,
       visibleDurationLast7,
@@ -774,7 +771,7 @@ const Feed = () => {
       trendTone,
       liveStatus,
     };
-  }, [getDurationSeconds, mySessions, now]);
+  }, [activityDays, getDurationSeconds, mySessionTotal, mySessions, now]);
 
   const identityBio = (currentUser?.bio || '').trim();
   const shouldShowFloatingTimer = Boolean(feedLiveSession?.id);

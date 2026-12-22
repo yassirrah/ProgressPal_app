@@ -32,9 +32,11 @@ public class UserController {
     }
 
     @GetMapping("/{id}/profile")
-    public UserProfileDto getProfile(@PathVariable UUID id, Authentication authentication) {
+    public UserProfileDto getProfile(@PathVariable UUID id,
+                                     @RequestParam(required = false) String zone,
+                                     Authentication authentication) {
         UUID actorUserId = currentUser.id(authentication);
-        return userProfileService.getProfile(actorUserId, id);
+        return userProfileService.getProfile(actorUserId, id, zone);
     }
 
     @PostMapping
