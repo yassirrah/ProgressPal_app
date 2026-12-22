@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.progresspalbackend.progresspalbackend.dto.session.SessionCreateDto;
 import org.progresspalbackend.progresspalbackend.dto.session.SessionDto;
 import org.progresspalbackend.progresspalbackend.dto.session.SessionGoalUpdateDto;
+import org.progresspalbackend.progresspalbackend.dto.session.SessionNoteUpdateDto;
 import org.progresspalbackend.progresspalbackend.dto.session.SessionProgressDto;
 import org.progresspalbackend.progresspalbackend.dto.session.SessionStopDto;
 import org.progresspalbackend.progresspalbackend.config.CurrentUser;
@@ -53,6 +54,17 @@ public class SessionController {
     ) {
         UUID userId = currentUser.id(authentication);
         return service.updateGoal(id, userId, body);
+    }
+
+    @PatchMapping("/{id}/note")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateNote(
+            @PathVariable UUID id,
+            Authentication authentication,
+            @Valid @RequestBody SessionNoteUpdateDto body
+    ) {
+        UUID userId = currentUser.id(authentication);
+        service.updateNote(id, userId, body.note());
     }
 
     @PatchMapping("/{id}/progress")

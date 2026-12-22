@@ -109,6 +109,20 @@ public class SessionService {
         return toSessionDtoWithSocial(sessionRepo.save(session), actorUserId);
     }
 
+    /** Saves the owner's private note. Allowed after the session ends, for the closing reflection. */
+    @Transactional
+    public void updateNote(UUID id, UUID actorUserId, String note) {
+        Session session = sessionRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found"));
+
+        if (!session.getUser().getId().equals(actorUserId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot edit another user's session note");
+        }
+
+        session.setDescription(note == null || note.isBlank() ? null : note.strip());
+        sessionRepo.save(session);
+    }
+
     @Transactional
     public SessionDto updateProgress(UUID id, UUID actorUserId, SessionProgressDto body) {
         if (body == null) {
@@ -268,7 +282,10 @@ public class SessionService {
             }
         }
         SessionSocialSummaries summaries = loadSocialSummaries(sessions.getContent(), actorUserId);
-        return sessions.map(session -> toSessionDto(session, summaries));
+        return sessions.map(session -> {
+            SessionDto dto = toSessionDto(session, summaries);
+            return isOwner ? dto : dto.withoutPrivateNote();
+        });
     }
 
     public Page<FeedSessionDto> getFeedSessions(UUID actorUserId, Pageable pageable){

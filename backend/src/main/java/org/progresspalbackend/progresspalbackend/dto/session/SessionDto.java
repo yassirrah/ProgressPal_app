@@ -67,4 +67,34 @@ public record SessionDto(
                 myReactions
         );
     }
+
+    /** The description is the owner's own note, so it is dropped before other people see the session. */
+    public SessionDto withoutPrivateNote() {
+        return new SessionDto(
+                id,
+                userId,
+                activityTypeId,
+                title,
+                null,
+                startedAt,
+                endedAt,
+                pausedAt,
+                pausedDurationSeconds,
+                metricValue,
+                metricCurrentValue,
+                goalType,
+                goalTarget,
+                goalNote,
+                goalDone,
+                goalAchieved,
+                visibility,
+                paused,
+                ongoing,
+                likesCount,
+                likedByMe,
+                commentCount,
+                reactionCounts,
+                myReactions
+        );
+    }
 }

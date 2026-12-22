@@ -91,7 +91,7 @@ function getKeycloakConfig() {
 export function getKeycloakConfigError() {
   const config = getKeycloakConfig();
   if (!config.url || !config.realm || !config.clientId) {
-    return 'Keycloak sign-in is not configured on this build yet. You can keep using the legacy email flow for now.';
+    return 'This sign-in option is not available right now. Please use your email and password instead.';
   }
   return '';
 }

@@ -102,6 +102,7 @@ Base path: `/api`.
 - `GET /sessions/live`
 - `PATCH /sessions/{id}/pause`
 - `PATCH /sessions/{id}/resume`
+- `PATCH /sessions/{id}/note` (owner only; notes are never returned to other users)
 - `PATCH /sessions/{id}/stop`
 - `PATCH /sessions/{id}/goal`
 - `PATCH /sessions/{id}/progress`
@@ -299,7 +300,7 @@ export VITE_KEYCLOAK_REALM="progresspal"
 export VITE_KEYCLOAK_CLIENT_ID="progresspal-frontend"
 ```
 
-If the Keycloak frontend env values are missing, the app shows the legacy auth fallback during the migration period.
+If the Keycloak frontend env values are missing, the login and signup pages show only the email and password form.
 
 ## Authentication Notes
 

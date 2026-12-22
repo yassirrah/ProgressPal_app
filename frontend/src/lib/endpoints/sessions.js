@@ -93,6 +93,18 @@ export async function updateSessionGoal(userId, sessionId, payload) {
   }
 }
 
+export async function updateSessionNote(userId, sessionId, note) {
+  try {
+    await client.patch(
+      `/sessions/${sessionId}/note`,
+      { note },
+      { headers: authHeaders(userId) },
+    );
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to save your note'));
+  }
+}
+
 export async function updateSessionProgress(userId, sessionId, payload) {
   try {
     const { data } = await client.patch(

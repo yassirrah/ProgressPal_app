@@ -54,7 +54,8 @@ html {
 
 /* Page transitions: each route's root element rises in when it mounts. */
 .app-main > * {
-  animation: page-in var(--dur-slow) var(--ease-out) both;
+  /* backwards, not both: a held transform would trap fixed overlays inside the page */
+  animation: page-in var(--dur-slow) var(--ease-out) backwards;
 }
 
 .route-loading {

@@ -26,13 +26,13 @@ function describeHydrationFailure(message) {
   ) {
     return {
       title: 'Verify your email to finish setup',
-      message: 'Keycloak signed you in, but ProgressPal could not finish bootstrapping your account yet because first-time setup requires a verified email. Verify your email in Keycloak, then try again. If you are testing locally, make sure the backend development override is enabled before retrying.',
+      message: 'We need a verified email before we can set up your account. Open the link in your verification email, then try again.',
     };
   }
 
   return {
-    title: 'Keycloak sign-in worked, but ProgressPal could not load your account',
-    message: rawMessage || 'We could not hydrate your local account. Please try again.',
+    title: 'You are signed in, but we could not load your account',
+    message: rawMessage || 'Please try again in a moment.',
   };
 }
 
@@ -48,7 +48,7 @@ const AuthCallback = () => {
   useEffect(() => {
     if (!oidcReady) {
       setStage('error');
-      setErrorTitle('Keycloak sign-in is unavailable');
+      setErrorTitle('Sign-in is unavailable');
       setErrorMessage(oidcConfigError);
       return undefined;
     }
@@ -109,7 +109,7 @@ const AuthCallback = () => {
       await beginKeycloakLogin(options);
     } catch (err) {
       setStage('error');
-      setErrorTitle('Keycloak sign-in is unavailable');
+      setErrorTitle('Sign-in is unavailable');
       setErrorMessage(err.message || fallbackMessage);
     }
   };
@@ -124,7 +124,7 @@ const AuthCallback = () => {
   const handleEmailRetry = async () => {
     await startRetry(
       { context: 'callback-retry-email' },
-      'We could not start Keycloak email sign-in.',
+      'We could not start email sign-in.',
     );
   };
 
@@ -140,8 +140,8 @@ const AuthCallback = () => {
             </h1>
             <p className="auth-subtitle">
               {stage === 'hydrating'
-                ? 'We are linking your Keycloak session to your local ProgressPal profile.'
-                : 'Hold tight while we complete your secure Keycloak sign-in.'}
+                ? 'Almost there. We are getting your profile ready.'
+                : 'Hold tight while we complete your secure sign-in.'}
             </p>
           </header>
 
@@ -178,8 +178,8 @@ const AuthCallback = () => {
               <span className="auth-callback-spinner" aria-hidden="true" />
               <p className="auth-callback-copy">
                 {stage === 'hydrating'
-                  ? 'Fetching your local account from /api/me/account...'
-                  : 'Exchanging your authorization code with Keycloak...'}
+                  ? 'Loading your account...'
+                  : 'Signing you in...'}
               </p>
             </div>
           )}

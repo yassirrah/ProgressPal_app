@@ -16,6 +16,7 @@ public record SessionCreateDto(
         @Size(max = 120, message = "title must be at most 120 characters.")
         String title,
 
+        @Size(max = 2000, message = "description must be at most 2000 characters.")
         String description,
 
         @NotNull(message = "visibility is required.")

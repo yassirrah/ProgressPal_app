@@ -15,7 +15,7 @@ const AuthValueColumn = () => (
         </li>
         <li>
           <span className="auth-login-bullet-dot" aria-hidden="true" />
-          <span>Your sessions auto-share to your friends&apos; feed</span>
+          <span>Share sessions with friends, or keep them private</span>
         </li>
         <li>
           <span className="auth-login-bullet-dot" aria-hidden="true" />
