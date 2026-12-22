@@ -136,7 +136,7 @@ nav button {
   padding: 0.44rem 0.9rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--accent);
-  background: var(--accent);
+  background: var(--action-primary-bg);
   color: var(--action-primary-text);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
@@ -145,7 +145,7 @@ nav button {
 
 .nav-auth-signup-link:hover,
 .nav-auth-signup-link:focus-visible {
-  background: var(--accent-strong);
+  background: var(--action-primary-hover);
   border-color: var(--accent-strong);
   color: var(--action-primary-text);
 }
@@ -1244,6 +1244,11 @@ h1 {
 
 .home-room-chat-composer input:focus {
   outline: none;
+}
+
+.home-room-chat-composer:focus-within {
+  outline: 2px solid var(--room-panel-accent);
+  outline-offset: 1px;
 }
 
 .home-room-chat-composer button {
@@ -2711,8 +2716,8 @@ h1 {
 .feed-floating-live-pill {
   position: fixed;
   right: max(1rem, calc((100vw - 1240px) / 2 + 1rem));
-  top: clamp(7.75rem, 14vh, 10.75rem);
-  bottom: auto;
+  top: auto;
+  bottom: 1rem;
   z-index: 55;
   width: min(320px, calc(100vw - 2rem));
   border: 0.5px solid var(--border);

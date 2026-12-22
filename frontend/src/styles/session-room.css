@@ -309,7 +309,7 @@
 
 .session-room-chat-item.own .session-room-chat-bubble {
   border-radius: 14px 14px 4px 14px;
-  background: var(--accent);
+  background: var(--action-primary-bg);
   color: var(--action-primary-text);
 }
 

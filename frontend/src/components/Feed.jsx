@@ -36,7 +36,7 @@ const Feed = () => {
   const [activityTypesById, setActivityTypesById] = useState({});
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [sortOrder, setSortOrder] = useState('RECENT');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
   const [now, setNow] = useState(Date.now());
@@ -75,6 +75,7 @@ const Feed = () => {
   } = useFeedComments({ currentUser, feedItems });
   const [suggestedFriends, setSuggestedFriends] = useState([]);
   const [sendingSuggestionId, setSendingSuggestionId] = useState('');
+  const [suggestionsLoading, setSuggestionsLoading] = useState(true);
   const [outgoingJoinRequestsBySession, setOutgoingJoinRequestsBySession] = useState({});
   const [joinRequestSubmittingBySession, setJoinRequestSubmittingBySession] = useState({});
 
@@ -222,6 +223,7 @@ const Feed = () => {
   const loadSuggestedFriends = useCallback(async () => {
     if (!currentUser?.id) {
       setSuggestedFriends([]);
+      setSuggestionsLoading(false);
       return;
     }
     try {
@@ -229,6 +231,8 @@ const Feed = () => {
       setSuggestedFriends(Array.isArray(suggestions) ? suggestions.slice(0, 3) : []);
     } catch {
       setSuggestedFriends([]);
+    } finally {
+      setSuggestionsLoading(false);
     }
   }, [currentUser]);
 
@@ -826,11 +830,12 @@ const Feed = () => {
           </p>
         </div>
         <section className="feed-toolbar">
-          <div className="feed-status-filters" role="tablist" aria-label="Feed status filter">
+          <div className="feed-status-filters" role="group" aria-label="Feed status filter">
             <button
               type="button"
               className={`feed-status-chip ${statusFilter === 'ALL' ? 'active' : ''}`}
               onClick={() => setStatusFilter('ALL')}
+              aria-pressed={statusFilter === 'ALL'}
             >
               All
             </button>
@@ -838,6 +843,7 @@ const Feed = () => {
               type="button"
               className={`feed-status-chip ${statusFilter === 'LIVE' ? 'active' : ''}`}
               onClick={() => setStatusFilter('LIVE')}
+              aria-pressed={statusFilter === 'LIVE'}
             >
               Live
             </button>
@@ -845,6 +851,7 @@ const Feed = () => {
               type="button"
               className={`feed-status-chip ${statusFilter === 'FINISHED' ? 'active' : ''}`}
               onClick={() => setStatusFilter('FINISHED')}
+              aria-pressed={statusFilter === 'FINISHED'}
             >
               Finished
             </button>
@@ -862,7 +869,7 @@ const Feed = () => {
         {loading && <p>Loading...</p>}
 
         {visibleFeedItems.length === 0 ? (
-          <p>No sessions for this filter yet.</p>
+          !loading && <p>No sessions for this filter yet.</p>
         ) : (
           <div className="feed-grid">
             {visibleFeedItems.map((item) => {
@@ -1397,6 +1404,7 @@ const Feed = () => {
 
       <SuggestedFriendsCard
         suggestedFriends={suggestedFriends}
+        loading={suggestionsLoading}
         sendingSuggestionId={sendingSuggestionId}
         onSendRequest={handleSendSuggestionRequest}
         onOpenProfile={(userId) => navigate(`/users/${userId}/profile`)}

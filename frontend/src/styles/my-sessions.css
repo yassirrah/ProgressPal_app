@@ -31,7 +31,7 @@
   align-items: center;
   padding: 0.5rem 1rem;
   border-radius: var(--radius-md, 8px);
-  background: var(--accent);
+  background: var(--action-primary-bg);
   color: var(--action-primary-text);
   font-weight: 600;
   font-size: 0.9rem;
@@ -39,7 +39,7 @@
 }
 
 .my-sessions-cta:hover {
-  background: var(--accent-strong, var(--accent));
+  background: var(--action-primary-hover);
   color: var(--action-primary-text);
 }
 

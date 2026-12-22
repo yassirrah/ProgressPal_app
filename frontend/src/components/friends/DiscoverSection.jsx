@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 
 const DiscoverSection = ({
+  loading,
   avatarStyleFor,
   displayedSuggestions,
   getInitial,
@@ -22,7 +23,7 @@ const DiscoverSection = ({
       </div>
     </div>
     {visibleFriendSuggestions.length === 0 ? (
-      <p className="message-muted">No suggestions right now. Check back soon.</p>
+      !loading && <p className="message-muted">No suggestions right now. Check back soon.</p>
     ) : (
       <>
         <div className="friends-list">
@@ -88,6 +89,7 @@ const DiscoverSection = ({
 );
 
 DiscoverSection.propTypes = {
+  loading: PropTypes.bool.isRequired,
   avatarStyleFor: PropTypes.func,
   displayedSuggestions: PropTypes.any,
   getInitial: PropTypes.func,

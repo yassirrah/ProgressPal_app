@@ -244,13 +244,13 @@
 }
 
 .live-card-actions .live-end-button {
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--action-primary-text);
+  border: 1px solid var(--field-border);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .live-card-actions .live-end-button:hover {
-  background: var(--accent-strong, var(--accent));
+  background: var(--surface-muted);
 }
 
 .live-card .home-subpanel {
