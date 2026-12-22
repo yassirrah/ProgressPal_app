@@ -19,6 +19,7 @@ public interface SessionMapper {
     @Mapping(target = "userId",         source = "user.id")
     @Mapping(target = "activityTypeId", source = "activityType.id")
     @Mapping(target = "hostSessionId",  source = "hostSession.id")
+    @Mapping(target = "ongoing",        expression = "java(entity.isLive() && !entity.isPaused())")
     @Mapping(target = "goalDone",       expression = "java(computeGoalDone(entity))")
     @Mapping(target = "goalAchieved",   expression = "java(computeGoalAchieved(entity))")
     @Mapping(target = "likesCount",     expression = "java(0L)")
