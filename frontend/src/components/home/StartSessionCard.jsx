@@ -158,6 +158,7 @@ const StartSessionCard = ({
                       <label>Notes (optional)</label>
                       <textarea
                         value={sessionForm.description}
+                        maxLength={2000}
                         onChange={(e) => setSessionForm((prev) => ({ ...prev, description: e.target.value }))}
                       />
                     </div>

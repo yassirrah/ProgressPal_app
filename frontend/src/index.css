@@ -1507,6 +1507,10 @@ h1 {
   color: var(--accent-strong);
 }
 
+.session-tools-note-save.error {
+  color: var(--status-amber-text);
+}
+
 .session-tools-panel--notes .live-quick-note-textarea {
   min-height: 172px;
   background: var(--surface);
@@ -3132,7 +3136,8 @@ h1 {
   font-weight: var(--font-weight-medium);
 }
 
-.session-complete-reflection input {
+.session-complete-reflection textarea {
+  resize: vertical;
   min-height: 2.24rem;
   border-radius: 10px;
   border: 1px solid var(--border);
@@ -3142,7 +3147,13 @@ h1 {
   color: var(--color-text-primary);
 }
 
-.session-complete-reflection input::placeholder {
+.session-complete-reflection-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.session-complete-reflection textarea::placeholder {
   color: var(--color-text-tertiary);
 }
 

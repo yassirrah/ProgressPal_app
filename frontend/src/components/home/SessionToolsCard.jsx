@@ -1,5 +1,12 @@
 import PropTypes from 'prop-types';
 
+const NOTE_SAVE_LABELS = {
+  idle: 'Only you can see this note.',
+  saving: 'Saving...',
+  saved: 'Saved. Only you can see this note.',
+  error: "Not saved yet. We'll try again when you type or end the session.",
+};
+
 const SessionToolsCard = ({
   formatGoalValue,
   goalPanelOpen,
@@ -212,11 +219,12 @@ const SessionToolsCard = ({
             id="live-quick-note"
             className="live-quick-note-textarea"
             value={liveQuickNote}
+            maxLength={2000}
             onChange={(e) => setLiveQuickNote(e.target.value)}
             placeholder="What are you focusing on right now?"
           />
-          <p className={`session-tools-note-save${quickNoteSaveState === 'saving' ? ' saving' : ''}`}>
-            {quickNoteSaveState === 'saving' ? 'Auto-saving...' : 'Saved'}
+          <p className={`session-tools-note-save ${quickNoteSaveState}`} role="status">
+            {NOTE_SAVE_LABELS[quickNoteSaveState] || NOTE_SAVE_LABELS.idle}
           </p>
             </div>
           </article>

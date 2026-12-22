@@ -13,6 +13,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
+// Only write changed columns, so a note autosave cannot undo a pause or stop made at the same moment.
+@DynamicUpdate
 @Table(
         name = "session",
         indexes = {

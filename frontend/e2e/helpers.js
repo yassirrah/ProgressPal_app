@@ -46,12 +46,12 @@ export async function firstActivityTypeId(user) {
   return (types.content || types)[0].id;
 }
 
-export async function startSession(user, title, { stop = false } = {}) {
+export async function startSession(user, title, { stop = false, visibility = 'PUBLIC' } = {}) {
   const activityTypeId = await firstActivityTypeId(user);
   const session = await api('POST', '/sessions', user.token, {
     activityTypeId,
     title,
-    visibility: 'PUBLIC',
+    visibility,
     goalType: 'NONE',
   });
   if (stop) await api('PATCH', `/sessions/${session.id}/stop`, user.token, {});
@@ -64,10 +64,11 @@ export const addComment = (user, sessionId, content) =>
 export const requestToJoin = (user, sessionId) =>
   api('POST', `/sessions/${sessionId}/join-requests`, user.token, {});
 
-/** Logs in through the local email/password form (the login page defaults to Keycloak). */
+/** Logs in through the local email/password form (behind a toggle when Keycloak is configured). */
 export async function loginViaUi(page, user) {
   await page.goto('/login');
-  await page.click('.auth-legacy-toggle');
+  const toggle = page.locator('.auth-password-toggle');
+  if (await toggle.count()) await toggle.click();
   await page.fill('#login-email', user.email);
   await page.fill('#login-password', user.password);
   await page.click('button[type=submit]');

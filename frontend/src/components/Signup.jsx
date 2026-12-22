@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { loginUser, setStoredUser, signupUser } from '../lib/api';
-import { beginKeycloakLogin, clearKeycloakSession, getKeycloakConfigError, isKeycloakConfigured } from '../lib/oidc';
+import { beginKeycloakLogin, clearKeycloakSession, isKeycloakConfigured } from '../lib/oidc';
 import AuthValueColumn from './AuthValueColumn';
 
 const Signup = () => {
@@ -9,13 +9,13 @@ const Signup = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [showLegacyFallback, setShowLegacyFallback] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [nativeSubmitting, setNativeSubmitting] = useState(false);
   const [oidcLoadingTarget, setOidcLoadingTarget] = useState('');
   const [oidcError, setOidcError] = useState('');
   const navigate = useNavigate();
   const oidcReady = isKeycloakConfigured();
-  const oidcConfigError = getKeycloakConfigError();
+  const passwordFormVisible = !oidcReady || showPasswordForm;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -66,7 +66,7 @@ const Signup = () => {
   const handleEmailSignup = async () => {
     await startKeycloakFlow(
       { context: 'signup-email', prompt: 'create' },
-      'Could not start Keycloak email registration',
+      'Could not start email sign-up',
     );
   };
 
@@ -81,49 +81,52 @@ const Signup = () => {
             <p className="auth-subtitle">Start building momentum today.</p>
           </header>
 
-          <div className="auth-oidc-stack">
-            <div className="auth-oidc-actions">
-              <button
-                type="button"
-                className="auth-primary-button auth-oidc-button"
-                onClick={() => { void handleGoogleSignup(); }}
-                disabled={!oidcReady || nativeSubmitting || !!oidcLoadingTarget}
-              >
-                {oidcLoadingTarget === 'google' ? 'Redirecting to Google...' : 'Continue with Google'}
-              </button>
-              <button
-                type="button"
-                className="auth-secondary-submit auth-oidc-button auth-oidc-email-button"
-                onClick={() => { void handleEmailSignup(); }}
-                disabled={!oidcReady || nativeSubmitting || !!oidcLoadingTarget}
-              >
-                {oidcLoadingTarget === 'email' ? 'Redirecting to registration...' : 'Continue with Email'}
-              </button>
-            </div>
-            <p className="auth-oidc-helper">
-              Google signup goes through the Keycloak Google broker. Email signup opens the hosted Keycloak registration form when self-registration is enabled for the realm, then ProgressPal hydrates your local profile on return.
-            </p>
-            {!oidcReady && <p className="auth-oidc-inline-state" role="status">{oidcConfigError}</p>}
-            {oidcError && <p className="message-error auth-error">{oidcError}</p>}
-          </div>
-
-          <div className="auth-legacy-toggle-row">
-            <span>Need the old email/password flow?</span>
-            <button
-              type="button"
-              className="auth-legacy-toggle"
-              aria-expanded={showLegacyFallback}
-              onClick={() => setShowLegacyFallback((current) => !current)}
-            >
-              {showLegacyFallback ? 'Hide legacy fallback' : 'Use legacy fallback'}
-            </button>
-          </div>
-
-          {showLegacyFallback && (
+          {oidcReady && (
             <>
-              <div className="auth-divider" aria-hidden="true">
-                <span>Legacy fallback</span>
+              <div className="auth-oidc-stack">
+                <div className="auth-oidc-actions">
+                  <button
+                    type="button"
+                    className="auth-primary-button auth-oidc-button"
+                    onClick={() => { void handleGoogleSignup(); }}
+                    disabled={nativeSubmitting || !!oidcLoadingTarget}
+                  >
+                    {oidcLoadingTarget === 'google' ? 'Opening Google...' : 'Continue with Google'}
+                  </button>
+                  <button
+                    type="button"
+                    className="auth-secondary-submit auth-oidc-button auth-oidc-email-button"
+                    onClick={() => { void handleEmailSignup(); }}
+                    disabled={nativeSubmitting || !!oidcLoadingTarget}
+                  >
+                    {oidcLoadingTarget === 'email' ? 'Opening sign-up...' : 'Continue with Email'}
+                  </button>
+                </div>
+                <p className="auth-oidc-helper">Email opens our secure sign-up page.</p>
+                {oidcError && <p className="message-error auth-error">{oidcError}</p>}
               </div>
+
+              <div className="auth-password-toggle-row">
+                <span>Rather sign up right here?</span>
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  aria-expanded={showPasswordForm}
+                  onClick={() => setShowPasswordForm((current) => !current)}
+                >
+                  {showPasswordForm ? 'Hide' : 'Use a password'}
+                </button>
+              </div>
+            </>
+          )}
+
+          {passwordFormVisible && (
+            <>
+              {oidcReady && (
+                <div className="auth-divider" aria-hidden="true">
+                  <span>or</span>
+                </div>
+              )}
 
               {error && <p className="message-error auth-error">{error}</p>}
 
@@ -167,10 +170,10 @@ const Signup = () => {
                 </div>
                 <button
                   type="submit"
-                  className="auth-secondary-submit"
+                  className={oidcReady ? 'auth-secondary-submit' : 'auth-primary-button'}
                   disabled={nativeSubmitting || !!oidcLoadingTarget}
                 >
-                  {nativeSubmitting ? 'Creating account...' : 'Use Legacy Email Signup'}
+                  {nativeSubmitting ? 'Creating account...' : 'Create account'}
                 </button>
               </form>
             </>
