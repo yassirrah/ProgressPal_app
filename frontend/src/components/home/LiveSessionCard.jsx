@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import { Link } from 'react-router-dom';
 import { formatCompactDuration } from '../../lib/homeHelpers';
 import '../../styles/live-card.css';
 
@@ -10,6 +11,7 @@ const LiveSessionCard = ({
   handleTogglePauseState,
   homeMomentumStats,
   isSessionPaused,
+  libraryPath,
   liveGoalForm,
   liveMetricKind,
   liveMetricLabel,
@@ -48,23 +50,28 @@ const LiveSessionCard = ({
         </span>
         <h1 className="live-card-title">{liveSessionType?.name || 'Live session'}</h1>
       </div>
-      <button
-        type="button"
-        className={`live-hero-room-button${roomPanelOpen ? ' is-open' : ''}`}
-        onClick={openRoomPanel}
-      >
-        <span className="live-hero-room-button-icon" aria-hidden="true">
-          <svg viewBox="0 0 16 16" role="img" focusable="false">
-            <path d="M5.2 8.3a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2Zm0-4.1a1.5 1.5 0 1 0 0 3.1 1.5 1.5 0 0 0 0-3.1Zm5.6 3.3a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4Zm0-3.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2ZM1.3 13c0-2.1 2.1-3.3 3.9-3.3s3.9 1.2 3.9 3.3v.4H1.3V13Zm6.6-.7c-.3-1.1-1.6-1.5-2.7-1.5-1 0-2.4.4-2.7 1.5H8Zm.9 1.1c0-1.6 1.6-2.5 3-2.5s3 1 3 2.5v.1H8.8v-.1Zm4.7-.9c-.3-.7-1.2-.9-1.8-.9-.6 0-1.5.2-1.8.9h3.6Z" />
-          </svg>
-        </span>
-        <span>Room</span>
-        {roomAlertBadgeCount > 0 && (
-          <span className="live-hero-room-button-badge" aria-label={`${roomAlertBadgeCount} room alert${roomAlertBadgeCount === 1 ? '' : 's'}`}>
-            {roomAlertBadgeCount}
+      <div className="live-card-head-actions">
+        <Link to={libraryPath} state={{ from: 'home' }} className="live-hero-room-button live-hero-library-link">
+          Enter the library
+        </Link>
+        <button
+          type="button"
+          className={`live-hero-room-button${roomPanelOpen ? ' is-open' : ''}`}
+          onClick={openRoomPanel}
+        >
+          <span className="live-hero-room-button-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16" role="img" focusable="false">
+              <path d="M5.2 8.3a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2Zm0-4.1a1.5 1.5 0 1 0 0 3.1 1.5 1.5 0 0 0 0-3.1Zm5.6 3.3a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4Zm0-3.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2ZM1.3 13c0-2.1 2.1-3.3 3.9-3.3s3.9 1.2 3.9 3.3v.4H1.3V13Zm6.6-.7c-.3-1.1-1.6-1.5-2.7-1.5-1 0-2.4.4-2.7 1.5H8Zm.9 1.1c0-1.6 1.6-2.5 3-2.5s3 1 3 2.5v.1H8.8v-.1Zm4.7-.9c-.3-.7-1.2-.9-1.8-.9-.6 0-1.5.2-1.8.9h3.6Z" />
+            </svg>
           </span>
-        )}
-      </button>
+          <span>Room</span>
+          {roomAlertBadgeCount > 0 && (
+            <span className="live-hero-room-button-badge" aria-label={`${roomAlertBadgeCount} room alert${roomAlertBadgeCount === 1 ? '' : 's'}`}>
+              {roomAlertBadgeCount}
+            </span>
+          )}
+        </button>
+      </div>
     </header>
 
     <div className="live-card-timer-block">
@@ -240,6 +247,7 @@ LiveSessionCard.propTypes = {
   handleStopSession: PropTypes.func,
   handleTogglePauseState: PropTypes.func,
   homeMomentumStats: PropTypes.any,
+  libraryPath: PropTypes.string.isRequired,
   isSessionPaused: PropTypes.any,
   liveGoalForm: PropTypes.any,
   liveMetricKind: PropTypes.any,

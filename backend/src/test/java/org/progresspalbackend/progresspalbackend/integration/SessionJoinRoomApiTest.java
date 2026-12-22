@@ -661,6 +661,14 @@ class SessionJoinRoomApiTest {
         assertThat(linked.getActivityType().getId()).isEqualTo(type.getId());
         assertThat(linked.getVisibility()).isEqualTo(Visibility.PRIVATE);
 
+        // The participant's live session names the host session, so the app can lead them back to that room.
+        mvc.perform(get("/api/sessions/live").header("X-User-Id", participant.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hostSessionId").value(session.getId().toString()));
+        mvc.perform(get("/api/sessions/live").header("X-User-Id", host.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hostSessionId").doesNotExist());
+
         mvc.perform(post("/api/sessions/{sessionId}/room/enter", session.getId())
                         .header("X-User-Id", participant.getId().toString()))
                 .andExpect(status().isOk())

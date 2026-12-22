@@ -936,6 +936,7 @@ const Home = () => {
               liveTimerDisplay={liveTimerDisplay}
               liveTrackingLabel={liveTrackingLabel}
               liveVisibilityLabel={liveVisibilityLabel}
+              libraryPath={`/sessions/${liveSession.hostSessionId || liveSession.id}/room`}
               openRoomPanel={openRoomPanel}
               roomAlertBadgeCount={roomAlertBadgeCount}
               roomPanelOpen={roomPanelOpen}

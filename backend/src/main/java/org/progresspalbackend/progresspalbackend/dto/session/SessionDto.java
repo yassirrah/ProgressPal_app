@@ -33,7 +33,9 @@ public record SessionDto(
         boolean likedByMe,
         long commentCount,
         Map<String, Long> reactionCounts,
-        List<String> myReactions
+        List<String> myReactions,
+        /** Set on a room participant's own session: the host session whose room they are in. */
+        UUID hostSessionId
 ) {
     public SessionDto withSocialSummary(long likesCount,
                                         boolean likedByMe,
@@ -64,7 +66,8 @@ public record SessionDto(
                 likedByMe,
                 commentCount,
                 reactionCounts,
-                myReactions
+                myReactions,
+                hostSessionId
         );
     }
 
@@ -94,7 +97,8 @@ public record SessionDto(
                 likedByMe,
                 commentCount,
                 reactionCounts,
-                myReactions
+                myReactions,
+                hostSessionId
         );
     }
 }

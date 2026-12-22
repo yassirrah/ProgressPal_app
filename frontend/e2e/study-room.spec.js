@@ -52,6 +52,37 @@ test('room chat arrives over the push stream, not on the next poll', async ({ pa
   expect(errors).toEqual([]);
 });
 
+test('a message pushed while the room is still loading is kept', async ({ page }) => {
+  const host = await createUser('host');
+  const session = await startSession(host, 'Slow load');
+  await loginViaUi(page, host);
+
+  // Hold the chat history back after the server has answered, so it is older than the push.
+  let answered;
+  const fetched = new Promise((resolve) => { answered = resolve; });
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route('**/room/messages?*', async (route) => {
+    const response = await route.fetch();
+    answered();
+    await held;
+    await route.fulfill({ response });
+  });
+  const streamed = page.waitForResponse((response) => response.url().endsWith(`/sessions/${session.id}/room/stream`));
+  await page.goto(`/sessions/${session.id}/room`);
+  await Promise.all([streamed, fetched]);
+
+  await fetch(`${API_URL}/sessions/${session.id}/room/messages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${host.token}` },
+    body: JSON.stringify({ content: 'sent while loading' }),
+  });
+  await page.waitForTimeout(1000);
+  release();
+
+  await expect(page.locator('.session-room-chat-list')).toContainText('sent while loading', { timeout: 4000 });
+});
+
 test('a friend\'s cheer shows up in the host\'s open room right away', async ({ page }) => {
   const host = await createUser('host');
   const guest = await createUser('guest');
@@ -102,6 +133,12 @@ test('a joiner gets a linked session, leaves it, and the host can remove them', 
   await expect.poll(async () => (await liveOf(guest))?.title, { timeout: 30_000 }).toBe('Linked block');
   await expect(page.locator('.session-room-notice')).toContainText(`${guest.username} joined`);
 
+  // From Home, the guest's button leads back to the host's library, not to one of their own.
+  await guestPage.goto('/');
+  await guestPage.getByRole('link', { name: 'Enter the library' }).click();
+  await expect(guestPage).toHaveURL(new RegExp(`/sessions/${session.id}/room$`));
+  await expect(guestPage.getByTestId('study-room-canvas')).toBeVisible();
+
   // Leaving ends the guest's own session.
   await guestPage.getByRole('button', { name: 'Leave room' }).click();
   await expect(guestPage).toHaveURL(/\/feed/);
@@ -115,5 +152,20 @@ test('a joiner gets a linked session, leaves it, and the host can remove them', 
   await expect(guestPage.getByText('You were removed from this room')).toBeVisible();
 
   await guestContext.close();
+  expect(errors).toEqual([]);
+});
+
+test('the host opens the library from their live session and goes back home', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  const host = await createUser('host');
+  const session = await startSession(host, 'Quiet block', { visibility: 'PRIVATE' });
+
+  await loginViaUi(page, host);
+  await page.getByRole('link', { name: 'Enter the library' }).click();
+  await expect(page).toHaveURL(new RegExp(`/sessions/${session.id}/room$`));
+  await expect(page.getByTestId('study-room-canvas')).toBeVisible();
+
+  await page.getByRole('button', { name: /Home/ }).last().click();
+  await expect(page.locator('.live-card')).toBeVisible();
   expect(errors).toEqual([]);
 });
