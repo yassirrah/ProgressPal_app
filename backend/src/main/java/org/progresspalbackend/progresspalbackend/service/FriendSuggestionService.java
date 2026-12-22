@@ -1,5 +1,9 @@
 package org.progresspalbackend.progresspalbackend.service;
 
+import org.progresspalbackend.progresspalbackend.repository.UserIdName;
+import org.springframework.data.domain.PageRequest;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.progresspalbackend.progresspalbackend.domain.FriendshipStatus;
 import org.progresspalbackend.progresspalbackend.domain.ReactionType;
 import org.progresspalbackend.progresspalbackend.domain.User;
@@ -66,15 +70,6 @@ public class FriendSuggestionService {
         friendRequestRepository.findAllByReceiver_IdAndStatus(actorUserId, FriendshipStatus.PENDING)
                 .forEach(request -> excludedIds.add(request.getRequester().getId()));
 
-        List<User> candidates = userRepo.findAll()
-                .stream()
-                .filter(candidate -> !excludedIds.contains(candidate.getId()))
-                .toList();
-
-        if (candidates.isEmpty()) {
-            return List.of();
-        }
-
         Instant now = Instant.now();
         Instant cutoff30d = now.minus(30, ChronoUnit.DAYS);
         Instant cutoff7d = now.minus(7, ChronoUnit.DAYS);
@@ -93,9 +88,22 @@ public class FriendSuggestionService {
 
         Set<UUID> actorActivityTypes = userActivityTypes.getOrDefault(actorUserId, Set.of());
 
+        // Only people with something in common, or recent activity, can score.
+        Set<UUID> signalIds = new HashSet<>(friendGraph.keySet());
+        signalIds.addAll(userActivityTypes.keySet());
+        signalIds.addAll(interactionsByUser.keySet());
+        signalIds.removeAll(excludedIds);
+
+        List<UserIdName> candidates = new ArrayList<>(
+                signalIds.isEmpty() ? List.of() : userRepo.findNamesByIds(signalIds));
+        // Everyone else scores zero and ranks by name, so the first few are all that can make the list.
+        Set<UUID> notFillers = new HashSet<>(excludedIds);
+        notFillers.addAll(signalIds);
+        candidates.addAll(userRepo.findNamesExcluding(notFillers, PageRequest.of(0, cappedLimit)));
+
         List<ScoredSuggestion> scoredSuggestions = new ArrayList<>();
-        for (User candidate : candidates) {
-            UUID candidateId = candidate.getId();
+        for (UserIdName candidate : candidates) {
+            UUID candidateId = candidate.id();
             Set<UUID> candidateFriends = friendGraph.getOrDefault(candidateId, Set.of());
             int mutualFriends = countOverlap(actorFriendIds, candidateFriends);
             int sharedActivityTypes = countOverlap(
@@ -123,15 +131,21 @@ public class FriendSuggestionService {
             ));
         }
 
-        return scoredSuggestions.stream()
+        List<ScoredSuggestion> best = scoredSuggestions.stream()
                 .sorted(Comparator
                         .comparingInt(ScoredSuggestion::score).reversed()
-                        .thenComparing(suggestion -> suggestion.user().getUsername(), String.CASE_INSENSITIVE_ORDER))
+                        .thenComparing(suggestion -> suggestion.user().username(), String.CASE_INSENSITIVE_ORDER))
                 .limit(cappedLimit)
+                .toList();
+        Map<UUID, User> users = userRepo.findAllById(best.stream().map(suggestion -> suggestion.user().id()).toList())
+                .stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
+
+        return best.stream()
                 .map(suggestion -> new FriendSuggestionDto(
-                        suggestion.user().getId(),
-                        suggestion.user().getUsername(),
-                        suggestion.user().getProfileImage(),
+                        suggestion.user().id(),
+                        suggestion.user().username(),
+                        users.get(suggestion.user().id()).getProfileImage(),
                         suggestion.score(),
                         suggestion.mutualFriends(),
                         suggestion.sharedActivityTypes(),
@@ -210,7 +224,7 @@ public class FriendSuggestionService {
     }
 
     private record ScoredSuggestion(
-            User user,
+            UserIdName user,
             int score,
             int mutualFriends,
             int sharedActivityTypes,

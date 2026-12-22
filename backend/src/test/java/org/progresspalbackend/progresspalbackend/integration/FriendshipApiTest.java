@@ -271,6 +271,32 @@ class FriendshipApiTest {
     }
 
     @Test
+    void suggestions_fillUpWithPeopleWhoHaveNothingInCommon_inNameOrder() throws Exception {
+        User actor = persistUser();
+        User zed = persistNamedUser("Zed_quiet");
+        User amy = persistNamedUser("amy_quiet");
+        User bob = persistNamedUser("Bob_quiet");
+
+        mvc.perform(get("/api/friends/suggestions").param("limit", "2")
+                        .header("X-User-Id", actor.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].userId").value(amy.getId().toString()))
+                .andExpect(jsonPath("$[0].score").value(0))
+                .andExpect(jsonPath("$[0].reasons[0]").value("New to your network"))
+                .andExpect(jsonPath("$[1].userId").value(bob.getId().toString()));
+        mvc.perform(get("/api/friends/suggestions").header("X-User-Id", actor.getId().toString()))
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[2].userId").value(zed.getId().toString()));
+    }
+
+    private User persistNamedUser(String username) {
+        User user = persistUser();
+        user.setUsername(username);
+        return userRepo.save(user);
+    }
+
+    @Test
     void suggestions_rank_and_exclude_friends_and_pending_requests() throws Exception {
         User actor = persistUser();
         User mutual = persistUser();
