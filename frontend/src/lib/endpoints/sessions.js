@@ -348,3 +348,17 @@ export async function setWeeklyTarget(userId, targetMinutes) {
     throw new Error(toErrorMessage(error, 'Failed to save weekly target'));
   }
 }
+
+const viewerTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export async function getActivityDays(userId) {
+  try {
+    const { data } = await client.get('/me/activity-days', {
+      headers: authHeaders(userId),
+      params: { zone: viewerTimeZone() },
+    });
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    throw new Error(toErrorMessage(error, 'Failed to load activity'));
+  }
+}

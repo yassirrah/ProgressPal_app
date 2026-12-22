@@ -35,7 +35,7 @@ public class UserProfileService {
     private final FriendRepository friendRepository;
 
     @Transactional
-    public UserProfileDto getProfile(UUID actorUserId, UUID targetUserId) {
+    public UserProfileDto getProfile(UUID actorUserId, UUID targetUserId, String zone) {
         User targetUser = userRepository.findById(targetUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
@@ -96,7 +96,9 @@ public class UserProfileService {
                 visibleSessions.size(),
                 totalVisibleDurationSeconds,
                 topActivityTypesByVisibleDuration,
-                recentSessionDtos
+                recentSessionDtos,
+                ActivityDays.currentStreak(
+                        visibleSessions.stream().map(Session::getStartedAt).toList(), ActivityDays.zone(zone), now)
         );
 
         return new UserProfileDto(

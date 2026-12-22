@@ -8,6 +8,7 @@ public record UserProfileStatsDto(
         long totalSessions,
         long totalVisibleDurationSeconds,
         List<TopActivityTypeByTimeDto> topActivityTypesByVisibleDuration,
-        List<UserProfileRecentSessionDto> recentSessions
+        List<UserProfileRecentSessionDto> recentSessions,
+        int currentStreakDays
 ) {
 }

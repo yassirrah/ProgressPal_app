@@ -3,6 +3,7 @@ import {
   createSession,
   getActivityTypes,
   getLiveSession,
+  getActivityDays,
   getMySessions,
   getStoredUser,
   pauseSession,
@@ -23,12 +24,13 @@ import StartSessionCard from './home/StartSessionCard';
 import GoalReachedModal from './home/GoalReachedModal';
 import SessionCompleteModal from './home/SessionCompleteModal';
 import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT, STALE_PAUSED_NOTICE_KEY } from '../lib/liveSession';
-import { countSessionsWithinDays, formatDurationLabel, formatNumber, formatTimeHmsFromMinutes, getCurrentStreak, getLongestStreakThisMonth, parseTimeTargetToMinutes } from '../lib/homeHelpers';
+import { countSessionsByDay, countSessionsWithinDays, dayCount, formatDurationLabel, formatNumber, formatTimeHmsFromMinutes, getCurrentStreak, getLongestStreakThisMonth, parseTimeTargetToMinutes, withoutSession } from '../lib/homeHelpers';
 
 const Home = () => {
   const user = useMemo(() => getStoredUser(), []);
   const [activityTypes, setActivityTypes] = useState([]);
   const [mySessions, setMySessions] = useState([]);
+  const [activityDays, setActivityDays] = useState([]);
   const [liveSession, setLiveSession] = useState(null);
   const [now, setNow] = useState(Date.now());
   const [loading, setLoading] = useState(true);
@@ -119,15 +121,17 @@ const Home = () => {
     setDashboardError('');
 
     try {
-      const [types, live, mySessionsResponse] = await Promise.all([
+      const [types, live, mySessionsResponse, days] = await Promise.all([
         user ? getActivityTypes(user.id, 'ALL', { initiator: 'Home:initialLoad' }) : Promise.resolve([]),
         user ? getLiveSession(user.id, { initiator: 'Home:initialLoad' }) : Promise.resolve(null),
-        user ? getMySessions(user.id, { page: 0, size: 200, status: 'ALL' }, { initiator: 'Home:initialLoad' }).catch(() => ({ content: [] })) : Promise.resolve({ content: [] }),
+        user ? getMySessions(user.id, { page: 0, size: 100, status: 'ALL' }, { initiator: 'Home:initialLoad' }).catch(() => ({ content: [] })) : Promise.resolve({ content: [] }),
+        user ? getActivityDays(user.id).catch(() => []) : Promise.resolve([]),
       ]);
 
       setActivityTypes(types);
       setLiveSession(live);
       setMySessions(Array.isArray(mySessionsResponse?.content) ? mySessionsResponse.content : []);
+      setActivityDays(days);
       if (types.length > 0 && !sessionForm.activityTypeId) {
         setSessionForm((prev) => ({ ...prev, activityTypeId: types[0].id }));
       }
@@ -591,12 +595,12 @@ const Home = () => {
     const sessionsForSummary = mySessions.some((session) => session?.id === liveSessionSnapshot.id)
       ? mySessions
       : [...mySessions, liveSessionSnapshot];
-    const sessionsBeforeStop = mySessions.filter((session) => session?.id !== liveSessionSnapshot.id);
     const sessionsThisWeek = countSessionsWithinDays(sessionsForSummary, 7);
-    const currentStreak = getCurrentStreak(sessionsForSummary);
-    const streakBeforeSession = getCurrentStreak(sessionsBeforeStop);
+    const dayCounts = countSessionsByDay(sessionsForSummary, activityDays);
+    const currentStreak = getCurrentStreak(dayCounts);
+    const streakBeforeSession = getCurrentStreak(withoutSession(dayCounts, liveSessionSnapshot));
     const didStreakIncrease = currentStreak > streakBeforeSession;
-    const longestStreakThisMonth = getLongestStreakThisMonth(sessionsForSummary);
+    const longestStreakThisMonth = getLongestStreakThisMonth(dayCounts);
     const streakMilestoneText = currentStreak >= 3
       ? (
         currentStreak >= longestStreakThisMonth
@@ -741,7 +745,6 @@ const Home = () => {
     const nowMs = Date.now();
     const sevenDaysAgo = nowMs - (7 * dayMs);
     const fourteenDaysAgo = nowMs - (14 * dayMs);
-    const allActiveDayKeys = new Set();
     const recentActiveDayKeys = new Set();
 
     let sessionsLast7 = 0;
@@ -754,8 +757,6 @@ const Home = () => {
 
       const started = new Date(startedMs);
       const dayKey = `${started.getFullYear()}-${started.getMonth() + 1}-${started.getDate()}`;
-      allActiveDayKeys.add(dayKey);
-
       if (startedMs >= sevenDaysAgo) {
         sessionsLast7 += 1;
         recentActiveDayKeys.add(dayKey);
@@ -764,15 +765,7 @@ const Home = () => {
       }
     });
 
-    let streak = 0;
-    const cursor = new Date(nowMs);
-    cursor.setHours(0, 0, 0, 0);
-    for (let i = 0; i < 365; i += 1) {
-      const key = `${cursor.getFullYear()}-${cursor.getMonth() + 1}-${cursor.getDate()}`;
-      if (!allActiveDayKeys.has(key)) break;
-      streak += 1;
-      cursor.setDate(cursor.getDate() - 1);
-    }
+    const streak = getCurrentStreak(countSessionsByDay(mySessions, activityDays));
 
     const trendDelta = sessionsLast7 - sessionsPrev7;
     let trendText = 'Same rhythm as last week';
@@ -791,19 +784,12 @@ const Home = () => {
       trendText,
       trendTone,
     };
-  }, [mySessions]);
+  }, [activityDays, mySessions]);
 
   const activeDaysWidget = useMemo(() => {
     const WEEKS = 12;
     const dayKey = (date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-    const daySessionCounts = new Map();
-    mySessions.forEach((session) => {
-      if (!session?.startedAt) return;
-      const started = new Date(session.startedAt);
-      if (Number.isNaN(started.getTime())) return;
-      const key = dayKey(started);
-      daySessionCounts.set(key, (daySessionCounts.get(key) || 0) + 1);
-    });
+    const dayCounts = countSessionsByDay(mySessions, activityDays);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -819,7 +805,7 @@ const Home = () => {
         const date = new Date(start);
         date.setDate(start.getDate() + w * 7 + d);
         const isFuture = date > today;
-        const sessions = isFuture ? 0 : (daySessionCounts.get(dayKey(date)) || 0);
+        const sessions = isFuture ? 0 : dayCount(dayCounts, date);
         if (sessions > 0) activeDaysCount += 1;
         const label = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
         days.push({
@@ -836,7 +822,7 @@ const Home = () => {
     }
 
     return { weeks, activeDaysCount, weekCount: WEEKS };
-  }, [mySessions]);
+  }, [activityDays, mySessions]);
 
   const getInitial = (value) => (value || '?').trim().charAt(0).toUpperCase() || '?';
   const liveStartedAtLabel = liveSession?.startedAt

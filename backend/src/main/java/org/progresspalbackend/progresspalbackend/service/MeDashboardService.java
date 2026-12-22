@@ -1,5 +1,7 @@
 package org.progresspalbackend.progresspalbackend.service;
 
+import java.time.ZoneId;
+import org.progresspalbackend.progresspalbackend.dto.dashboard.ActivityDayDto;
 import jakarta.annotation.Nullable;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +49,16 @@ public class MeDashboardService {
     private final SessionRepository sessionRepo;
     private final ActivityTypeRepository typeRepo;
     private final UserRepository userRepo;
+
+    /** The last year's days with sessions, for streaks and the activity grid. */
+    @Transactional
+    public List<ActivityDayDto> getMyActivityDays(UUID userId, @Nullable String zoneName) {
+        ZoneId zone = ActivityDays.zone(zoneName);
+        Instant from = Instant.now().minus(Duration.ofDays(367));
+        return ActivityDays.countByDay(sessionRepo.findStartTimesSince(userId, from), zone).entrySet().stream()
+                .map(day -> new ActivityDayDto(day.getKey(), day.getValue()))
+                .toList();
+    }
 
     @Transactional
     public MeDashboardSummaryDto getMyDashboardSummary(UUID userId,

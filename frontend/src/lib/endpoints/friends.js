@@ -16,6 +16,7 @@ export async function getUserProfile(userId, targetUserId) {
   try {
     const { data } = await client.get(`/users/${targetUserId}/profile`, {
       headers: authHeaders(userId),
+      params: { zone: Intl.DateTimeFormat().resolvedOptions().timeZone },
     });
     return data;
   } catch (error) {
