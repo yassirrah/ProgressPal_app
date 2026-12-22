@@ -1,3 +1,6 @@
+import { countSessionsByDay, getCurrentStreak } from './homeHelpers';
+import { getElapsedSeconds } from './sessionTime';
+
 export const isSessionPaused = (item) => Boolean(item?.paused ?? (item?.pausedAt && !item?.endedAt));
 export const isSessionOngoing = (item) => Boolean(item?.ongoing ?? (!item?.endedAt && !isSessionPaused(item)));
 export const isPrivateVisibility = (item) => String(item?.visibility || '').toUpperCase() === 'PRIVATE';
@@ -156,4 +159,122 @@ export const getSuggestedFriendSignal = (candidate) => {
       return value && lower !== 'new to your network' && lower !== 'suggested for you';
     });
   return reason || '';
+};
+
+export const formatRelativeTime = (value, now) => {
+  const ts = new Date(value).getTime();
+  const diffSeconds = Math.max(0, Math.floor((now - ts) / 1000));
+  if (diffSeconds < 60) return `${diffSeconds}s ago`;
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays}d ago`;
+};
+
+export const formatMetric = (item) => {
+  if (item.metricValue == null) return null;
+  const label = item.metricLabel || 'units';
+  return `${item.metricValue} ${label}`;
+};
+
+export const formatMetricPill = (item) => {
+  const metricText = formatMetric(item);
+  if (!metricText) return null;
+  const label = (item.metricLabel || '').toLowerCase();
+  if (label === 'game' || label === 'games') {
+    return `${item.metricValue} ${label} played`;
+  }
+  return metricText;
+};
+
+export const getActivityIconKey = (activityName) => {
+  const value = (activityName || '').toLowerCase();
+  if (value.includes('study') || value.includes('read') || value.includes('learn')) return 'study';
+  if (value.includes('gym') || value.includes('workout') || value.includes('fitness')) return 'fitness';
+  if (value.includes('chess')) return 'chess';
+  if (value.includes('code') || value.includes('program') || value.includes('dev')) return 'coding';
+  if (value.includes('run') || value.includes('jog')) return 'run';
+  if (value.includes('write')) return 'write';
+  return 'default';
+};
+
+/** The numbers in the feed's left column, worked out from your own sessions. */
+export const getSidebarStats = ({ mySessions, mySessionTotal, activityDays, now }) => {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const nowMs = now;
+  const sevenDaysAgo = nowMs - (7 * dayMs);
+  const fourteenDaysAgo = nowMs - (14 * dayMs);
+  const recentActiveDayKeys = new Set();
+
+  let sessionsLast7 = 0;
+  let sessionsPrev7 = 0;
+  let visibleDurationLast7 = 0;
+  let liveStatus = 'Offline';
+
+  mySessions.forEach((session) => {
+    if (!session?.startedAt) return;
+    const startedMs = new Date(session.startedAt).getTime();
+    if (Number.isNaN(startedMs)) return;
+
+    const started = new Date(startedMs);
+    const dayKey = `${started.getFullYear()}-${started.getMonth() + 1}-${started.getDate()}`;
+    if (startedMs >= sevenDaysAgo) {
+      sessionsLast7 += 1;
+      recentActiveDayKeys.add(dayKey);
+      visibleDurationLast7 += getElapsedSeconds(session, now);
+    } else if (startedMs >= fourteenDaysAgo) {
+      sessionsPrev7 += 1;
+    }
+
+    if (isSessionPaused(session)) {
+      liveStatus = 'Paused now';
+    } else if (isSessionOngoing(session) && liveStatus !== 'Paused now') {
+      liveStatus = 'Live now';
+    }
+  });
+
+  const streak = getCurrentStreak(countSessionsByDay(mySessions, activityDays));
+
+  const trendDelta = sessionsLast7 - sessionsPrev7;
+  let trendText = 'Same rhythm as last week';
+  let trendTone = 'neutral';
+  if (trendDelta > 0) {
+    trendText = `${trendDelta} more sessions than last week`;
+    trendTone = 'up';
+  } else if (trendDelta < 0) {
+    trendText = `${Math.abs(trendDelta)} fewer sessions than last week`;
+    trendTone = 'down';
+  }
+
+  return {
+    totalSessions: mySessionTotal,
+    sessionsLast7,
+    activeDaysLast7: recentActiveDayKeys.size,
+    visibleDurationLast7,
+    streak,
+    trendText,
+    trendTone,
+    liveStatus,
+  };
+};
+
+/** Everything the comment button and the panel need to know about one session's comments. */
+export const getCommentsViewState = (item, comments) => {
+  const loaded = comments.commentsBySession[item.id];
+  const hasLoaded = Array.isArray(loaded);
+  const list = hasLoaded ? loaded : [];
+  const count = hasLoaded ? list.length : getSummaryCount(item.commentCount);
+  const isComposerOpen = Boolean(comments.commentComposerOpenBySession[item.id]);
+  const canToggle = hasLoaded && count > 0;
+  const isCollapsed = canToggle && Boolean(comments.commentCollapsedBySession[item.id]);
+  const buttonLabel = canToggle
+    ? (isCollapsed ? 'Expand comments' : 'Collapse comments')
+    : (count > 0 ? 'Open comments' : (isComposerOpen ? 'Hide comment form' : 'Add comment'));
+  const hasContent = isComposerOpen
+    || Boolean(comments.commentLoadingBySession[item.id])
+    || Boolean(comments.commentErrorBySession[item.id])
+    || (hasLoaded && count > 0);
+  return { list, count, isComposerOpen, canToggle, isCollapsed, buttonLabel, hasContent };
 };
