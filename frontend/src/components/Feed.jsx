@@ -664,20 +664,7 @@ const Feed = () => {
     String(outgoingJoinRequestsBySession[sessionId]?.status || '').toUpperCase()
   );
 
-  const getRoomParticipantCount = (item) => {
-    const raw = Number(
-      item?.roomParticipantsCount
-      ?? item?.participantsCount
-      ?? item?.participantCount
-      ?? item?.roomMemberCount
-      ?? item?.liveParticipantCount
-      ?? item?.liveParticipantsCount
-      ?? item?.acceptedParticipantsCount
-      ?? 1,
-    );
-    if (!Number.isFinite(raw)) return 1;
-    return Math.max(1, Math.floor(raw));
-  };
+  const getRoomParticipantCount = (item) => item?.participantCount ?? 1;
 
   const handleSubmitJoinRequest = async (item) => {
     if (!currentUser?.id || !item?.id) return;
