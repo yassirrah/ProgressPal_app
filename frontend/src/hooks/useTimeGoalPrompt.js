@@ -11,6 +11,8 @@ export default function useTimeGoalPrompt({
   const timeGoalPauseInFlightSessionIdRef = useRef(null);
   const onReachedRef = useRef(onReached);
   onReachedRef.current = onReached;
+  const liveSessionIdRef = useRef(liveSession?.id);
+  liveSessionIdRef.current = liveSession?.id;
 
   useEffect(() => {
     setGoalReachedPromptOpen(false);
@@ -35,20 +37,20 @@ export default function useTimeGoalPrompt({
     if (timeGoalPromptShownSessionIdsRef.current.has(sessionId)) return;
     if (timeGoalPauseInFlightSessionIdRef.current === sessionId) return;
 
-    let cancelled = false;
     timeGoalPauseInFlightSessionIdRef.current = sessionId;
 
     const pauseForGoalReached = async () => {
       try {
         setSessionError('');
         const pausedSession = await pauseSession(user.id, sessionId);
-        if (cancelled) return;
+        // This effect re-runs on every tick, so only a change of session may drop the answer.
+        if (liveSessionIdRef.current !== sessionId) return;
         setLiveSession((current) => (current?.id === pausedSession.id ? pausedSession : current));
         timeGoalPromptShownSessionIdsRef.current.add(sessionId);
         onReachedRef.current();
         setGoalReachedPromptOpen(true);
       } catch (err) {
-        if (cancelled) return;
+        if (liveSessionIdRef.current !== sessionId) return;
         setSessionError(err.message || 'Failed to update session state');
       } finally {
         if (timeGoalPauseInFlightSessionIdRef.current === sessionId) {
@@ -58,10 +60,6 @@ export default function useTimeGoalPrompt({
     };
 
     pauseForGoalReached();
-
-    return () => {
-      cancelled = true;
-    };
   }, [
     liveSession?.endedAt,
     liveSession?.goalType,
