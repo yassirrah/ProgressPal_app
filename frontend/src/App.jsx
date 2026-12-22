@@ -5,6 +5,7 @@ import AuthCallback from './components/AuthCallback';
 import Home from './components/Home';
 import Navbar from './components/Navbar';
 import PageTitle from './components/PageTitle';
+import ErrorBoundary from './components/ErrorBoundary';
 import { disablePushOnThisDevice } from './lib/push';
 import { getLiveSession, getStoredUser, sendSessionHeartbeat } from './lib/api';
 import './App.css';
@@ -233,23 +234,25 @@ function App() {
         <a className="skip-link" href="#main-content">Skip to main content</a>
         <Navbar />
         <main className="app-main" id="main-content" tabIndex={-1}>
-          <Suspense fallback={<div className="route-loading" aria-busy="true" />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/my-sessions" element={<MySessions />} />
-            <Route path="/activity-types" element={<ActivityTypes />} />
-            <Route path="/feed" element={<Feed />} />
-            <Route path="/friends" element={<Friends />} />
-            <Route path="/challenges" element={<Challenges />} />
-            <Route path="/plans" element={<Plans />} />
-            <Route path="/account" element={<Account />} />
-            <Route path="/users/:userId/profile" element={<UserProfile />} />
-            <Route path="/sessions/:sessionId/room" element={<SessionRoom />} />
-            <Route path="/auth/callback" element={<AuthCallback />} />
-            <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
-            <Route path="/signup" element={user ? <Navigate to="/" replace /> : <Signup />} />
-          </Routes>
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<div className="route-loading" aria-busy="true" />}>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/my-sessions" element={<MySessions />} />
+                <Route path="/activity-types" element={<ActivityTypes />} />
+                <Route path="/feed" element={<Feed />} />
+                <Route path="/friends" element={<Friends />} />
+                <Route path="/challenges" element={<Challenges />} />
+                <Route path="/plans" element={<Plans />} />
+                <Route path="/account" element={<Account />} />
+                <Route path="/users/:userId/profile" element={<UserProfile />} />
+                <Route path="/sessions/:sessionId/room" element={<SessionRoom />} />
+                <Route path="/auth/callback" element={<AuthCallback />} />
+                <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+                <Route path="/signup" element={user ? <Navigate to="/" replace /> : <Signup />} />
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
     </Router>
