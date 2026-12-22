@@ -1,3 +1,5 @@
+import { getElapsedSeconds } from './sessionTime';
+
 export const parseTimeTargetToMinutes = (raw) => {
   const value = String(raw || '').trim().toLowerCase();
   if (!value) return null;
@@ -172,4 +174,110 @@ export const formatRoomClock = (value) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '-';
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+};
+
+/** Time run today across your sessions, including the live one. */
+export const getTodayTotalSeconds = (mySessions, liveSession, now) => {
+  const sessions = new Map(
+    [...mySessions, ...(liveSession ? [liveSession] : [])]
+      .filter((session) => session?.id)
+      .map((session) => [session.id, session]),
+  );
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const dayStart = today.getTime();
+  const dayEnd = dayStart + (24 * 60 * 60 * 1000);
+
+  return Array.from(sessions.values()).reduce((sum, session) => {
+    if (!session?.startedAt) return sum;
+    const startedMs = new Date(session.startedAt).getTime();
+    if (Number.isNaN(startedMs) || startedMs < dayStart || startedMs >= dayEnd) return sum;
+    return sum + getElapsedSeconds(session, now);
+  }, 0);
+};
+
+/** Streak, active days and the week-on-week trend for the side rail. */
+export const getMomentumStats = (mySessions, activityDays) => {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const nowMs = Date.now();
+  const sevenDaysAgo = nowMs - (7 * dayMs);
+  const fourteenDaysAgo = nowMs - (14 * dayMs);
+  const recentActiveDayKeys = new Set();
+
+  let sessionsLast7 = 0;
+  let sessionsPrev7 = 0;
+
+  mySessions.forEach((session) => {
+    if (!session?.startedAt) return;
+    const startedMs = new Date(session.startedAt).getTime();
+    if (Number.isNaN(startedMs)) return;
+
+    const started = new Date(startedMs);
+    const dayKey = `${started.getFullYear()}-${started.getMonth() + 1}-${started.getDate()}`;
+    if (startedMs >= sevenDaysAgo) {
+      sessionsLast7 += 1;
+      recentActiveDayKeys.add(dayKey);
+    } else if (startedMs >= fourteenDaysAgo) {
+      sessionsPrev7 += 1;
+    }
+  });
+
+  const streak = getCurrentStreak(countSessionsByDay(mySessions, activityDays));
+
+  const trendDelta = sessionsLast7 - sessionsPrev7;
+  let trendText = 'Same rhythm as last week';
+  let trendTone = 'neutral';
+  if (trendDelta > 0) {
+    trendText = `${trendDelta} more sessions than last week`;
+    trendTone = 'up';
+  } else if (trendDelta < 0) {
+    trendText = `${Math.abs(trendDelta)} fewer sessions than last week`;
+    trendTone = 'down';
+  }
+
+  return {
+    streak,
+    activeDaysLast7: recentActiveDayKeys.size,
+    trendText,
+    trendTone,
+  };
+};
+
+/** The twelve-week grid of active days. */
+export const getActiveDaysWidget = (mySessions, activityDays) => {
+  const WEEKS = 12;
+  const dayKey = (date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+  const dayCounts = countSessionsByDay(mySessions, activityDays);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  // Start on the Sunday WEEKS-1 weeks before this week's Sunday.
+  const start = new Date(today);
+  start.setDate(today.getDate() - today.getDay() - (WEEKS - 1) * 7);
+
+  const weeks = [];
+  let activeDaysCount = 0;
+  for (let w = 0; w < WEEKS; w += 1) {
+    const days = [];
+    for (let d = 0; d < 7; d += 1) {
+      const date = new Date(start);
+      date.setDate(start.getDate() + w * 7 + d);
+      const isFuture = date > today;
+      const sessions = isFuture ? 0 : dayCount(dayCounts, date);
+      if (sessions > 0) activeDaysCount += 1;
+      const label = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+      days.push({
+        key: dayKey(date),
+        isFuture,
+        isToday: date.getTime() === today.getTime(),
+        level: sessions >= 3 ? 3 : sessions,
+        tooltip: isFuture
+          ? ''
+          : `${label}: ${sessions > 0 ? `${sessions} session${sessions === 1 ? '' : 's'}` : 'no sessions'}`,
+      });
+    }
+    weeks.push({ key: `week-${w}`, days });
+  }
+
+  return { weeks, activeDaysCount, weekCount: WEEKS };
 };

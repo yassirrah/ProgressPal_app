@@ -1,75 +1,46 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  createSession,
-  getActivityTypes,
-  getLiveSession,
-  getActivityDays,
-  getMySessions,
-  getStoredUser,
-  pauseSession,
-  resumeSession,
-  stopSession,
-  updateSessionGoal,
-  updateSessionProgress,
-} from '../lib/api';
+import { useEffect, useMemo, useState } from 'react';
+import { getStoredUser } from '../lib/api';
 import AppToast from './AppToast';
 import HomeContextRail from './home/HomeContextRail';
 import LiveSessionCard from './home/LiveSessionCard';
+import useHomeData from '../hooks/useHomeData';
+import useLiveGoalForm from '../hooks/useLiveGoalForm';
 import useLiveNote from '../hooks/useLiveNote';
+import useLiveSessionSync from '../hooks/useLiveSessionSync';
+import useMetricProgress from '../hooks/useMetricProgress';
+import usePauseResume from '../hooks/usePauseResume';
 import useRoomPanel from '../hooks/useRoomPanel';
+import useSessionMessages from '../hooks/useSessionMessages';
+import useStartSessionForm from '../hooks/useStartSessionForm';
+import useStopSession from '../hooks/useStopSession';
+import useTimeGoalPrompt from '../hooks/useTimeGoalPrompt';
 import RoomPanel from './home/RoomPanel';
 import SessionToolsCard from './home/SessionToolsCard';
 import FocusRhythmCard from './home/FocusRhythmCard';
 import StartSessionCard from './home/StartSessionCard';
 import GoalReachedModal from './home/GoalReachedModal';
 import SessionCompleteModal from './home/SessionCompleteModal';
-import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT, STALE_PAUSED_NOTICE_KEY } from '../lib/liveSession';
-import { countSessionsByDay, countSessionsWithinDays, dayCount, formatDurationLabel, formatNumber, formatTimeHmsFromMinutes, getCurrentStreak, getLongestStreakThisMonth, parseTimeTargetToMinutes, withoutSession } from '../lib/homeHelpers';
+import { formatTimeHmsFromMinutes, getActiveDaysWidget, getMomentumStats, getTodayTotalSeconds } from '../lib/homeHelpers';
+import { formatGoalValue, getLiveGoalView } from '../lib/liveGoal';
+import { formatClock, getElapsedSeconds } from '../lib/sessionTime';
+import { getInitial } from '../lib/text';
 
 const Home = () => {
   const user = useMemo(() => getStoredUser(), []);
-  const [activityTypes, setActivityTypes] = useState([]);
-  const [mySessions, setMySessions] = useState([]);
-  const [activityDays, setActivityDays] = useState([]);
-  const [liveSession, setLiveSession] = useState(null);
+  const {
+    activityTypes, mySessions, activityDays, liveSession, setLiveSession, loading, dashboardError, loadData,
+  } = useHomeData(user);
   const [now, setNow] = useState(Date.now());
-  const [loading, setLoading] = useState(true);
-
-  const [dashboardError, setDashboardError] = useState('');
-  const [sessionError, setSessionError] = useState('');
-  const [sessionNotice, setSessionNotice] = useState('');
   const [toast, setToast] = useState(null);
-  const [goalReachedPromptOpen, setGoalReachedPromptOpen] = useState(false);
-  const [sessionCompleteModal, setSessionCompleteModal] = useState(null);
-
-  const [stopPanelOpen, setStopPanelOpen] = useState(false);
-  const [goalPanelOpen, setGoalPanelOpen] = useState(false);
   const [sessionToolsOpen, setSessionToolsOpen] = useState(false);
-  const [savingGoal, setSavingGoal] = useState(false);
-  const [savingProgress, setSavingProgress] = useState(false);
-  const [savingPauseState, setSavingPauseState] = useState(false);
 
-  const [stopMetricValue, setStopMetricValue] = useState('');
-  const [metricProgressDraft, setMetricProgressDraft] = useState('');
-  const [liveGoalForm, setLiveGoalForm] = useState({
-    goalType: 'NONE',
-    goalTarget: '',
-    goalNote: '',
-  });
+  const {
+    sessionError, setSessionError, sessionNotice, setSessionNotice,
+  } = useSessionMessages(liveSession);
+  useLiveSessionSync({ user, liveSession, setLiveSession });
+  const messages = { setSessionError, setSessionNotice };
+  const live = { user, liveSession, setLiveSession };
 
-  const [sessionForm, setSessionForm] = useState({
-    activityTypeId: '',
-    title: '',
-    description: '',
-    visibility: 'PRIVATE',
-    notifyFriends: false,
-    goalType: 'NONE',
-    goalTarget: '',
-    goalNote: '',
-  });
-  const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
-  const [notesOpen, setNotesOpen] = useState(false);
-  const [goalEnabled, setGoalEnabled] = useState(false);
   const {
     roomPanelOpen,
     setRoomPanelOpen,
@@ -100,84 +71,6 @@ const Home = () => {
     flushNote: flushLiveNote,
     saveNote: saveSessionNote,
   } = useLiveNote({ userId: user?.id, liveSession });
-  const previousTimeGoalDoneBySessionRef = useRef(new Map());
-  const timeGoalPromptShownSessionIdsRef = useRef(new Set());
-  const timeGoalPauseInFlightSessionIdRef = useRef(null);
-
-  const consumeStalePausedNotice = useCallback((session) => {
-    if (!session?.id || !session?.paused) return;
-    try {
-      const pendingNoticeSessionId = window.sessionStorage.getItem(STALE_PAUSED_NOTICE_KEY);
-      if (String(pendingNoticeSessionId || '') !== String(session.id)) return;
-      window.sessionStorage.removeItem(STALE_PAUSED_NOTICE_KEY);
-      setSessionNotice('Session paused because ProgressPal stopped checking in for a while.');
-    } catch {
-      // Ignore storage issues and keep the session visible.
-    }
-  }, []);
-
-  const loadData = async () => {
-    setLoading(true);
-    setDashboardError('');
-
-    try {
-      const [types, live, mySessionsResponse, days] = await Promise.all([
-        user ? getActivityTypes(user.id, 'ALL', { initiator: 'Home:initialLoad' }) : Promise.resolve([]),
-        user ? getLiveSession(user.id, { initiator: 'Home:initialLoad' }) : Promise.resolve(null),
-        user ? getMySessions(user.id, { page: 0, size: 100, status: 'ALL' }, { initiator: 'Home:initialLoad' }).catch(() => ({ content: [] })) : Promise.resolve({ content: [] }),
-        user ? getActivityDays(user.id).catch(() => []) : Promise.resolve([]),
-      ]);
-
-      setActivityTypes(types);
-      setLiveSession(live);
-      setMySessions(Array.isArray(mySessionsResponse?.content) ? mySessionsResponse.content : []);
-      setActivityDays(days);
-      if (types.length > 0 && !sessionForm.activityTypeId) {
-        setSessionForm((prev) => ({ ...prev, activityTypeId: types[0].id }));
-      }
-    } catch (err) {
-      setDashboardError(err.message || 'Failed to load dashboard');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    const handleManagedLiveSessionRefresh = (event) => {
-      const detail = event?.detail || {};
-      if (detail.userId && user?.id && String(detail.userId) !== String(user.id)) return;
-      const nextSession = detail.session || null;
-      setLiveSession((current) => {
-        const changed = (
-          String(current?.id || '') !== String(nextSession?.id || '')
-          || !!current?.paused !== !!nextSession?.paused
-          || String(current?.pausedAt || '') !== String(nextSession?.pausedAt || '')
-          || String(current?.endedAt || '') !== String(nextSession?.endedAt || '')
-          || Number(current?.pausedDurationSeconds ?? 0) !== Number(nextSession?.pausedDurationSeconds ?? 0)
-        );
-        return changed ? nextSession : current;
-      });
-    };
-
-    window.addEventListener(LIVE_SESSION_REFRESHED_EVENT, handleManagedLiveSessionRefresh);
-    return () => {
-      window.removeEventListener(LIVE_SESSION_REFRESHED_EVENT, handleManagedLiveSessionRefresh);
-    };
-  }, [consumeStalePausedNotice, user?.id]);
-
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent(LIVE_SESSION_LOCAL_EVENT, {
-      detail: {
-        session: liveSession || null,
-        userId: user?.id || null,
-      },
-    }));
-  }, [liveSession, user?.id]);
 
   useEffect(() => {
     if (!liveSession?.startedAt) return;
@@ -188,78 +81,14 @@ const Home = () => {
   }, [liveSession?.startedAt]);
 
   useEffect(() => {
-    setStopMetricValue('');
-    setStopPanelOpen(false);
-    setGoalPanelOpen(false);
     setSessionToolsOpen(false);
-    setGoalReachedPromptOpen(false);
-    setMetricProgressDraft('');
-    setSessionNotice('');
-    setSessionError('');
   }, [liveSession?.id]);
-
-  useEffect(() => {
-    consumeStalePausedNotice(liveSession);
-  }, [consumeStalePausedNotice, liveSession]);
-
-  useEffect(() => {
-    if (!liveSession) {
-      setLiveGoalForm({
-        goalType: 'NONE',
-        goalTarget: '',
-        goalNote: '',
-      });
-      return;
-    }
-    const backendGoalTarget = liveSession.goalTarget == null ? null : Number(liveSession.goalTarget);
-    const displayTarget = backendGoalTarget == null
-      ? ''
-      : (liveSession.goalType === 'TIME'
-        ? formatTimeHmsFromMinutes(backendGoalTarget)
-        : formatNumber(backendGoalTarget));
-    setLiveGoalForm({
-      goalType: liveSession.goalType || 'NONE',
-      goalTarget: displayTarget,
-      goalNote: liveSession.goalNote || '',
-    });
-    setMetricProgressDraft(
-      liveSession.metricCurrentValue == null ? '' : String(liveSession.metricCurrentValue),
-    );
-  }, [liveSession]);
 
   useEffect(() => {
     if (!toast) return undefined;
     const timeoutId = window.setTimeout(() => setToast(null), toast.durationMs || 2200);
     return () => window.clearTimeout(timeoutId);
   }, [toast]);
-
-  useEffect(() => {
-    const shouldFocus = !!liveSession;
-    document.body.classList.toggle('focus-mode-active', shouldFocus);
-    return () => {
-      document.body.classList.remove('focus-mode-active');
-    };
-  }, [liveSession]);
-
-  const selectedStartActivityType = useMemo(
-    () => activityTypes.find((type) => type.id === sessionForm.activityTypeId) || null,
-    [activityTypes, sessionForm.activityTypeId],
-  );
-
-  useEffect(() => {
-    const supportsMetricGoal = selectedStartActivityType
-      && selectedStartActivityType.metricKind
-      && selectedStartActivityType.metricKind !== 'NONE';
-    if (!supportsMetricGoal && sessionForm.goalType === 'METRIC') {
-      setSessionForm((prev) => ({ ...prev, goalType: goalEnabled ? 'TIME' : 'NONE', goalTarget: '' }));
-    }
-  }, [selectedStartActivityType, sessionForm.goalType, goalEnabled]);
-
-  useEffect(() => {
-    if (sessionForm.visibility !== 'PRIVATE' || !sessionForm.notifyFriends) return;
-    setSessionForm((prev) => ({ ...prev, notifyFriends: false }));
-  }, [sessionForm.visibility, sessionForm.notifyFriends]);
-
 
   const liveSessionType = liveSession
     ? activityTypes.find((type) => type.id === liveSession.activityTypeId)
@@ -268,461 +97,82 @@ const Home = () => {
   const liveMetricLabel = liveSessionType?.metricLabel || 'metric';
   const showStopMetricInput = !!liveSession && liveMetricKind !== 'NONE';
   const isSessionPaused = !!liveSession?.paused;
-  const getElapsedDurationSeconds = useCallback((session) => {
-    if (!session?.startedAt) return 0;
-    const startedMs = new Date(session.startedAt).getTime();
-    const endMs = session.endedAt ? new Date(session.endedAt).getTime() : now;
-    const rawSeconds = Math.max(0, Math.floor((endMs - startedMs) / 1000));
-    const persistedPaused = Number(session.pausedDurationSeconds ?? 0);
-    let pausedSeconds = Number.isFinite(persistedPaused) ? persistedPaused : 0;
-    if (session.pausedAt) {
-      const pausedStartMs = new Date(session.pausedAt).getTime();
-      pausedSeconds += Math.max(0, Math.floor((endMs - pausedStartMs) / 1000));
-    }
-    return Math.max(0, rawSeconds - pausedSeconds);
-  }, [now]);
-  const hasLiveGoal = !!liveSession && liveSession.goalType && liveSession.goalType !== 'NONE';
-  const liveGoalTargetNumeric = liveSession?.goalTarget == null ? null : Number(liveSession.goalTarget);
-  const liveGoalDoneNumeric = (() => {
-    if (!liveSession || !hasLiveGoal) return null;
-    if (liveSession.goalType === 'TIME') {
-      const elapsedMinutes = getElapsedDurationSeconds(liveSession) / 60;
-      return elapsedMinutes;
-    }
-    const draftDone = Number(metricProgressDraft);
-    const metricDone = Number.isFinite(draftDone)
-      ? draftDone
-      : (liveSession.goalDone ?? liveSession.metricCurrentValue ?? liveSession.metricValue);
-    if (metricDone == null) return 0;
-    const asNumber = Number(metricDone);
-    return Number.isFinite(asNumber) ? asNumber : 0;
-  })();
-  const liveTimeGoalTargetMinutes = (
-    liveSession?.goalType === 'TIME' && Number.isFinite(liveGoalTargetNumeric)
-  )
-    ? liveGoalTargetNumeric
-    : null;
-  const liveTimeGoalDoneMinutes = (
-    liveSession?.goalType === 'TIME' && Number.isFinite(liveGoalDoneNumeric)
-  )
-    ? liveGoalDoneNumeric
-    : null;
-  const liveGoalProgressPct = (
-    hasLiveGoal
-    && liveGoalTargetNumeric
-    && liveGoalTargetNumeric > 0
-    && liveGoalDoneNumeric != null
-  )
-    ? Math.min(100, Math.max(0, (
-      liveSession?.goalType === 'TIME'
-        ? (getElapsedDurationSeconds(liveSession) / (liveGoalTargetNumeric * 60)) * 100
-        : (liveGoalDoneNumeric / liveGoalTargetNumeric) * 100
-    )))
-    : null;
-  const liveGoalRemainingNumeric = (
-    hasLiveGoal
-    && liveGoalTargetNumeric
-    && liveGoalTargetNumeric > 0
-    && liveGoalDoneNumeric != null
-  )
-    ? Math.max(0, liveGoalTargetNumeric - liveGoalDoneNumeric)
-    : null;
-  const liveGoalRemainingLabel = liveGoalRemainingNumeric == null
-    ? '-'
-    : formatGoalValue(liveGoalRemainingNumeric, liveSession?.goalType, liveMetricLabel);
-  const liveGoalTargetLabel = liveGoalTargetNumeric == null
-    ? '-'
-    : formatGoalValue(liveGoalTargetNumeric, liveSession?.goalType, liveMetricLabel);
-  const liveGoalPercentLabel = liveGoalProgressPct == null
-    ? '-'
-    : `${Number(liveGoalProgressPct.toFixed(1))}%`;
-  const liveGoalDeltaNumeric = (
-    hasLiveGoal
-    && liveGoalTargetNumeric
-    && liveGoalTargetNumeric > 0
-    && liveGoalDoneNumeric != null
-  )
-    ? (liveGoalDoneNumeric - liveGoalTargetNumeric)
-    : null;
-  const liveGoalDeltaMagnitudeLabel = liveGoalDeltaNumeric == null
-    ? '-'
-    : formatGoalValue(Math.abs(liveGoalDeltaNumeric), liveSession?.goalType, liveMetricLabel);
-  const liveGoalExceeded = liveGoalDeltaNumeric != null && liveGoalDeltaNumeric > 0.0001;
-  const liveGoalReached = liveGoalDeltaNumeric != null
-    && liveGoalDeltaNumeric <= 0.0001
-    && liveGoalDeltaNumeric >= -0.0001;
-  const liveGoalStatusSecondaryLabel = liveGoalExceeded
-    ? 'Exceeded'
-    : (liveGoalReached ? 'Status' : 'Remaining');
-  const liveGoalStatusSecondaryValue = liveGoalExceeded
-    ? liveGoalDeltaMagnitudeLabel
-    : (liveGoalReached ? 'Reached' : liveGoalRemainingLabel);
+  const liveElapsedSeconds = liveSession ? getElapsedSeconds(liveSession, now) : 0;
 
-  const formatDuration = (totalSeconds) => {
-    const safeSeconds = Math.max(0, Math.floor(totalSeconds));
-    const hours = Math.floor(safeSeconds / 3600);
-    const minutes = Math.floor((safeSeconds % 3600) / 60);
-    const seconds = safeSeconds % 60;
-    return [hours, minutes, seconds].map((n) => String(n).padStart(2, '0')).join(':');
-  };
+  const {
+    sessionForm,
+    setSessionForm,
+    moreOptionsOpen,
+    setMoreOptionsOpen,
+    notesOpen,
+    setNotesOpen,
+    goalEnabled,
+    setGoalEnabled,
+    selectedStartActivityType,
+    notesPreview,
+    handleStartSession,
+  } = useStartSessionForm({
+    user, activityTypes, onStarted: loadData, ...messages,
+  });
+  const {
+    goalPanelOpen, setGoalPanelOpen, savingGoal, liveGoalForm, setLiveGoalForm, handleSaveLiveGoal,
+  } = useLiveGoalForm({ ...live, ...messages, setToast });
+  const {
+    metricProgressDraft, setMetricProgressDraft, savingProgress, persistMetricProgress, handleAdjustMetricProgress,
+  } = useMetricProgress({
+    ...live, ...messages, liveMetricKind, liveMetricLabel, setToast,
+  });
+  const { savingPauseState, handleTogglePauseState, resumeQuietly } = usePauseResume({ ...live, ...messages, setToast });
+  const {
+    stopPanelOpen,
+    setStopPanelOpen,
+    stopMetricValue,
+    setStopMetricValue,
+    sessionCompleteModal,
+    setSessionCompleteModal,
+    handleStopSession,
+    handleStopClick,
+  } = useStopSession({
+    user,
+    liveSession,
+    activityName: liveSessionType?.name || 'Session',
+    liveMetricKind,
+    liveMetricLabel,
+    now,
+    mySessions,
+    activityDays,
+    note: liveQuickNote,
+    flushNote: flushLiveNote,
+    onStopped: loadData,
+    ...messages,
+  });
 
-  const formatLiveDuration = (session) => {
-    return formatDuration(getElapsedDurationSeconds(session));
-  };
-
-  const liveElapsedSeconds = liveSession ? getElapsedDurationSeconds(liveSession) : 0;
-  const liveTimerDisplay = liveSession ? formatLiveDuration(liveSession) : formatDuration(0);
-  const hasLiveTimeGoal = Number.isFinite(liveTimeGoalTargetMinutes) && liveTimeGoalTargetMinutes > 0;
-  const liveProgressTargetMinutes = hasLiveTimeGoal ? liveTimeGoalTargetMinutes : 25;
-  const liveProgress = Math.min(1, Math.max(0, liveElapsedSeconds / (liveProgressTargetMinutes * 60)));
-  const liveProgressLabel = hasLiveTimeGoal
-    ? `of ${formatTimeHmsFromMinutes(liveProgressTargetMinutes)} goal`
-    : 'of a 25 min focus block';
-  const liveSessionInsights = useMemo(() => {
-    const dedupedSessions = Array.from(
-      new Map(
-        [...mySessions, ...(liveSession ? [liveSession] : [])]
-          .filter((session) => session?.id)
-          .map((session) => [session.id, session]),
-      ).values(),
-    );
-    const today = new Date(now);
-    today.setHours(0, 0, 0, 0);
-    const dailyTotals = Array.from({ length: 7 }, (_, index) => {
-      const day = new Date(today);
-      day.setDate(today.getDate() - (6 - index));
-      const dayStart = day.getTime();
-      const dayEnd = dayStart + (24 * 60 * 60 * 1000);
-      const totalSeconds = dedupedSessions.reduce((sum, session) => {
-        if (!session?.startedAt) return sum;
-        const startedMs = new Date(session.startedAt).getTime();
-        if (Number.isNaN(startedMs) || startedMs < dayStart || startedMs >= dayEnd) return sum;
-        return sum + getElapsedDurationSeconds(session);
-      }, 0);
-      return {
-        key: `live-day-${index}`,
-        totalSeconds,
-        isToday: index === 6,
-      };
-    });
-    return {
-      todayTotalSeconds: dailyTotals[6]?.totalSeconds || 0,
-    };
-  }, [getElapsedDurationSeconds, liveSession, mySessions, now]);
-
-  function formatGoalValue(value, goalType, metricLabel) {
-    if (value == null || value === '') return '-';
-    const numberValue = Number(value);
-    if (!Number.isFinite(numberValue)) return String(value);
-    if (goalType === 'TIME') return formatTimeHmsFromMinutes(numberValue);
-    if (goalType === 'METRIC') return `${formatNumber(numberValue)} ${metricLabel || 'units'}`;
-    return String(numberValue);
-  }
-
-  const buildGoalPayload = ({
-    goalType, goalTarget, goalNote,
-  }) => {
-    const normalizedGoalType = goalType || 'NONE';
-    const hasTarget = goalTarget !== null && goalTarget !== undefined && String(goalTarget).trim() !== '';
-    let normalizedTarget = null;
-
-    if (normalizedGoalType !== 'NONE' && hasTarget) {
-      if (normalizedGoalType === 'TIME') {
-        const parsedMinutes = parseTimeTargetToMinutes(goalTarget);
-        if (parsedMinutes == null) {
-          throw new Error('Time target must use H:M:S or units like 5h20m1s, 20m5s, 5m');
-        }
-        normalizedTarget = parsedMinutes;
-      } else {
-        const numericTarget = Number(goalTarget);
-        normalizedTarget = numericTarget;
-      }
-    }
-
-    return {
-      goalType: normalizedGoalType,
-      goalTarget: normalizedTarget,
-      goalNote: (goalNote || '').trim() || null,
-    };
-  };
-
-  const buildGoalFeedback = (stoppedSession, fallbackMetricLabel) => {
-    const goalType = stoppedSession?.goalType || 'NONE';
-    if (goalType === 'NONE') {
-      return 'Session ended.';
-    }
-    const target = formatGoalValue(stoppedSession.goalTarget, goalType, fallbackMetricLabel);
-    const done = formatGoalValue(stoppedSession.goalDone, goalType, fallbackMetricLabel);
-    if (stoppedSession.goalAchieved === true) {
-      return `Goal achieved (${done} / ${target}).`;
-    }
-    if (stoppedSession.goalAchieved === false) {
-      return `Goal not reached (${done} / ${target}).`;
-    }
-    return `Session ended. Goal progress: ${done} / ${target}.`;
-  };
-
-  const handleStartSession = async (e) => {
-    e.preventDefault();
-    if (!user) return;
-
-    try {
-      setSessionError('');
-      setSessionNotice('');
-      const payload = {
-        activityTypeId: sessionForm.activityTypeId,
-        title: sessionForm.title,
-        description: sessionForm.description,
-        visibility: sessionForm.visibility,
-        notifyFriends: sessionForm.visibility === 'PRIVATE' ? false : !!sessionForm.notifyFriends,
-        ...buildGoalPayload(
-          goalEnabled
-            ? {
-              goalType: sessionForm.goalType,
-              goalTarget: sessionForm.goalTarget,
-              goalNote: sessionForm.goalNote,
-            }
-            : {
-              goalType: 'NONE',
-              goalTarget: null,
-              goalNote: '',
-            },
-        ),
-      };
-      await createSession(user.id, payload);
-      setSessionForm((prev) => ({
-        ...prev,
-        title: '',
-        description: '',
-        notifyFriends: false,
-        goalType: 'NONE',
-        goalTarget: '',
-        goalNote: '',
-      }));
-      setMoreOptionsOpen(false);
-      setNotesOpen(false);
-      setGoalEnabled(false);
-      await loadData();
-    } catch (err) {
-      setSessionError(err.message || 'Failed to start session');
-    }
-  };
-
-  const handleSaveLiveGoal = async () => {
-    if (!user || !liveSession) return;
-    try {
-      setSavingGoal(true);
-      setSessionError('');
-      setSessionNotice('');
-      const updated = await updateSessionGoal(
-        user.id,
-        liveSession.id,
-        buildGoalPayload(liveGoalForm),
-      );
-      setLiveSession(updated);
+  const {
+    hasLiveGoal,
+    liveGoalDoneNumeric,
+    liveTimeGoalTargetMinutes,
+    liveTimeGoalDoneMinutes,
+    liveGoalProgressPct,
+    liveGoalTargetLabel,
+    liveGoalPercentLabel,
+    liveGoalStatusSecondaryLabel,
+    liveGoalStatusSecondaryValue,
+  } = getLiveGoalView({
+    liveSession, elapsedSeconds: liveElapsedSeconds, metricProgressDraft, liveMetricLabel,
+  });
+  const { goalReachedPromptOpen, setGoalReachedPromptOpen } = useTimeGoalPrompt({
+    ...live,
+    liveTimeGoalTargetMinutes,
+    liveTimeGoalDoneMinutes,
+    setSessionError,
+    onReached: () => {
       setGoalPanelOpen(false);
-      setToast({
-        text: 'Goal updated',
-        durationMs: 1600,
-      });
-    } catch (err) {
-      setSessionError(err.message || 'Failed to update goal');
-    } finally {
-      setSavingGoal(false);
-    }
-  };
-
-  const parseMetricProgressValue = (rawValue) => {
-    const value = Number(rawValue);
-    if (!Number.isFinite(value)) return null;
-    if (value < 0) return null;
-    if (liveMetricKind === 'INTEGER' && !Number.isInteger(value)) return null;
-    return value;
-  };
-
-  const persistMetricProgress = async (rawValue, options = {}) => {
-    if (!user || !liveSession) return;
-    const { previousValue = null, withUndo = false } = options;
-    const parsed = parseMetricProgressValue(rawValue);
-    if (parsed == null) {
-      setSessionError(liveMetricKind === 'INTEGER'
-        ? `${liveMetricLabel} progress must be a non-negative whole number`
-        : `${liveMetricLabel} progress must be a non-negative number`);
-      return;
-    }
-
-    try {
-      setSavingProgress(true);
-      setSessionError('');
-      setSessionNotice('');
-      const updated = await updateSessionProgress(user.id, liveSession.id, { metricCurrentValue: parsed });
-      setLiveSession(updated);
-      setMetricProgressDraft(String(parsed));
-      setToast({
-        text: `${liveMetricLabel} progress updated.`,
-        durationMs: 2200,
-        actionLabel: withUndo ? 'Undo' : null,
-        onAction: withUndo && previousValue !== null
-          ? () => {
-            setMetricProgressDraft(String(previousValue));
-            persistMetricProgress(previousValue, { withUndo: false });
-          }
-          : null,
-      });
-    } catch (err) {
-      setSessionError(err.message || 'Failed to update metric progress');
-    } finally {
-      setSavingProgress(false);
-    }
-  };
-
-  const handleAdjustMetricProgress = async (delta) => {
-    const current = Number(metricProgressDraft || 0);
-    const safeCurrent = Number.isFinite(current) ? current : 0;
-    const next = Math.max(0, safeCurrent + delta);
-    if (next === safeCurrent) return;
-    setMetricProgressDraft(String(next));
-    await persistMetricProgress(next, { previousValue: safeCurrent, withUndo: true });
-  };
-
-  const handleStopSession = async () => {
-    if (!user || !liveSession) return;
-
-    const metricKind = liveMetricKind;
-    const liveSessionSnapshot = liveSession;
-    const fallbackDurationSeconds = getElapsedDurationSeconds(liveSessionSnapshot);
-    const activityName = liveSessionType?.name || 'Session';
-    const sessionsForSummary = mySessions.some((session) => session?.id === liveSessionSnapshot.id)
-      ? mySessions
-      : [...mySessions, liveSessionSnapshot];
-    const sessionsThisWeek = countSessionsWithinDays(sessionsForSummary, 7);
-    const dayCounts = countSessionsByDay(sessionsForSummary, activityDays);
-    const currentStreak = getCurrentStreak(dayCounts);
-    const streakBeforeSession = getCurrentStreak(withoutSession(dayCounts, liveSessionSnapshot));
-    const didStreakIncrease = currentStreak > streakBeforeSession;
-    const longestStreakThisMonth = getLongestStreakThisMonth(dayCounts);
-    const streakMilestoneText = currentStreak >= 3
-      ? (
-        currentStreak >= longestStreakThisMonth
-          ? `🔥 ${currentStreak} day streak — your longest this month`
-          : `🔥 ${currentStreak} day streak — momentum is building`
-      )
-      : '';
-    let payload = {};
-
-    if (metricKind !== 'NONE' && stopMetricValue.trim() !== '') {
-      const numericValue = Number(stopMetricValue);
-      if (!Number.isFinite(numericValue)) {
-        setSessionError('Metric value must be a valid number');
-        return;
-      }
-      if (metricKind === 'INTEGER' && !Number.isInteger(numericValue)) {
-        setSessionError('Metric value must be a whole number for INTEGER metrics');
-        return;
-      }
-      payload = { metricValue: numericValue };
-    }
-
-    try {
-      setSessionError('');
-      setSessionNotice('');
-      const noteSaved = await flushLiveNote();
-      const stopped = await stopSession(user.id, liveSession.id, payload);
-      const stoppedDurationSeconds = Number(stopped?.durationSeconds);
-      const durationSeconds = Number.isFinite(stoppedDurationSeconds) ? stoppedDurationSeconds : fallbackDurationSeconds;
       setStopPanelOpen(false);
-      setSessionNotice(buildGoalFeedback(stopped, liveMetricLabel));
-      setSessionCompleteModal({
-        sessionId: stopped?.id || liveSessionSnapshot.id,
-        activityName,
-        durationSeconds,
-        durationLabel: formatDurationLabel(durationSeconds),
-        totalTimeLabel: formatDuration(durationSeconds),
-        currentStreak,
-        currentStreakLabel: `${currentStreak} day streak`,
-        didStreakIncrease,
-        sessionsThisWeek,
-        streakMilestoneText,
-        visibility: stopped?.visibility || liveSessionSnapshot.visibility,
-        note: liveQuickNote,
-        noteSaved,
-      });
-      await loadData();
-    } catch (err) {
-      setSessionError(err.message || 'Failed to stop session');
-    }
-  };
-
-  const handleStopClick = () => {
-    if (!liveSession) return;
-    setSessionError('');
-    setStopPanelOpen(true);
-  };
-
-
-  const handleResumeFromToast = async (sessionId) => {
-    if (!user) return;
-    try {
-      setSavingPauseState(true);
-      setSessionError('');
-      setSessionNotice('');
-      const updated = await resumeSession(user.id, sessionId);
-      setLiveSession(updated);
-      setToast({
-        text: 'Resumed',
-        durationMs: 1800,
-      });
-    } catch (err) {
-      setSessionError(err.message || 'Failed to resume session');
-    } finally {
-      setSavingPauseState(false);
-    }
-  };
-
-  const handleTogglePauseState = async () => {
-    if (!user || !liveSession) return;
-    try {
-      setSavingPauseState(true);
-      setSessionError('');
-      setSessionNotice('');
-      const updated = isSessionPaused
-        ? await resumeSession(user.id, liveSession.id)
-        : await pauseSession(user.id, liveSession.id);
-      setLiveSession(updated);
-      if (isSessionPaused) {
-        setToast({
-          text: 'Resumed',
-          durationMs: 1800,
-        });
-      } else {
-        setToast({
-          text: 'Paused',
-          durationMs: 2600,
-          actionLabel: 'Resume',
-          onAction: () => handleResumeFromToast(updated.id),
-        });
-      }
-    } catch (err) {
-      setSessionError(err.message || 'Failed to update session state');
-    } finally {
-      setSavingPauseState(false);
-    }
-  };
+    },
+  });
 
   const handleResumeFromGoalReachedPrompt = async () => {
-    if (!user || !liveSession) return;
-    try {
-      setSavingPauseState(true);
-      setSessionError('');
-      setSessionNotice('');
-      const updated = await resumeSession(user.id, liveSession.id);
-      setLiveSession(updated);
-      setGoalReachedPromptOpen(false);
-    } catch (err) {
-      setSessionError(err.message || 'Failed to update session state');
-    } finally {
-      setSavingPauseState(false);
-    }
+    if (await resumeQuietly()) setGoalReachedPromptOpen(false);
   };
 
   const handleStopFromGoalReachedPrompt = () => {
@@ -732,99 +182,20 @@ const Home = () => {
     setStopPanelOpen(true);
   };
 
+  const liveTimerDisplay = formatClock(liveElapsedSeconds);
+  const hasLiveTimeGoal = Number.isFinite(liveTimeGoalTargetMinutes) && liveTimeGoalTargetMinutes > 0;
+  const liveProgressTargetMinutes = hasLiveTimeGoal ? liveTimeGoalTargetMinutes : 25;
+  const liveProgress = Math.min(1, Math.max(0, liveElapsedSeconds / (liveProgressTargetMinutes * 60)));
+  const liveProgressLabel = hasLiveTimeGoal
+    ? `of ${formatTimeHmsFromMinutes(liveProgressTargetMinutes)} goal`
+    : 'of a 25 min focus block';
+  const liveSessionInsights = useMemo(
+    () => ({ todayTotalSeconds: getTodayTotalSeconds(mySessions, liveSession, now) }),
+    [liveSession, mySessions, now],
+  );
+  const homeMomentumStats = useMemo(() => getMomentumStats(mySessions, activityDays), [activityDays, mySessions]);
+  const activeDaysWidget = useMemo(() => getActiveDaysWidget(mySessions, activityDays), [activityDays, mySessions]);
 
-  const notesPreview = (() => {
-    const value = (sessionForm.description || '').trim();
-    if (!value) return '';
-    if (value.length <= 90) return value;
-    return `${value.slice(0, 90)}...`;
-  })();
-
-  const homeMomentumStats = useMemo(() => {
-    const dayMs = 24 * 60 * 60 * 1000;
-    const nowMs = Date.now();
-    const sevenDaysAgo = nowMs - (7 * dayMs);
-    const fourteenDaysAgo = nowMs - (14 * dayMs);
-    const recentActiveDayKeys = new Set();
-
-    let sessionsLast7 = 0;
-    let sessionsPrev7 = 0;
-
-    mySessions.forEach((session) => {
-      if (!session?.startedAt) return;
-      const startedMs = new Date(session.startedAt).getTime();
-      if (Number.isNaN(startedMs)) return;
-
-      const started = new Date(startedMs);
-      const dayKey = `${started.getFullYear()}-${started.getMonth() + 1}-${started.getDate()}`;
-      if (startedMs >= sevenDaysAgo) {
-        sessionsLast7 += 1;
-        recentActiveDayKeys.add(dayKey);
-      } else if (startedMs >= fourteenDaysAgo) {
-        sessionsPrev7 += 1;
-      }
-    });
-
-    const streak = getCurrentStreak(countSessionsByDay(mySessions, activityDays));
-
-    const trendDelta = sessionsLast7 - sessionsPrev7;
-    let trendText = 'Same rhythm as last week';
-    let trendTone = 'neutral';
-    if (trendDelta > 0) {
-      trendText = `${trendDelta} more sessions than last week`;
-      trendTone = 'up';
-    } else if (trendDelta < 0) {
-      trendText = `${Math.abs(trendDelta)} fewer sessions than last week`;
-      trendTone = 'down';
-    }
-
-    return {
-      streak,
-      activeDaysLast7: recentActiveDayKeys.size,
-      trendText,
-      trendTone,
-    };
-  }, [activityDays, mySessions]);
-
-  const activeDaysWidget = useMemo(() => {
-    const WEEKS = 12;
-    const dayKey = (date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-    const dayCounts = countSessionsByDay(mySessions, activityDays);
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    // Start on the Sunday WEEKS-1 weeks before this week's Sunday.
-    const start = new Date(today);
-    start.setDate(today.getDate() - today.getDay() - (WEEKS - 1) * 7);
-
-    const weeks = [];
-    let activeDaysCount = 0;
-    for (let w = 0; w < WEEKS; w += 1) {
-      const days = [];
-      for (let d = 0; d < 7; d += 1) {
-        const date = new Date(start);
-        date.setDate(start.getDate() + w * 7 + d);
-        const isFuture = date > today;
-        const sessions = isFuture ? 0 : dayCount(dayCounts, date);
-        if (sessions > 0) activeDaysCount += 1;
-        const label = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-        days.push({
-          key: dayKey(date),
-          isFuture,
-          isToday: date.getTime() === today.getTime(),
-          level: sessions >= 3 ? 3 : sessions,
-          tooltip: isFuture
-            ? ''
-            : `${label}: ${sessions > 0 ? `${sessions} session${sessions === 1 ? '' : 's'}` : 'no sessions'}`,
-        });
-      }
-      weeks.push({ key: `week-${w}`, days });
-    }
-
-    return { weeks, activeDaysCount, weekCount: WEEKS };
-  }, [activityDays, mySessions]);
-
-  const getInitial = (value) => (value || '?').trim().charAt(0).toUpperCase() || '?';
   const liveStartedAtLabel = liveSession?.startedAt
     ? new Date(liveSession.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     : '-';
@@ -837,63 +208,6 @@ const Home = () => {
     ? `Goal: ${liveGoalPercentLabel === '-' ? 'active' : `${liveGoalPercentLabel} complete`}`
     : 'Goal: No goal set';
   const sessionToolsNotesPreview = hasLiveQuickNote ? 'Notes: added' : 'Notes: empty';
-
-  useEffect(() => {
-    const sessionId = liveSession?.id;
-    if (!sessionId || !user) return;
-    if (liveSession.goalType !== 'TIME') return;
-    if (!Number.isFinite(liveTimeGoalTargetMinutes) || liveTimeGoalTargetMinutes <= 0) return;
-    if (!Number.isFinite(liveTimeGoalDoneMinutes)) return;
-
-    const previousDone = previousTimeGoalDoneBySessionRef.current.has(sessionId)
-      ? previousTimeGoalDoneBySessionRef.current.get(sessionId)
-      : liveTimeGoalDoneMinutes;
-    const crossedThreshold = previousDone < liveTimeGoalTargetMinutes
-      && liveTimeGoalDoneMinutes >= liveTimeGoalTargetMinutes;
-    previousTimeGoalDoneBySessionRef.current.set(sessionId, liveTimeGoalDoneMinutes);
-
-    if (!crossedThreshold) return;
-    if (liveSession.paused || liveSession.endedAt) return;
-    if (timeGoalPromptShownSessionIdsRef.current.has(sessionId)) return;
-    if (timeGoalPauseInFlightSessionIdRef.current === sessionId) return;
-
-    let cancelled = false;
-    timeGoalPauseInFlightSessionIdRef.current = sessionId;
-
-    const pauseForGoalReached = async () => {
-      try {
-        setSessionError('');
-        const pausedSession = await pauseSession(user.id, sessionId);
-        if (cancelled) return;
-        setLiveSession((current) => (current?.id === pausedSession.id ? pausedSession : current));
-        timeGoalPromptShownSessionIdsRef.current.add(sessionId);
-        setGoalPanelOpen(false);
-        setStopPanelOpen(false);
-        setGoalReachedPromptOpen(true);
-      } catch (err) {
-        if (cancelled) return;
-        setSessionError(err.message || 'Failed to update session state');
-      } finally {
-        if (timeGoalPauseInFlightSessionIdRef.current === sessionId) {
-          timeGoalPauseInFlightSessionIdRef.current = null;
-        }
-      }
-    };
-
-    pauseForGoalReached();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    liveSession?.endedAt,
-    liveSession?.goalType,
-    liveSession?.id,
-    liveSession?.paused,
-    liveTimeGoalDoneMinutes,
-    liveTimeGoalTargetMinutes,
-    user,
-  ]);
 
   return (
     <div className={`home-stack${liveSession ? ' focus-mode' : ''}${liveSession && roomPanelOpen ? ' room-panel-open' : ''}${sessionCompleteModal ? ' session-complete-open' : ''}`}>
