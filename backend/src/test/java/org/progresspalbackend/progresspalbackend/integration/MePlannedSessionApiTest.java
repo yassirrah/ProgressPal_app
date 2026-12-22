@@ -88,13 +88,10 @@ class MePlannedSessionApiTest {
                 .andExpect(jsonPath("$.myStatus").value("GOING"));
 
         plannedService.sendDueReminders();
-        long reminders = notificationRepo.findAll().stream()
-                .filter(n -> n.getType().name().equals("PLANNED_SESSION_REMINDER")).count();
-        org.junit.jupiter.api.Assertions.assertEquals(1, reminders);
-        // A second sweep must not remind again.
+        // The host and the friend who is going are each reminded, and a second sweep adds nothing.
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of(host.getId(), friend.getId()), remindedUsers());
         plannedService.sendDueReminders();
-        org.junit.jupiter.api.Assertions.assertEquals(1, notificationRepo.findAll().stream()
-                .filter(n -> n.getType().name().equals("PLANNED_SESSION_REMINDER")).count());
+        org.junit.jupiter.api.Assertions.assertEquals(2, reminders().count());
 
         mvc.perform(delete("/api/me/planned-sessions/" + id).header("X-User-Id", friend.getId().toString()))
                 .andExpect(status().isForbidden());
@@ -116,6 +113,15 @@ class MePlannedSessionApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"x\",\"scheduledAt\":\"" + future + "\",\"friendIds\":[\"" + stranger.getId() + "\"]}"))
                 .andExpect(status().isForbidden());
+    }
+
+    private java.util.stream.Stream<org.progresspalbackend.progresspalbackend.domain.Notification> reminders() {
+        return notificationRepo.findAll().stream()
+                .filter(n -> n.getType().name().equals("PLANNED_SESSION_REMINDER"));
+    }
+
+    private java.util.Set<UUID> remindedUsers() {
+        return reminders().map(n -> n.getRecipient().getId()).collect(java.util.stream.Collectors.toSet());
     }
 
     private User persistUser() {

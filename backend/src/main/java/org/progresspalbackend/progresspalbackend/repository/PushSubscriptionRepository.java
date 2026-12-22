@@ -1,5 +1,6 @@
 package org.progresspalbackend.progresspalbackend.repository;
 
+import org.springframework.transaction.annotation.Transactional;
 import org.progresspalbackend.progresspalbackend.domain.PushSubscription;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -15,5 +16,7 @@ public interface PushSubscriptionRepository extends JpaRepository<PushSubscripti
 
     long deleteByEndpointAndUserId(String endpoint, UUID userId);
 
+    /** Called from the delivery thread, so it opens its own transaction. */
+    @Transactional
     long deleteByEndpoint(String endpoint);
 }

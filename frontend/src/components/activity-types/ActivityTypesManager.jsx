@@ -123,10 +123,11 @@ const ActivityTypesManager = ({
         <form onSubmit={handleTypeFormSubmit} className="activity-types-editor-form">
           <div>
             <div className="activity-type-name-head">
-              <label>Name</label>
+              <label htmlFor="activity-type-name">Name</label>
               <span className="activity-type-name-icon-preview" aria-hidden="true">{activeIconGlyph}</span>
             </div>
             <input
+              id="activity-type-name"
               type="text"
               value={activeTypeName}
               onChange={(e) => updateActiveTypeField('name', e.target.value)}
@@ -135,8 +136,8 @@ const ActivityTypesManager = ({
           </div>
 
           <div>
-            <label>Icon (optional)</label>
-            <div className="activity-type-icon-picker" role="listbox" aria-label="Activity icon picker">
+            <span className="activity-types-group-label">Icon (optional)</span>
+            <div className="activity-type-icon-picker" role="group" aria-label="Activity icon picker">
               {hasLegacyCustomIcon && (
                 <button
                   type="button"
@@ -153,6 +154,7 @@ const ActivityTypesManager = ({
                 className={`activity-type-icon-option${activeIconKey === '' && !hasLegacyCustomIcon ? ' active' : ''}`}
                 onClick={() => updateActiveTypeField('iconUrl', '')}
                 aria-label="Use default activity icon"
+                aria-pressed={activeIconKey === '' && !hasLegacyCustomIcon}
               >
                 <span aria-hidden="true">{DEFAULT_ACTIVITY_ICON}</span>
               </button>
@@ -163,6 +165,7 @@ const ActivityTypesManager = ({
                   className={`activity-type-icon-option${activeIconKey === option.key ? ' active' : ''}`}
                   onClick={() => updateActiveTypeField('iconUrl', ICON_URL_BY_KEY[option.key])}
                   aria-label={option.label}
+                  aria-pressed={activeIconKey === option.key}
                   title={option.label}
                 >
                   <span aria-hidden="true">{option.emoji}</span>
@@ -177,8 +180,8 @@ const ActivityTypesManager = ({
           </div>
 
           <div>
-            <label>Color</label>
-            <div className="activity-type-color-picker" role="radiogroup" aria-label="Activity color picker">
+            <span className="activity-types-group-label">Color</span>
+            <div className="activity-type-color-picker" role="group" aria-label="Activity color picker">
               {ACTIVITY_COLOR_OPTIONS.map((color) => (
                 <button
                   key={color}
@@ -197,8 +200,9 @@ const ActivityTypesManager = ({
           </div>
 
           <div>
-            <label>Measurement Type</label>
+            <label htmlFor="activity-type-metric-kind">Measurement Type</label>
             <select
+              id="activity-type-metric-kind"
               value={activeTypeMetricKind}
               onChange={(e) => updateActiveTypeField('metricKind', e.target.value)}
             >
@@ -213,8 +217,9 @@ const ActivityTypesManager = ({
 
           {activeTypeMetricKind !== 'NONE' && (
             <div>
-              <label>What to Track (Unit Name)</label>
+              <label htmlFor="activity-type-metric-label">What to Track (Unit Name)</label>
               <input
+                id="activity-type-metric-label"
                 type="text"
                 value={activeTypeMetricLabel}
                 onChange={(e) => updateActiveTypeField('metricLabel', e.target.value)}

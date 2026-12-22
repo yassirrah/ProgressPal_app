@@ -118,6 +118,31 @@ class MeSessionsApiTest {
     }
 
     @Test
+    void meSessions_reportsOngoingOnlyForARunningSession() throws Exception {
+        User me = persistUser();
+        ActivityType type = persistActivityType("Study");
+        sessionRepo.save(session(me, type, Visibility.PUBLIC, Instant.parse("2026-01-01T10:00:00Z"), true));
+        Session paused = session(me, type, Visibility.PUBLIC, Instant.parse("2026-01-02T10:00:00Z"), false);
+        paused.setPausedAt(Instant.parse("2026-01-02T10:05:00Z"));
+        paused.setEndedAt(null);
+        sessionRepo.save(paused);
+
+        mvc.perform(get("/api/me/sessions").header("X-User-Id", me.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].paused").value(true))
+                .andExpect(jsonPath("$.content[0].ongoing").value(false))
+                .andExpect(jsonPath("$.content[1].ongoing").value(false));
+
+        paused.setPausedAt(null);
+        sessionRepo.save(paused);
+
+        mvc.perform(get("/api/me/sessions").header("X-User-Id", me.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].ongoing").value(true))
+                .andExpect(jsonPath("$.content[1].ongoing").value(false));
+    }
+
+    @Test
     void meSessions_statusLive_returnsOnlyLiveSessions() throws Exception {
         User me = persistUser();
         ActivityType type = persistActivityType("Gym");

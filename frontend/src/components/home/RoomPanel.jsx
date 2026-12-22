@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import { formatRoomClock } from '../../lib/homeHelpers';
 import { toInitials } from '../../lib/text';
+import { imageSrc } from '../../lib/imageSrc';
 
 const RoomPanel = ({
   memberCount,
@@ -130,7 +131,7 @@ const RoomPanel = ({
                       <div className="home-room-participant-main">
                         {participant.profileImage ? (
                           <img
-                            src={participant.profileImage}
+                            src={imageSrc(participant.profileImage)}
                             alt={`${participant.username || participant.roleLabel} avatar`}
                             className="home-room-avatar"
                           />

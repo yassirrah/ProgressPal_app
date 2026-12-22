@@ -43,7 +43,6 @@ public class PlannedSessionService {
     private final UserRepository userRepo;
     private final FriendRepository friendRepo;
     private final NotificationService notificationService;
-    private final PushDeliveryService pushDeliveryService;
 
     @Transactional
     public PlannedSessionDto create(UUID hostId, PlannedSessionCreateDto dto) {
@@ -130,8 +129,7 @@ public class PlannedSessionService {
             planned.setRemindedAt(now);
             plannedRepo.save(planned);
             userRepo.findById(planned.getHostId()).ifPresent(host -> {
-                pushDeliveryService.sendToUser(host.getId(), "ProgressPal",
-                        "\"" + planned.getTitle() + "\" starts soon.", "/plans");
+                notificationService.notifyOwnPlannedSessionReminder(host, planned.getId(), planned.getTitle());
                 for (PlannedSessionInvitee invitee : inviteeRepo.findByPlannedSessionId(planned.getId())) {
                     if (invitee.getStatus() != PlannedSessionInvitee.Status.GOING) continue;
                     userRepo.findById(invitee.getUserId()).ifPresent(user ->

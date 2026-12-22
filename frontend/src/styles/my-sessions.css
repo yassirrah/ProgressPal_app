@@ -31,7 +31,7 @@
   align-items: center;
   padding: 0.5rem 1rem;
   border-radius: var(--radius-md, 8px);
-  background: var(--accent);
+  background: var(--action-primary-bg);
   color: var(--action-primary-text);
   font-weight: 600;
   font-size: 0.9rem;
@@ -39,7 +39,7 @@
 }
 
 .my-sessions-cta:hover {
-  background: var(--accent-strong, var(--accent));
+  background: var(--action-primary-hover);
   color: var(--action-primary-text);
 }
 
@@ -249,6 +249,15 @@
   margin: 0;
   color: var(--text);
   font-size: 0.9375rem;
+}
+
+.my-session-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .my-session-facts {

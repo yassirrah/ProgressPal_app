@@ -13,6 +13,7 @@ import { subscribeRoomStream } from '../lib/roomStream';
 import { toInitials } from '../lib/text';
 import StudyRoomScene from './room/StudyRoomScene';
 import '../styles/session-room.css';
+import { imageSrc } from '../lib/imageSrc';
 
 const normalizeRoomMessages = (payload) => {
   const rows = Array.isArray(payload?.content) ? payload.content : (Array.isArray(payload) ? payload : []);
@@ -95,7 +96,11 @@ const SessionRoom = () => {
         getSessionRoomMessages(user.id, sessionId, 0, 80, { initiator: 'SessionRoom:loadRoom' }),
       ]);
       setRoomState(room || null);
-      setMessages(normalizeRoomMessages(messagePage));
+      // Merge, don't replace: a pushed message can arrive while this older copy is still loading.
+      setMessages((prev) => normalizeRoomMessages([
+        ...prev.filter((entry) => String(entry.sessionId) === String(sessionId)),
+        ...normalizeRoomMessages(messagePage),
+      ]));
       setError('');
       setErrorKind('');
       setPollError('');
@@ -278,6 +283,7 @@ const SessionRoom = () => {
   const participants = Array.isArray(roomState?.participants) ? roomState.participants : [];
   const hasLiveRoomUi = Boolean(roomState);
   const roomLive = roomState?.live !== false;
+  const cameFromHome = location.state?.from === 'home';
   const routeContext = location.state?.sessionContext || {};
   const hostName = roomState?.host?.username || routeContext.hostName || 'Host';
   const activityName = roomState?.activityTypeName || routeContext.activityName || 'Session';
@@ -325,9 +331,9 @@ const SessionRoom = () => {
           <button
             type="button"
             className="session-room-back-link"
-            onClick={() => navigate('/feed')}
+            onClick={() => navigate(cameFromHome ? '/' : '/feed')}
           >
-            &larr; Feed
+            &larr; {cameFromHome ? 'Home' : 'Feed'}
           </button>
         </div>
       </div>
@@ -395,7 +401,7 @@ const SessionRoom = () => {
                       <div className="session-room-participant-main">
                         {roomState.host.profileImage ? (
                           <img
-                            src={roomState.host.profileImage}
+                            src={imageSrc(roomState.host.profileImage)}
                             alt={`${roomState.host.username || 'Host'} avatar`}
                             className="session-room-avatar"
                           />
@@ -414,7 +420,7 @@ const SessionRoom = () => {
                       <div className="session-room-participant-main">
                         {participant.profileImage ? (
                           <img
-                            src={participant.profileImage}
+                            src={imageSrc(participant.profileImage)}
                             alt={`${participant.username || 'Participant'} avatar`}
                             className="session-room-avatar"
                           />

@@ -11,8 +11,10 @@ import org.progresspalbackend.progresspalbackend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -22,21 +24,36 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class UserService {
 
+    private static final int MIN_PASSWORD_LENGTH = 8;
+    /** BCrypt only uses the first 72 bytes. */
+    private static final int MAX_PASSWORD_BYTES = 72;
+
     private final UserRepository repo;
     private final UserMapper mapper;
     private final PasswordEncoder passwordEncoder;
+    private final AvatarService avatarService;
 
+    @Transactional
     public UserDto create(UserCreateDto dto) {
-        User entity = mapper.toEntity(dto);
-        entity.setPassword(encodeRequiredPassword(dto.password()));
-        entity.setCreatedAt(Instant.now());
-        return mapper.toDto(repo.save(entity));
-    }
+        String username = dto.username().trim();
+        String email = dto.email();
+        validateNewPassword(dto.password());
+        if (repo.existsByUsernameIgnoreCase(username)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "username already exists");
+        }
+        // Login looks emails up ignoring case, so a second account differing only in case would break it.
+        if (repo.existsByEmailIgnoreCase(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "email already exists");
+        }
 
-    public List<UserDto> list() {
-        return repo.findAll().stream()
-                .map(mapper::toDto)
-                .toList();
+        User entity = mapper.toEntity(dto);
+        entity.setUsername(username);
+        entity.setPassword(passwordEncoder.encode(dto.password()));
+        entity.setCreatedAt(Instant.now());
+        entity.setProfileImage(null);
+        User saved = repo.save(entity);
+        saved.setProfileImage(avatarService.apply(saved, dto.profileImage()));
+        return mapper.toDto(repo.save(saved));
     }
 
     public List<UserSearchResultDto> searchByUsername(String query) {
@@ -50,36 +67,13 @@ public class UserService {
                 .toList();
     }
 
-    public UserDto find(UUID id) {
-        return repo.findById(id)
-                .map(mapper::toDto)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found"));
-    }
-
-    public UserDto update(UUID id, UserCreateDto dto) {
-        User existing = repo.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found"));
-
-        String previousPassword = existing.getPassword();
-        mapper.updateFromDto(dto, existing);
-        if (dto.password() == null || dto.password().isBlank()) {
-            existing.setPassword(previousPassword);
-        } else {
-            existing.setPassword(passwordEncoder.encode(dto.password()));
-        }
-        existing.setUpdatedAt(Instant.now());
-
-        return mapper.toDto(repo.save(existing));
-    }
-
     public UserDto getAccount(UUID userId) {
         return repo.findById(userId)
                 .map(mapper::toDto)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
     }
 
+    @Transactional
     public UserDto updateAccount(UUID userId, UserAccountUpdateDto dto) {
         if (dto == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Request body is required");
@@ -111,8 +105,7 @@ public class UserService {
         }
 
         if (dto.profileImage() != null) {
-            String profileImage = dto.profileImage().trim();
-            existing.setProfileImage(profileImage.isBlank() ? null : profileImage);
+            existing.setProfileImage(avatarService.apply(existing, dto.profileImage()));
         }
 
         if (dto.bio() != null) {
@@ -130,6 +123,7 @@ public class UserService {
             if (!passwordMatches(dto.currentPassword(), existing.getPassword())) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "currentPassword is invalid");
             }
+            validateNewPassword(dto.newPassword());
             existing.setPassword(passwordEncoder.encode(dto.newPassword()));
         }
 
@@ -137,11 +131,17 @@ public class UserService {
         return mapper.toDto(repo.save(existing));
     }
 
-    private String encodeRequiredPassword(String rawPassword) {
+    private void validateNewPassword(String rawPassword) {
         if (rawPassword == null || rawPassword.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "password is required");
         }
-        return passwordEncoder.encode(rawPassword);
+        if (rawPassword.length() < MIN_PASSWORD_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "password must be at least " + MIN_PASSWORD_LENGTH + " characters");
+        }
+        if (rawPassword.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "password is too long");
+        }
     }
 
     private boolean passwordMatches(String rawPassword, String storedPassword) {

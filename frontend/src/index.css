@@ -136,7 +136,7 @@ nav button {
   padding: 0.44rem 0.9rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--accent);
-  background: var(--accent);
+  background: var(--action-primary-bg);
   color: var(--action-primary-text);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
@@ -145,7 +145,7 @@ nav button {
 
 .nav-auth-signup-link:hover,
 .nav-auth-signup-link:focus-visible {
-  background: var(--accent-strong);
+  background: var(--action-primary-hover);
   border-color: var(--accent-strong);
   color: var(--action-primary-text);
 }
@@ -1246,6 +1246,11 @@ h1 {
   outline: none;
 }
 
+.home-room-chat-composer:focus-within {
+  outline: 2px solid var(--room-panel-accent);
+  outline-offset: 1px;
+}
+
 .home-room-chat-composer button {
   border: 0;
   border-left: 1px solid color-mix(in srgb, var(--room-panel-accent) 28%, var(--border));
@@ -1505,6 +1510,10 @@ h1 {
 
 .session-tools-note-save.saving {
   color: var(--accent-strong);
+}
+
+.session-tools-note-save.error {
+  color: var(--status-amber-text);
 }
 
 .session-tools-panel--notes .live-quick-note-textarea {
@@ -2707,8 +2716,8 @@ h1 {
 .feed-floating-live-pill {
   position: fixed;
   right: max(1rem, calc((100vw - 1240px) / 2 + 1rem));
-  top: clamp(7.75rem, 14vh, 10.75rem);
-  bottom: auto;
+  top: auto;
+  bottom: 1rem;
   z-index: 55;
   width: min(320px, calc(100vw - 2rem));
   border: 0.5px solid var(--border);
@@ -3132,7 +3141,8 @@ h1 {
   font-weight: var(--font-weight-medium);
 }
 
-.session-complete-reflection input {
+.session-complete-reflection textarea {
+  resize: vertical;
   min-height: 2.24rem;
   border-radius: 10px;
   border: 1px solid var(--border);
@@ -3142,7 +3152,13 @@ h1 {
   color: var(--color-text-primary);
 }
 
-.session-complete-reflection input::placeholder {
+.session-complete-reflection-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.session-complete-reflection textarea::placeholder {
   color: var(--color-text-tertiary);
 }
 

@@ -42,10 +42,16 @@ ProgressPal is a full-stack social focus and habit tracking app. Users can run l
   - Friends can request to join visible live sessions.
   - Hosts accept or reject requests from the Home room panel.
   - Accepted users can enter a dedicated room page.
+  - "Enter the library" on the live session card opens that page for the host, and for people who joined.
   - Room participants can use persisted chat.
-  - v1 transport is HTTP polling; no WebSocket delivery guarantee yet.
+  - Room updates are pushed over Server-Sent Events, with HTTP polling as the fallback.
 - Weekly focus target
   - Set a weekly hours goal on Home; progress resets each Monday (UTC) via `GET/PUT /me/weekly-target`.
+- Challenges and planned sessions
+  - Friends compete on total focus time; private sessions don't count.
+  - Plan a session, invite friends, and get a reminder shortly before it starts.
+- Web Push (optional)
+  - Needs a VAPID key pair; see `backend/env/app.dev.env.example`. Only the browsers' own push services are accepted.
 - Profiles and analytics
   - Account/profile update.
   - Visibility-aware user profiles.
@@ -101,10 +107,8 @@ Base path: `/api`.
 
 ### Users and Profiles
 
-- `GET /users`
 - `GET /users/search`
-- `GET /users/{id}`
-- `PUT /users/{id}`
+- `GET /avatars/{id}` (public; uploaded profile photos, cached by the browser)
 - `GET /users/{id}/profile`
 - `GET /users/{userId}/sessions`
 
@@ -115,6 +119,7 @@ Base path: `/api`.
 - `GET /sessions/live`
 - `PATCH /sessions/{id}/pause`
 - `PATCH /sessions/{id}/resume`
+- `PATCH /sessions/{id}/note` (owner only; notes are never returned to other users)
 - `PATCH /sessions/{id}/stop`
 - `PATCH /sessions/{id}/goal`
 - `PATCH /sessions/{id}/progress`
@@ -312,7 +317,7 @@ export VITE_KEYCLOAK_REALM="progresspal"
 export VITE_KEYCLOAK_CLIENT_ID="progresspal-frontend"
 ```
 
-If the Keycloak frontend env values are missing, the app shows the legacy auth fallback during the migration period.
+If the Keycloak frontend env values are missing, the login and signup pages show only the email and password form.
 
 ## Authentication Notes
 

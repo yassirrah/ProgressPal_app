@@ -33,9 +33,9 @@
 }
 
 .challenge-chip.is-active {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
-  color: #fff;
+  background: var(--action-primary-bg);
+  border-color: var(--action-primary-bg);
+  color: var(--action-primary-text);
 }
 
 .challenge-submit {

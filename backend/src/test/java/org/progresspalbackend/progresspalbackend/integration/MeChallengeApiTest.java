@@ -78,6 +78,17 @@ class MeChallengeApiTest {
         sessionRepo.save(session(me, type, java.time.LocalDate.now(java.time.ZoneOffset.UTC).atStartOfDay().toInstant(java.time.ZoneOffset.UTC).plusSeconds(1), 1200));
         sessionRepo.save(session(friend, type, java.time.LocalDate.now(java.time.ZoneOffset.UTC).atStartOfDay().toInstant(java.time.ZoneOffset.UTC).plusSeconds(1), 3600));
 
+        // Private time stays off the leaderboard...
+        Session secret = session(friend, type, java.time.LocalDate.now(java.time.ZoneOffset.UTC).atStartOfDay().toInstant(java.time.ZoneOffset.UTC).plusSeconds(1), 5000);
+        secret.setVisibility(Visibility.PRIVATE);
+        sessionRepo.save(secret);
+        // ...but time in a friend's room counts, although it is stored as private.
+        Session room = sessionRepo.save(session(me, type, java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(30).atStartOfDay().toInstant(java.time.ZoneOffset.UTC), 60));
+        Session inRoom = session(friend, type, java.time.LocalDate.now(java.time.ZoneOffset.UTC).atStartOfDay().toInstant(java.time.ZoneOffset.UTC).plusSeconds(1), 100);
+        inRoom.setVisibility(Visibility.PRIVATE);
+        inRoom.setHostSession(room);
+        sessionRepo.save(inRoom);
+
         String body = "{\"title\":\"Study week\",\"durationDays\":7,\"friendIds\":[\"" + friend.getId() + "\"]}";
         String response = mvc.perform(post("/api/me/challenges").header("X-User-Id", me.getId().toString())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
@@ -95,7 +106,7 @@ class MeChallengeApiTest {
         mvc.perform(post("/api/me/challenges/" + id + "/accept").header("X-User-Id", friend.getId().toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.standings[0].username").value(friend.getUsername()))
-                .andExpect(jsonPath("$.standings[0].focusSeconds").value(3600))
+                .andExpect(jsonPath("$.standings[0].focusSeconds").value(3700))
                 .andExpect(jsonPath("$.standings[0].rank").value(1))
                 .andExpect(jsonPath("$.standings[1].focusSeconds").value(1200));
 
@@ -142,7 +153,7 @@ class MeChallengeApiTest {
         Session s = new Session();
         s.setUser(user);
         s.setActivityType(type);
-        s.setVisibility(Visibility.PRIVATE);
+        s.setVisibility(Visibility.FRIENDS);
         s.setStartedAt(startedAt);
         s.setEndedAt(startedAt.plusSeconds(durationSeconds));
         s.setTitle("t");

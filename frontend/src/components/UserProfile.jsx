@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getStoredUser, getUserProfile, sendFriendRequest } from '../lib/api';
+import { imageSrc } from '../lib/imageSrc';
 
 const CHART_PALETTE = [
   'var(--chart-series-1)',
@@ -83,7 +84,7 @@ const UserProfile = () => {
   const { userId } = useParams();
   const currentUser = useMemo(() => getStoredUser(), []);
   const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [requestSending, setRequestSending] = useState(false);
   const [requestMessage, setRequestMessage] = useState('');
@@ -208,12 +209,20 @@ const UserProfile = () => {
     { label: 'Last active', value: latestSession ? formatRelativeFromNow(latestSession.startedAt) : '—' },
   ];
 
+  if (loading) {
+    return (
+      <div className="user-profile-page">
+        <p className="message-muted">Loading profile...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="user-profile-page">
       <section className="user-profile-header">
         <div className="user-profile-identity">
           {profileImage ? (
-            <img src={profileImage} alt={`${username} profile`} className="user-profile-image" />
+            <img src={imageSrc(profileImage)} alt={`${username} profile`} className="user-profile-image" />
           ) : (
             <div className="user-profile-avatar" aria-hidden="true">
               {getInitial(username)}
@@ -257,7 +266,6 @@ const UserProfile = () => {
       </section>
 
       {error && <p className="message-error">{error}</p>}
-      {loading && <p className="message-muted">Loading profile...</p>}
 
       {profile && (
         <>

@@ -14,6 +14,7 @@ import {
 import AppToast from './AppToast';
 import HomeContextRail from './home/HomeContextRail';
 import LiveSessionCard from './home/LiveSessionCard';
+import useLiveNote from '../hooks/useLiveNote';
 import useRoomPanel from '../hooks/useRoomPanel';
 import RoomPanel from './home/RoomPanel';
 import SessionToolsCard from './home/SessionToolsCard';
@@ -30,7 +31,7 @@ const Home = () => {
   const [mySessions, setMySessions] = useState([]);
   const [liveSession, setLiveSession] = useState(null);
   const [now, setNow] = useState(Date.now());
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [dashboardError, setDashboardError] = useState('');
   const [sessionError, setSessionError] = useState('');
@@ -38,7 +39,6 @@ const Home = () => {
   const [toast, setToast] = useState(null);
   const [goalReachedPromptOpen, setGoalReachedPromptOpen] = useState(false);
   const [sessionCompleteModal, setSessionCompleteModal] = useState(null);
-  const [sessionCompleteReflection, setSessionCompleteReflection] = useState('');
 
   const [stopPanelOpen, setStopPanelOpen] = useState(false);
   const [goalPanelOpen, setGoalPanelOpen] = useState(false);
@@ -49,13 +49,11 @@ const Home = () => {
 
   const [stopMetricValue, setStopMetricValue] = useState('');
   const [metricProgressDraft, setMetricProgressDraft] = useState('');
-  const [liveQuickNote, setLiveQuickNote] = useState('');
   const [liveGoalForm, setLiveGoalForm] = useState({
     goalType: 'NONE',
     goalTarget: '',
     goalNote: '',
   });
-  const [quickNoteSaveState, setQuickNoteSaveState] = useState('idle');
 
   const [sessionForm, setSessionForm] = useState({
     activityTypeId: '',
@@ -93,7 +91,13 @@ const Home = () => {
     roomAlertBadgeCount,
     openRoomPanel,
   } = useRoomPanel({ user, liveSession });
-  const sessionCompleteReflectionRef = useRef(null);
+  const {
+    note: liveQuickNote,
+    saveState: quickNoteSaveState,
+    changeNote: setLiveQuickNote,
+    flushNote: flushLiveNote,
+    saveNote: saveSessionNote,
+  } = useLiveNote({ userId: user?.id, liveSession });
   const previousTimeGoalDoneBySessionRef = useRef(new Map());
   const timeGoalPromptShownSessionIdsRef = useRef(new Set());
   const timeGoalPauseInFlightSessionIdRef = useRef(null);
@@ -201,8 +205,6 @@ const Home = () => {
         goalTarget: '',
         goalNote: '',
       });
-      setLiveQuickNote('');
-      setQuickNoteSaveState('idle');
       return;
     }
     const backendGoalTarget = liveSession.goalTarget == null ? null : Number(liveSession.goalTarget);
@@ -219,31 +221,7 @@ const Home = () => {
     setMetricProgressDraft(
       liveSession.metricCurrentValue == null ? '' : String(liveSession.metricCurrentValue),
     );
-    const noteStorageKey = `progresspal-live-note-${liveSession.id}`;
-    let persistedQuickNote = '';
-    try {
-      persistedQuickNote = window.localStorage.getItem(noteStorageKey) || '';
-    } catch {
-      persistedQuickNote = '';
-    }
-    const nextQuickNote = persistedQuickNote || liveSession.description || '';
-    setLiveQuickNote(nextQuickNote);
-    setQuickNoteSaveState(nextQuickNote ? 'saved' : 'idle');
   }, [liveSession]);
-
-  useEffect(() => {
-    if (!liveSession?.id) return undefined;
-    setQuickNoteSaveState('saving');
-    const timeoutId = window.setTimeout(() => {
-      try {
-        window.localStorage.setItem(`progresspal-live-note-${liveSession.id}`, liveQuickNote);
-      } catch {
-        // Ignore local storage write errors and keep the UI responsive.
-      }
-      setQuickNoteSaveState('saved');
-    }, 420);
-    return () => window.clearTimeout(timeoutId);
-  }, [liveQuickNote, liveSession?.id]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -626,7 +604,6 @@ const Home = () => {
           : `🔥 ${currentStreak} day streak — momentum is building`
       )
       : '';
-    const hadSessionNote = Boolean((liveQuickNote || liveSessionSnapshot.description || '').trim());
     let payload = {};
 
     if (metricKind !== 'NONE' && stopMetricValue.trim() !== '') {
@@ -645,12 +622,12 @@ const Home = () => {
     try {
       setSessionError('');
       setSessionNotice('');
+      const noteSaved = await flushLiveNote();
       const stopped = await stopSession(user.id, liveSession.id, payload);
       const stoppedDurationSeconds = Number(stopped?.durationSeconds);
       const durationSeconds = Number.isFinite(stoppedDurationSeconds) ? stoppedDurationSeconds : fallbackDurationSeconds;
       setStopPanelOpen(false);
       setSessionNotice(buildGoalFeedback(stopped, liveMetricLabel));
-      setSessionCompleteReflection('');
       setSessionCompleteModal({
         sessionId: stopped?.id || liveSessionSnapshot.id,
         activityName,
@@ -662,7 +639,9 @@ const Home = () => {
         didStreakIncrease,
         sessionsThisWeek,
         streakMilestoneText,
-        showReflectionInput: !hadSessionNote,
+        visibility: stopped?.visibility || liveSessionSnapshot.visibility,
+        note: liveQuickNote,
+        noteSaved,
       });
       await loadData();
     } catch (err) {
@@ -676,10 +655,6 @@ const Home = () => {
     setStopPanelOpen(true);
   };
 
-  const handleDismissSessionCompleteModal = () => {
-    setSessionCompleteModal(null);
-    setSessionCompleteReflection('');
-  };
 
   const handleResumeFromToast = async (sessionId) => {
     if (!user) return;
@@ -878,15 +853,6 @@ const Home = () => {
   const sessionToolsNotesPreview = hasLiveQuickNote ? 'Notes: added' : 'Notes: empty';
 
   useEffect(() => {
-    if (!sessionCompleteModal || !sessionCompleteModal.showReflectionInput) return undefined;
-    const frame = window.requestAnimationFrame(() => {
-      sessionCompleteReflectionRef.current?.focus();
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [sessionCompleteModal]);
-
-
-  useEffect(() => {
     const sessionId = liveSession?.id;
     if (!sessionId || !user) return;
     if (liveSession.goalType !== 'TIME') return;
@@ -971,6 +937,7 @@ const Home = () => {
               liveTimerDisplay={liveTimerDisplay}
               liveTrackingLabel={liveTrackingLabel}
               liveVisibilityLabel={liveVisibilityLabel}
+              libraryPath={`/sessions/${liveSession.hostSessionId || liveSession.id}/room`}
               openRoomPanel={openRoomPanel}
               roomAlertBadgeCount={roomAlertBadgeCount}
               roomPanelOpen={roomPanelOpen}
@@ -1039,6 +1006,7 @@ const Home = () => {
             <section className="home-no-live-layout">
               <StartSessionCard
                 activityTypes={activityTypes}
+                loadingTypes={loading}
                 goalEnabled={goalEnabled}
                 handleStartSession={handleStartSession}
                 moreOptionsOpen={moreOptionsOpen}
@@ -1103,10 +1071,8 @@ const Home = () => {
       {sessionCompleteModal && (
         <SessionCompleteModal
           summary={sessionCompleteModal}
-          reflectionRef={sessionCompleteReflectionRef}
-          reflection={sessionCompleteReflection}
-          onReflectionChange={setSessionCompleteReflection}
-          onDismiss={handleDismissSessionCompleteModal}
+          onSaveNote={(note) => saveSessionNote(sessionCompleteModal.sessionId, note)}
+          onDismiss={() => setSessionCompleteModal(null)}
         />
       )}
 

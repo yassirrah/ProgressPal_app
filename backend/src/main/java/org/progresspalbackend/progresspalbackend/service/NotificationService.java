@@ -143,6 +143,18 @@ public class NotificationService {
         );
     }
 
+    /** The host's own reminder. No other notification goes to the person who caused it. */
+    public void notifyOwnPlannedSessionReminder(User host, UUID plannedId, String title) {
+        deliver(
+                host,
+                host,
+                NotificationType.PLANNED_SESSION_REMINDER,
+                NotificationResourceType.PLANNED_SESSION,
+                plannedId,
+                host.getUsername() + " planned \"" + title + "\", which starts soon."
+        );
+    }
+
     public void notifySessionParticipantJoined(User recipient, User actor, UUID sessionId) {
         create(
                 recipient,
@@ -299,6 +311,15 @@ public class NotificationService {
             return;
         }
 
+        deliver(recipient, actor, type, resourceType, resourceId, message);
+    }
+
+    private void deliver(User recipient,
+                         User actor,
+                         NotificationType type,
+                         NotificationResourceType resourceType,
+                         UUID resourceId,
+                         String message) {
         Notification notification = new Notification();
         notification.setRecipient(recipient);
         notification.setActor(actor);
@@ -309,7 +330,15 @@ public class NotificationService {
         notification.setCreatedAt(Instant.now());
 
         notificationRepository.save(notification);
-        pushDeliveryService.sendToUser(recipient.getId(), "ProgressPal", message, "/");
+        pushDeliveryService.sendToUser(recipient.getId(), "ProgressPal", message, pushPath(resourceType));
+    }
+
+    /** The page a push notification opens. */
+    private static String pushPath(NotificationResourceType resourceType) {
+        if (resourceType == NotificationResourceType.PLANNED_SESSION) {
+            return "/plans";
+        }
+        return resourceType == NotificationResourceType.CHALLENGE ? "/challenges" : "/";
     }
 
     private NotificationScope normalizeScope(NotificationScope scope) {

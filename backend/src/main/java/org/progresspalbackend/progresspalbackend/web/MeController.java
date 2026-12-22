@@ -1,6 +1,7 @@
 package org.progresspalbackend.progresspalbackend.web;
 
 
+import jakarta.validation.Valid;
 import org.progresspalbackend.progresspalbackend.domain.Visibility;
 import org.progresspalbackend.progresspalbackend.config.CurrentUser;
 import org.progresspalbackend.progresspalbackend.dto.dashboard.MeDashboardByActivityTypeDto;
@@ -60,7 +61,7 @@ public class MeController {
 
     @PatchMapping("/account")
     UserDto updateAccount(Authentication authentication,
-                          @RequestBody UserAccountUpdateDto dto) {
+                          @Valid @RequestBody UserAccountUpdateDto dto) {
         UUID userId = currentUser.id(authentication);
         return userService.updateAccount(userId, dto);
     }

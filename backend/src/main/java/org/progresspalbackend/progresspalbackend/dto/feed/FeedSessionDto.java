@@ -28,4 +28,5 @@ public record FeedSessionDto(UUID id,
                              boolean likedByMe,
                              long commentCount,
                              Map<String, Long> reactionCounts,
-                             List<String> myReactions) {}
+                             List<String> myReactions,
+                             long participantCount) {}

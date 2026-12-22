@@ -30,3 +30,18 @@ export async function subscribeToPush(publicKey) {
     applicationServerKey: urlBase64ToUint8Array(publicKey),
   });
 }
+
+/**
+ * Stops this browser receiving push messages. The push service then reports the subscription as gone,
+ * and the server drops it on its next send.
+ */
+export async function disablePushOnThisDevice() {
+  if (!isPushSupported()) return;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    const subscription = await registration?.pushManager.getSubscription();
+    await subscription?.unsubscribe();
+  } catch {
+    // Push is optional, so signing out must not fail because of it.
+  }
+}

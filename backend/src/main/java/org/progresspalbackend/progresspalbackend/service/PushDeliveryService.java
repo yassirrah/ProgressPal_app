@@ -1,5 +1,8 @@
 package org.progresspalbackend.progresspalbackend.service;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Locale;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +31,9 @@ import java.util.concurrent.Executors;
 @Service
 @Slf4j
 public class PushDeliveryService {
+
+    private static final int MAX_ENDPOINT_LENGTH = 2048;
+    private static final int MAX_KEY_LENGTH = 255;
 
     private final PushProperties props;
     private final PushSubscriptionRepository repo;
@@ -66,6 +72,13 @@ public class PushDeliveryService {
         if (dto == null || dto.endpoint() == null || dto.endpoint().isBlank() || dto.keys() == null
                 || isBlank(dto.keys().p256dh()) || isBlank(dto.keys().auth())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "endpoint and keys are required");
+        }
+        if (dto.endpoint().length() > MAX_ENDPOINT_LENGTH || dto.keys().p256dh().length() > MAX_KEY_LENGTH
+                || dto.keys().auth().length() > MAX_KEY_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "endpoint or keys are too long");
+        }
+        if (!isPushServiceAddress(dto.endpoint())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "endpoint is not a supported push service");
         }
         PushSubscription sub = repo.findByEndpoint(dto.endpoint()).orElseGet(PushSubscription::new);
         sub.setUserId(userId);
@@ -118,6 +131,27 @@ public class PushDeliveryService {
         } catch (Exception ex) {
             log.debug("Push delivery failed: {}", ex.getMessage());
         }
+    }
+
+    /**
+     * The server posts to whatever address is stored, so only known push services are accepted.
+     * Otherwise any signed-in user could aim those requests at internal systems.
+     */
+    private boolean isPushServiceAddress(String endpoint) {
+        URI uri;
+        try {
+            uri = new URI(endpoint);
+        } catch (URISyntaxException ex) {
+            return false;
+        }
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null
+                || (uri.getPort() != -1 && uri.getPort() != 443)) {
+            return false;
+        }
+        String host = uri.getHost().toLowerCase(Locale.ROOT);
+        return props.allowedHosts().stream().anyMatch(allowed -> allowed.startsWith("*.")
+                ? host.endsWith(allowed.substring(1))
+                : host.equals(allowed));
     }
 
     @PreDestroy

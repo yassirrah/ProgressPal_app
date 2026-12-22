@@ -44,7 +44,7 @@
   --surface-soft: #eaeaf1;
   --text: #1b1636;
   --text-muted: #666577;
-  --text-subtle: #a09bb8;
+  --text-subtle: #6b6786;
   --color-text-primary: var(--text);
   --text-inverse: #ffffff;
   --border: #e7e7ef;
@@ -52,6 +52,7 @@
   --accent: #6d4aff;
   --accent-strong: #5530e8;
   --accent-soft: #efeaff;
+  --field-border: #8f8ba6;
   --danger: var(--color-danger-500);
 
   /* Actions: teal primary, neutral secondary, red destructive */
@@ -107,7 +108,7 @@
   --surface-soft: #271f52;
   --text: #eeeafc;
   --text-muted: #a9a3c9;
-  --text-subtle: #7c76a0;
+  --text-subtle: #8f89b3;
   --color-text-primary: var(--text);
   --text-inverse: #0e0b1f;
   --border: #2e2656;
@@ -115,9 +116,10 @@
   --accent: #a78bfa;
   --accent-strong: #c4b5fd;
   --accent-soft: rgba(167, 139, 250, 0.2);
+  --field-border: #6f67a0;
   --danger: #f87171;
-  --action-primary-bg: #7c5cff;
-  --action-primary-hover: #9277ff;
+  --action-primary-bg: #7250f5;
+  --action-primary-hover: #6a46f0;
   --action-primary-text: #ffffff;
   --action-secondary-text: var(--text);
   --action-secondary-border: var(--border);
@@ -137,7 +139,7 @@
   --tone-amber-text: #fcd34d;
   --color-background-secondary: var(--surface-muted);
   --color-text-tertiary: var(--text-subtle);
-  --room-panel-accent: #7c5cff;
+  --room-panel-accent: #7250f5;
   --room-panel-accent-text: #ffffff;
   --room-participant-badge-bg: rgba(167, 139, 250, 0.2);
   --room-participant-badge-text: #c4b5fd;
@@ -166,7 +168,7 @@
     --surface-soft: #271f52;
     --text: #eeeafc;
     --text-muted: #a9a3c9;
-    --text-subtle: #7c76a0;
+    --text-subtle: #8f89b3;
     --color-text-primary: var(--text);
     --text-inverse: #0e0b1f;
     --border: #2e2656;
@@ -174,9 +176,10 @@
     --accent: #a78bfa;
     --accent-strong: #c4b5fd;
     --accent-soft: rgba(167, 139, 250, 0.2);
+  --field-border: #6f67a0;
     --danger: #f87171;
-    --action-primary-bg: #7c5cff;
-    --action-primary-hover: #9277ff;
+    --action-primary-bg: #7250f5;
+    --action-primary-hover: #6a46f0;
     --action-primary-text: #ffffff;
     --action-secondary-text: var(--text);
     --action-secondary-border: var(--border);
@@ -196,7 +199,7 @@
     --tone-amber-text: #fcd34d;
     --color-background-secondary: var(--surface-muted);
     --color-text-tertiary: var(--text-subtle);
-    --room-panel-accent: #7c5cff;
+    --room-panel-accent: #7250f5;
     --room-panel-accent-text: #ffffff;
     --room-participant-badge-bg: rgba(167, 139, 250, 0.2);
     --room-participant-badge-text: #c4b5fd;

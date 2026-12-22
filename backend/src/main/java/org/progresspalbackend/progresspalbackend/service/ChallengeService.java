@@ -1,5 +1,6 @@
 package org.progresspalbackend.progresspalbackend.service;
 
+import org.progresspalbackend.progresspalbackend.domain.Visibility;
 import lombok.RequiredArgsConstructor;
 import org.progresspalbackend.progresspalbackend.domain.Challenge;
 import org.progresspalbackend.progresspalbackend.domain.ChallengeParticipant;
@@ -153,18 +154,19 @@ public class ChallengeService {
         Instant to = challenge.getEndsOn().plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
         Instant now = Instant.now();
 
+        List<UUID> joinedIds = participants.stream()
+                .filter(p -> p.getStatus() == ChallengeParticipantStatus.JOINED)
+                .map(ChallengeParticipant::getUserId)
+                .toList();
+        Map<UUID, Long> focusSeconds = sessionRepo.findForChallenge(joinedIds, from, to, Visibility.PRIVATE).stream()
+                .collect(Collectors.groupingBy(s -> s.getUser().getId(),
+                        Collectors.summingLong(s -> durationSeconds(s, now))));
+
         List<ChallengeStandingDto> standings = new ArrayList<>();
         for (ChallengeParticipant p : participants) {
             User u = users.get(p.getUserId());
             if (u == null) continue;
-            long seconds = 0;
-            if (p.getStatus() == ChallengeParticipantStatus.JOINED) {
-                for (Session s : sessionRepo.findByUserId(p.getUserId())) {
-                    if (!s.getStartedAt().isBefore(from) && s.getStartedAt().isBefore(to)) {
-                        seconds += durationSeconds(s, now);
-                    }
-                }
-            }
+            long seconds = focusSeconds.getOrDefault(p.getUserId(), 0L);
             standings.add(new ChallengeStandingDto(
                     u.getId(), u.getUsername(), u.getProfileImage(), p.getStatus().name(), seconds, null));
         }

@@ -54,7 +54,8 @@ html {
 
 /* Page transitions: each route's root element rises in when it mounts. */
 .app-main > * {
-  animation: page-in var(--dur-slow) var(--ease-out) both;
+  /* backwards, not both: a held transform would trap fixed overlays inside the page */
+  animation: page-in var(--dur-slow) var(--ease-out) backwards;
 }
 
 .route-loading {
@@ -272,4 +273,35 @@ details > :not(summary) {
   .friend-row-card:hover {
     transform: none;
   }
+}
+
+/* A text field is only recognisable by its edge, so the edge needs 3:1 against the page (WCAG 1.4.11). */
+:root :is(input, select, textarea):not(:focus-visible) {
+  border-color: var(--field-border);
+}
+
+/* Pointer targets of at least 24 by 24 pixels (WCAG 2.5.8). */
+:root :is(.home-link-button, .feed-user-link, .feed-profile-link) {
+  min-height: 24px;
+}
+
+/* Lets keyboard users jump past the navigation. Hidden until it has focus. */
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1000;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-text);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+#main-content:focus {
+  outline: none;
 }

@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import { formatRelativeFromNow } from '../../lib/friendsHelpers';
 
 const CircleSection = ({
+  loading,
   avatarStyleFor,
   deletingFriendId,
   friendPreviewFor,
@@ -19,7 +20,7 @@ const CircleSection = ({
       </div>
     </div>
     {friends.length === 0 ? (
-      <p className="message-muted">No friends yet. Add someone from the feed or send a request above.</p>
+      !loading && <p className="message-muted">No friends yet. Add someone from the feed or send a request above.</p>
     ) : (
       <div className="friends-list">
         {friends.map((friend) => {
@@ -82,6 +83,7 @@ const CircleSection = ({
 );
 
 CircleSection.propTypes = {
+  loading: PropTypes.bool.isRequired,
   avatarStyleFor: PropTypes.func,
   deletingFriendId: PropTypes.any,
   friendPreviewFor: PropTypes.func,

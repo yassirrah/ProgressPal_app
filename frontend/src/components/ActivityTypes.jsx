@@ -11,7 +11,7 @@ import ActivityTypesManager from './activity-types/ActivityTypesManager';
 
 const ActivityTypes = () => {
   const user = useMemo(() => getStoredUser(), []);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => Boolean(getStoredUser()));
   const [typeError, setTypeError] = useState('');
   const [typeSearch, setTypeSearch] = useState('');
   const [deletingType, setDeletingType] = useState(false);
@@ -274,7 +274,7 @@ const ActivityTypes = () => {
       {!user && <p>Please <a href="/login">login</a> to manage your activity types.</p>}
       {loading && <p>Loading...</p>}
 
-      {user && (
+      {user && !loading && (
         <ActivityTypesManager
           activeIconGlyph={activeIconGlyph}
           activeIconKey={activeIconKey}

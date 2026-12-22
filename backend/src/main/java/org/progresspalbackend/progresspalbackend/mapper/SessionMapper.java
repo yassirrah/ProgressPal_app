@@ -18,6 +18,8 @@ public interface SessionMapper {
     /* ENTITY -> DTO (flat ids) */
     @Mapping(target = "userId",         source = "user.id")
     @Mapping(target = "activityTypeId", source = "activityType.id")
+    @Mapping(target = "hostSessionId",  source = "hostSession.id")
+    @Mapping(target = "ongoing",        expression = "java(entity.isLive() && !entity.isPaused())")
     @Mapping(target = "goalDone",       expression = "java(computeGoalDone(entity))")
     @Mapping(target = "goalAchieved",   expression = "java(computeGoalAchieved(entity))")
     @Mapping(target = "likesCount",     expression = "java(0L)")
@@ -25,6 +27,7 @@ public interface SessionMapper {
     @Mapping(target = "commentCount",   expression = "java(0L)")
     @Mapping(target = "reactionCounts", expression = "java(java.util.Map.of())")
     @Mapping(target = "myReactions",    expression = "java(java.util.List.of())")
+    @Mapping(target = "participantCount", expression = "java(1L)")
     SessionDto toDto(Session entity);
 
     /* CREATE DTO -> ENTITY (relations & timestamps set elsewhere) */

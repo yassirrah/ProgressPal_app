@@ -13,6 +13,7 @@ import {
   markNotificationRead,
   searchUsersByUsername,
 } from '../lib/api';
+import { disablePushOnThisDevice } from '../lib/push';
 import {
   clearKeycloakSession,
   getKeycloakLogoutUrl,
@@ -161,7 +162,7 @@ const Navbar = () => {
     void loadNotifications();
   }, [notificationsOpen, loadNotifications]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setMenuOpen(false);
     setNotificationsOpen(false);
     setSearchOpen(false);
@@ -171,6 +172,8 @@ const Navbar = () => {
     clearStoredUser();
     clearKeycloakSession();
     if (keycloakLogoutUrl) {
+      // Leaving the page would cut the sign-out cleanup off, so give it a moment first.
+      await Promise.race([disablePushOnThisDevice(), new Promise((resolve) => { setTimeout(resolve, 2000); })]);
       window.location.assign(keycloakLogoutUrl);
       return;
     }

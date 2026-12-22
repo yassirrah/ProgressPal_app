@@ -10,7 +10,7 @@ test('host accepts a join request and chats with the joiner in the room panel', 
 
   await loginViaUi(page, host);
   await page.goto('/');
-  await page.click('.live-hero-room-button');
+  await page.getByRole('button', { name: /^Room/ }).click();
   await expect(page.locator('.home-room-panel')).toBeVisible();
 
   await page.click('.home-room-panel-tab >> text=Requests');

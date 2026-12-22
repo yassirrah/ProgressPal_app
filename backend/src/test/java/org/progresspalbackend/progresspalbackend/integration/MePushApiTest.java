@@ -65,7 +65,7 @@ class MePushApiTest {
     @Test
     void subscribeAndUnsubscribe_roundTrip_andRejectsBadPayload() throws Exception {
         User me = persistUser();
-        String body = "{\"endpoint\":\"https://push.example/abc\",\"keys\":{\"p256dh\":\"k1\",\"auth\":\"a1\"}}";
+        String body = "{\"endpoint\":\"https://fcm.googleapis.com/fcm/send/abc\",\"keys\":{\"p256dh\":\"k1\",\"auth\":\"a1\"}}";
 
         mvc.perform(post("/api/me/push/subscriptions").header("X-User-Id", me.getId().toString())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
@@ -81,9 +81,50 @@ class MePushApiTest {
                 .andExpect(status().isBadRequest());
 
         mvc.perform(delete("/api/me/push/subscriptions").header("X-User-Id", me.getId().toString())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"endpoint\":\"https://push.example/abc\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"endpoint\":\"https://fcm.googleapis.com/fcm/send/abc\"}"))
                 .andExpect(status().isNoContent());
         org.junit.jupiter.api.Assertions.assertEquals(0, pushRepo.findByUserId(me.getId()).size());
+    }
+
+    @Test
+    void subscribe_acceptsOnlyPushServiceAddresses() throws Exception {
+        User me = persistUser();
+        for (String endpoint : new String[]{
+                "http://fcm.googleapis.com/fcm/send/abc",
+                "https://127.0.0.1/internal",
+                "https://169.254.169.254/latest/meta-data",
+                "https://fcm.googleapis.com.attacker.test/x",
+                "https://fcm.googleapis.com@attacker.test/x",
+                "https://fcm.googleapis.com:8443/x",
+                "https://evilnotify.windows.com/x",
+                "not a url"}) {
+            subscribe(me, endpoint).andExpect(status().isBadRequest());
+        }
+        for (String endpoint : new String[]{
+                "https://updates.push.services.mozilla.com/wpush/v2/abc",
+                "https://web.push.apple.com/abc",
+                "https://wns2-par02p.notify.windows.com/w/?token=abc"}) {
+            subscribe(me, endpoint).andExpect(status().isNoContent());
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(3, pushRepo.findByUserId(me.getId()).size());
+    }
+
+    /** Expired subscriptions are removed from the delivery thread, outside any transaction. */
+    @Test
+    void expiredSubscription_canBeDeletedOutsideATransaction() throws Exception {
+        User me = persistUser();
+        String endpoint = "https://fcm.googleapis.com/fcm/send/gone";
+        subscribe(me, endpoint).andExpect(status().isNoContent());
+
+        pushRepo.deleteByEndpoint(endpoint);
+
+        org.junit.jupiter.api.Assertions.assertEquals(0, pushRepo.findByUserId(me.getId()).size());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions subscribe(User user, String endpoint) throws Exception {
+        String body = "{\"endpoint\":\"" + endpoint + "\",\"keys\":{\"p256dh\":\"k1\",\"auth\":\"a1\"}}";
+        return mvc.perform(post("/api/me/push/subscriptions").header("X-User-Id", user.getId().toString())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private User persistUser() {

@@ -1,13 +1,14 @@
 import PropTypes from 'prop-types';
 import { getSuggestedFriendSignal, getSuggestionAvatarTone } from '../../lib/feedHelpers';
 import { getInitial } from '../../lib/text';
+import { imageSrc } from '../../lib/imageSrc';
 
-const SuggestedFriendsCard = ({ suggestedFriends, sendingSuggestionId, onSendRequest, onOpenProfile }) => (
+const SuggestedFriendsCard = ({ suggestedFriends, loading, sendingSuggestionId, onSendRequest, onOpenProfile }) => (
     <aside className="feed-rightbar" aria-label="Suggested friends">
       <article className="feed-side-card">
         <p className="feed-side-kicker">Suggested Friends</p>
         {suggestedFriends.length === 0 ? (
-          <p className="feed-side-muted">No suggestions right now.</p>
+          <p className="feed-side-muted">{loading ? 'Loading...' : 'No suggestions right now.'}</p>
         ) : (
           <div className="feed-suggest-list">
             {suggestedFriends.map((candidate) => {
@@ -23,7 +24,7 @@ const SuggestedFriendsCard = ({ suggestedFriends, sendingSuggestionId, onSendReq
                   >
                     {candidate.profileImage ? (
                       <img
-                        src={candidate.profileImage}
+                        src={imageSrc(candidate.profileImage)}
                         alt=""
                         className="feed-suggest-avatar-image"
                         aria-hidden="true"
@@ -61,6 +62,7 @@ const SuggestedFriendsCard = ({ suggestedFriends, sendingSuggestionId, onSendReq
 );
 
 SuggestedFriendsCard.propTypes = {
+  loading: PropTypes.bool.isRequired,
   suggestedFriends: PropTypes.arrayOf(PropTypes.shape({
     userId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     username: PropTypes.string,

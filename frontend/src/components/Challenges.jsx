@@ -91,7 +91,7 @@ const Challenges = () => {
     <div className="challenges-page">
       <header className="challenges-head">
         <h1>Challenges</h1>
-        <p className="feed-side-muted">Compete with friends on total focus time.</p>
+        <p className="feed-side-muted">Compete with friends on total focus time. Private sessions don&apos;t count.</p>
       </header>
 
       {error && <p className="message-error">{error}</p>}

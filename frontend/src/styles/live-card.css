@@ -72,6 +72,24 @@
 }
 
 /* Room button */
+.live-card-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* On narrow screens the buttons move under the title instead of squeezing it. */
+.live-card-head {
+  flex-wrap: wrap;
+}
+
+/* A link, so it does not pick up the pill shape that buttons get. */
+.live-hero-room-button.live-hero-library-link {
+  border-radius: 999px;
+  text-decoration: none;
+}
+
 .live-hero-room-button {
   position: relative;
   display: inline-flex;
@@ -226,13 +244,13 @@
 }
 
 .live-card-actions .live-end-button {
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--action-primary-text);
+  border: 1px solid var(--field-border);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .live-card-actions .live-end-button:hover {
-  background: var(--accent-strong, var(--accent));
+  background: var(--surface-muted);
 }
 
 .live-card .home-subpanel {

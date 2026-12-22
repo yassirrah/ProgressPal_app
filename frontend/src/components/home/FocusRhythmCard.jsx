@@ -21,6 +21,17 @@ function loadSettings() {
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (seconds) => `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
 
+async function showSystemNotification(body) {
+  const options = { body, icon: '/favicon.svg' };
+  try {
+    new Notification('ProgressPal', options);
+  } catch {
+    // Android browsers only allow notifications through a service worker.
+    const registration = await navigator.serviceWorker?.getRegistration();
+    await registration?.showNotification('ProgressPal', options).catch(() => {});
+  }
+}
+
 /**
  * Optional Pomodoro-style rhythm: nudges the user to take a break after each focus block.
  * It never pauses the session itself, so tracked time stays under the user's control.
@@ -55,7 +66,7 @@ const FocusRhythmCard = ({ sessionId, elapsedSeconds, isPaused, onNudge }) => {
       const text = `${settings.focusMin} minutes of focus done. Take a ${settings.breakMin} minute break!`;
       onNudge(text);
       if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-        new Notification('ProgressPal', { body: text, icon: '/favicon.svg' });
+        void showSystemNotification(text);
       }
     }
   }, [completedBlocks, settings, isPaused, onNudge]);

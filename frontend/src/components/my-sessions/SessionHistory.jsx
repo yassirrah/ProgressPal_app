@@ -22,7 +22,7 @@ const SessionHistory = ({
       <div>
         <h2>Session history</h2>
         <p>
-          {pageData.totalElements ?? 0} sessions · page {(pageData.number ?? 0) + 1} of {Math.max(pageData.totalPages || 1, 1)}
+          {loading ? 'Loading...' : `${pageData.totalElements ?? 0} sessions · page ${(pageData.number ?? 0) + 1} of ${Math.max(pageData.totalPages || 1, 1)}`}
         </p>
       </div>
       <div className="my-sessions-history-controls">
@@ -118,11 +118,8 @@ const SessionHistory = ({
                   </span>
                 </div>
 
-                {(session.title || session.description) && (
-                  <p className="my-session-subtitle">
-                    {session.title || session.description}
-                  </p>
-                )}
+                {session.title && <p className="my-session-subtitle">{session.title}</p>}
+                {session.description && <p className="my-session-note">{session.description}</p>}
 
                 <div className="my-session-facts">
                   <div className="my-session-fact">
