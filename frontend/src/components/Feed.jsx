@@ -24,6 +24,7 @@ import SuggestedFriendsCard from './feed/SuggestedFriendsCard';
 import FeedReactions from './feed/FeedReactions';
 import { DEFAULT_EXPANDED_REPLY_LIMIT, clampFloatingTimerPosition, formatDurationCompact, getLikeSummaryState, getReplyFormKey, getReplyThreadKey, getSummaryCount, groupCommentsWithReplies, hasReplyDraftContent, isPrivateVisibility, isSessionOngoing, isSessionPaused, normalizeLiveSession } from '../lib/feedHelpers';
 import { LIVE_SESSION_LOCAL_EVENT, LIVE_SESSION_REFRESHED_EVENT } from '../lib/liveSession';
+import { imageSrc } from '../lib/imageSrc';
 
 const Feed = () => {
   const navigate = useNavigate();
@@ -402,7 +403,7 @@ const Feed = () => {
     if (showImage) {
       return (
         <img
-          src={profileImage}
+          src={imageSrc(profileImage)}
           alt=""
           className={imageClassName}
           aria-hidden="true"
@@ -921,7 +922,7 @@ const Feed = () => {
                   >
                     {item.profileImage ? (
                       <img
-                        src={item.profileImage}
+                        src={imageSrc(item.profileImage)}
                         alt=""
                         className="feed-avatar-image"
                         aria-hidden="true"
@@ -1053,7 +1054,7 @@ const Feed = () => {
                     <div className="feed-engagement-summary">
                       {item.profileImage ? (
                         <img
-                          src={item.profileImage}
+                          src={imageSrc(item.profileImage)}
                           alt=""
                           className="feed-engagement-avatar-image"
                           aria-hidden="true"

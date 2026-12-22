@@ -22,7 +22,7 @@ ProgressPal_app/
 │     │  └─ web/             REST controllers
 │     ├─ main/resources/
 │     │  ├─ application.yml
-│     │  └─ db/migration/    Flyway migrations (V1 ... V24)
+│     │  └─ db/migration/    Flyway migrations (V1 ... V25)
 │     └─ test/               integration tests (Testcontainers) and config tests
 └─ frontend/                 React 19 + Vite + Tailwind SPA
    ├─ index.html, vite.config.js, eslint.config.js, playwright.config.js

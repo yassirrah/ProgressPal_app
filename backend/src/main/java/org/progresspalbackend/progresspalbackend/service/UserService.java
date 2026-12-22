@@ -11,6 +11,7 @@ import org.progresspalbackend.progresspalbackend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
@@ -30,7 +31,9 @@ public class UserService {
     private final UserRepository repo;
     private final UserMapper mapper;
     private final PasswordEncoder passwordEncoder;
+    private final AvatarService avatarService;
 
+    @Transactional
     public UserDto create(UserCreateDto dto) {
         String username = dto.username().trim();
         String email = dto.email();
@@ -47,7 +50,10 @@ public class UserService {
         entity.setUsername(username);
         entity.setPassword(passwordEncoder.encode(dto.password()));
         entity.setCreatedAt(Instant.now());
-        return mapper.toDto(repo.save(entity));
+        entity.setProfileImage(null);
+        User saved = repo.save(entity);
+        saved.setProfileImage(avatarService.apply(saved, dto.profileImage()));
+        return mapper.toDto(repo.save(saved));
     }
 
     public List<UserSearchResultDto> searchByUsername(String query) {
@@ -67,6 +73,7 @@ public class UserService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
     }
 
+    @Transactional
     public UserDto updateAccount(UUID userId, UserAccountUpdateDto dto) {
         if (dto == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Request body is required");
@@ -98,8 +105,7 @@ public class UserService {
         }
 
         if (dto.profileImage() != null) {
-            String profileImage = dto.profileImage().trim();
-            existing.setProfileImage(profileImage.isBlank() ? null : profileImage);
+            existing.setProfileImage(avatarService.apply(existing, dto.profileImage()));
         }
 
         if (dto.bio() != null) {

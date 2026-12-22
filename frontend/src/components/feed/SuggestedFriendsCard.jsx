@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import { getSuggestedFriendSignal, getSuggestionAvatarTone } from '../../lib/feedHelpers';
 import { getInitial } from '../../lib/text';
+import { imageSrc } from '../../lib/imageSrc';
 
 const SuggestedFriendsCard = ({ suggestedFriends, sendingSuggestionId, onSendRequest, onOpenProfile }) => (
     <aside className="feed-rightbar" aria-label="Suggested friends">
@@ -23,7 +24,7 @@ const SuggestedFriendsCard = ({ suggestedFriends, sendingSuggestionId, onSendReq
                   >
                     {candidate.profileImage ? (
                       <img
-                        src={candidate.profileImage}
+                        src={imageSrc(candidate.profileImage)}
                         alt=""
                         className="feed-suggest-avatar-image"
                         aria-hidden="true"

@@ -6,8 +6,10 @@ import {
   setStoredUser,
   updateMyAccount,
 } from '../lib/api';
+import { imageSrc } from '../lib/imageSrc';
 
 const MAX_PROFILE_IMAGE_BYTES = 2 * 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
 const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -121,7 +123,8 @@ const Account = () => {
           profileImage: initialProfileImage,
           bio: account.bio || '',
         }));
-        setProfileImageUrl(initialProfileImage.startsWith('data:image/') ? '' : initialProfileImage);
+        // An uploaded photo is not a web address the person typed, so the URL field stays empty for it.
+        setProfileImageUrl(/^https?:/.test(initialProfileImage) ? initialProfileImage : '');
         setSelectedImageFileName('');
       } catch (err) {
         setError(err.message || 'Failed to load account');
@@ -147,8 +150,8 @@ const Account = () => {
     event.target.value = '';
     if (!file) return;
 
-    if (!file.type || !file.type.startsWith('image/')) {
-      setError('Please select an image file');
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setError('Please choose a PNG, JPEG, GIF or WebP image');
       return;
     }
 
@@ -204,6 +207,7 @@ const Account = () => {
       setStoredUser(updated, getStoredAuthToken());
       setForm((prev) => ({
         ...prev,
+        profileImage: updated.profileImage || '',
         currentPassword: '',
         newPassword: '',
         confirmNewPassword: '',
@@ -233,7 +237,7 @@ const Account = () => {
             <label>Profile Photo</label>
             <div className="account-photo-row">
               {form.profileImage ? (
-                <img src={form.profileImage} alt="Profile preview" className="account-photo-preview" />
+                <img src={imageSrc(form.profileImage)} alt="Profile preview" className="account-photo-preview" />
               ) : (
                 <div className="account-photo-placeholder" aria-hidden="true">
                   {(form.username || '?').trim().charAt(0).toUpperCase() || '?'}
@@ -244,7 +248,7 @@ const Account = () => {
                   id="account-profile-file"
                   className="account-photo-file-input"
                   type="file"
-                  accept="image/*"
+                  accept={ACCEPTED_IMAGE_TYPES.join(',')}
                   onChange={onProfileImageFileChange}
                 />
                 <div className="account-photo-upload-row">
