@@ -91,10 +91,7 @@ Base path: `/api`.
 
 ### Users and Profiles
 
-- `GET /users`
 - `GET /users/search`
-- `GET /users/{id}`
-- `PUT /users/{id}`
 - `GET /users/{id}/profile`
 - `GET /users/{userId}/sessions`
 

@@ -137,6 +137,7 @@ const Signup = () => {
                     onChange={(e) => setUsername(e.target.value)}
                     autoComplete="username"
                     placeholder="how friends will find you"
+                    maxLength={50}
                     required
                   />
                 </div>
@@ -159,6 +160,8 @@ const Signup = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="new-password"
+                    minLength={8}
+                    placeholder="At least 8 characters"
                     required
                   />
                 </div>
