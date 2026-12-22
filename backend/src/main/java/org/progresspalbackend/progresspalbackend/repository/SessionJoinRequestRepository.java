@@ -8,11 +8,21 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface SessionJoinRequestRepository extends JpaRepository<SessionJoinRequest, UUID> {
+
+    @Query("""
+            select r.session.id as sessionId, count(r) as count
+            from SessionJoinRequest r
+            where r.session.id in :sessionIds and r.status = :status
+            group by r.session.id
+            """)
+    List<SessionAggregateCount> countBySessionIdsAndStatus(@Param("sessionIds") Collection<UUID> sessionIds,
+                                                           @Param("status") SessionJoinRequestStatus status);
 
     boolean existsBySession_IdAndRequester_Id(UUID sessionId, UUID requesterId);
 

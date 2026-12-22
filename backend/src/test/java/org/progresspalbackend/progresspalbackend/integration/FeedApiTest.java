@@ -1,5 +1,8 @@
 package org.progresspalbackend.progresspalbackend.integration;
 
+import org.progresspalbackend.progresspalbackend.domain.SessionJoinRequest;
+import org.progresspalbackend.progresspalbackend.domain.SessionJoinRequestStatus;
+import org.progresspalbackend.progresspalbackend.repository.SessionJoinRequestRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.progresspalbackend.progresspalbackend.domain.ActivityType;
@@ -68,6 +71,8 @@ public class FeedApiTest {
     SessionReactionRepository reactionRepo;
     @Autowired
     SessionCommentRepository commentRepo;
+    @Autowired
+    SessionJoinRequestRepository joinRequestRepo;
 
     @Autowired
     MockMvc mockMvc;
@@ -78,6 +83,7 @@ public class FeedApiTest {
     @BeforeEach
     void cleanDb() {
         reactionRepo.deleteAll();
+        joinRequestRepo.deleteAll();
         commentRepo.deleteAllInBatch();
         sessionRepo.deleteAll();
         friendRepo.deleteAll();
@@ -206,6 +212,50 @@ public class FeedApiTest {
                 .andExpect(jsonPath("$.content[1].likesCount").value(1))
                 .andExpect(jsonPath("$.content[1].likedByMe").value(false))
                 .andExpect(jsonPath("$.content[1].commentCount").value(1));
+    }
+
+    @Test
+    void feedAndMySessions_countThePeopleInTheRoom() throws Exception {
+        User viewer = persistUser();
+        User host = persistUser();
+        User guest = persistUser();
+        ActivityType type = persistActivityType("Study");
+        friendRepo.save(friendship(viewer, host));
+        Session room = sessionRepo.save(session(host, type, Visibility.PUBLIC, Instant.parse("2026-01-04T10:00:00Z")));
+        Session alone = sessionRepo.save(session(host, type, Visibility.PUBLIC, Instant.parse("2026-01-03T10:00:00Z")));
+        persistJoinRequest(room, guest, SessionJoinRequestStatus.ACCEPTED);
+        persistJoinRequest(room, viewer, SessionJoinRequestStatus.ACCEPTED);
+        persistJoinRequest(room, persistUser(), SessionJoinRequestStatus.PENDING);
+        persistJoinRequest(room, persistUser(), SessionJoinRequestStatus.LEFT);
+
+        mockMvc.perform(get("/api/feed").header("X-User-Id", viewer.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(room.getId().toString()))
+                .andExpect(jsonPath("$.content[0].participantCount").value(3))
+                .andExpect(jsonPath("$.content[1].id").value(alone.getId().toString()))
+                .andExpect(jsonPath("$.content[1].participantCount").value(1));
+
+        // A guest's own linked session reports the room they are in.
+        Session linked = session(guest, type, Visibility.PRIVATE, Instant.parse("2026-01-04T10:05:00Z"));
+        linked.setHostSession(room);
+        sessionRepo.save(linked);
+
+        mockMvc.perform(get("/api/me/sessions").header("X-User-Id", guest.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].participantCount").value(3));
+        mockMvc.perform(get("/api/me/sessions").header("X-User-Id", host.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].participantCount").value(3))
+                .andExpect(jsonPath("$.content[1].participantCount").value(1));
+    }
+
+    private void persistJoinRequest(Session session, User requester, SessionJoinRequestStatus status) {
+        SessionJoinRequest request = new SessionJoinRequest();
+        request.setSession(session);
+        request.setRequester(requester);
+        request.setStatus(status);
+        request.setCreatedAt(Instant.parse("2026-01-04T10:01:00Z"));
+        joinRequestRepo.save(request);
     }
 
     private User persistUser(){

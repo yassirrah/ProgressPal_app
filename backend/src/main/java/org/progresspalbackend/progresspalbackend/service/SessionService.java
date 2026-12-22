@@ -2,6 +2,8 @@ package org.progresspalbackend.progresspalbackend.service;
 
 import jakarta.annotation.Nullable;
 import jakarta.transaction.Transactional;
+import org.progresspalbackend.progresspalbackend.repository.SessionJoinRequestRepository;
+import org.progresspalbackend.progresspalbackend.domain.SessionJoinRequestStatus;
 import lombok.RequiredArgsConstructor;
 
 
@@ -65,6 +67,7 @@ public class SessionService {
     private final SessionFreshnessProperties sessionFreshnessProperties;
     private final SessionReactionRepository sessionReactionRepository;
     private final SessionCommentRepository sessionCommentRepository;
+    private final SessionJoinRequestRepository sessionJoinRequestRepository;
 
     public SessionDto create(SessionCreateDto dto, UUID userId) {
         if(dto.activityTypeId() == null){
@@ -332,7 +335,17 @@ public class SessionService {
         sessionReactionRepository.findReactionsByUser(sessionIds, actorUserId, ReactionType.EXTRAS).forEach(row ->
                 myReactions.computeIfAbsent(row.getSessionId(), id -> new ArrayList<>()).add(row.getType().name()));
 
-        return new SessionSocialSummaries(likesCounts, likedSessionIds, commentCounts, reactionCounts, myReactions);
+        // A participant's own session points at the host session whose room they are in.
+        Map<UUID, Long> guestCounts = toCountMap(sessionJoinRequestRepository.countBySessionIdsAndStatus(
+                sessions.stream().map(SessionService::roomIdOf).distinct().toList(),
+                SessionJoinRequestStatus.ACCEPTED
+        ));
+
+        return new SessionSocialSummaries(likesCounts, likedSessionIds, commentCounts, reactionCounts, myReactions, guestCounts);
+    }
+
+    private static UUID roomIdOf(Session session) {
+        return session.getHostSession() != null ? session.getHostSession().getId() : session.getId();
     }
 
     private Map<UUID, Long> toCountMap(List<SessionAggregateCount> counts) {
@@ -346,7 +359,8 @@ public class SessionService {
                 summaries.likedByMe(session.getId()),
                 summaries.commentCount(session.getId()),
                 summaries.reactionCounts(session.getId()),
-                summaries.myReactions(session.getId())
+                summaries.myReactions(session.getId()),
+                summaries.participantCount(session)
         );
     }
 
@@ -377,7 +391,8 @@ public class SessionService {
                 summaries.likedByMe(sessionId),
                 summaries.commentCount(sessionId),
                 summaries.reactionCounts(sessionId),
-                summaries.myReactions(sessionId)
+                summaries.myReactions(sessionId),
+                summaries.participantCount(session)
         );
     }
 
@@ -385,9 +400,14 @@ public class SessionService {
                                           Set<UUID> likedSessionIds,
                                           Map<UUID, Long> commentCounts,
                                           Map<UUID, Map<String, Long>> reactionCounts,
-                                          Map<UUID, List<String>> myReactions) {
+                                          Map<UUID, List<String>> myReactions,
+                                          Map<UUID, Long> guestCounts) {
         static SessionSocialSummaries empty() {
-            return new SessionSocialSummaries(Map.of(), Set.of(), Map.of(), Map.of(), Map.of());
+            return new SessionSocialSummaries(Map.of(), Set.of(), Map.of(), Map.of(), Map.of(), Map.of());
+        }
+
+        long participantCount(Session session) {
+            return 1 + guestCounts.getOrDefault(roomIdOf(session), 0L);
         }
 
         Map<String, Long> reactionCounts(UUID sessionId) {

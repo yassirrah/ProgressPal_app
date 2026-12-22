@@ -27,6 +27,7 @@ public interface SessionMapper {
     @Mapping(target = "commentCount",   expression = "java(0L)")
     @Mapping(target = "reactionCounts", expression = "java(java.util.Map.of())")
     @Mapping(target = "myReactions",    expression = "java(java.util.List.of())")
+    @Mapping(target = "participantCount", expression = "java(1L)")
     SessionDto toDto(Session entity);
 
     /* CREATE DTO -> ENTITY (relations & timestamps set elsewhere) */
