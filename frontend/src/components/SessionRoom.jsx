@@ -95,7 +95,11 @@ const SessionRoom = () => {
         getSessionRoomMessages(user.id, sessionId, 0, 80, { initiator: 'SessionRoom:loadRoom' }),
       ]);
       setRoomState(room || null);
-      setMessages(normalizeRoomMessages(messagePage));
+      // Merge, don't replace: a pushed message can arrive while this older copy is still loading.
+      setMessages((prev) => normalizeRoomMessages([
+        ...prev.filter((entry) => String(entry.sessionId) === String(sessionId)),
+        ...normalizeRoomMessages(messagePage),
+      ]));
       setError('');
       setErrorKind('');
       setPollError('');
@@ -278,6 +282,7 @@ const SessionRoom = () => {
   const participants = Array.isArray(roomState?.participants) ? roomState.participants : [];
   const hasLiveRoomUi = Boolean(roomState);
   const roomLive = roomState?.live !== false;
+  const cameFromHome = location.state?.from === 'home';
   const routeContext = location.state?.sessionContext || {};
   const hostName = roomState?.host?.username || routeContext.hostName || 'Host';
   const activityName = roomState?.activityTypeName || routeContext.activityName || 'Session';
@@ -325,9 +330,9 @@ const SessionRoom = () => {
           <button
             type="button"
             className="session-room-back-link"
-            onClick={() => navigate('/feed')}
+            onClick={() => navigate(cameFromHome ? '/' : '/feed')}
           >
-            &larr; Feed
+            &larr; {cameFromHome ? 'Home' : 'Feed'}
           </button>
         </div>
       </div>

@@ -34,6 +34,7 @@ ProgressPal is a full-stack social focus and habit tracking app. Users can run l
   - Friends can request to join visible live sessions.
   - Hosts accept or reject requests from the Home room panel.
   - Accepted users can enter a dedicated room page.
+  - "Enter the library" on the live session card opens that page for the host, and for people who joined.
   - Room participants can use persisted chat.
   - Room updates are pushed over Server-Sent Events, with HTTP polling as the fallback.
 - Profiles and analytics
