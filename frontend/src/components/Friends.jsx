@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   acceptFriendRequest,
   deleteFriend,
+  getFeed,
   getFriendSuggestions,
   getFriends,
   getIncomingFriendRequests,
@@ -11,7 +12,7 @@ import {
   searchUsersByUsername,
   sendFriendRequest,
 } from '../lib/api';
-import { AVATAR_TONE_STYLES } from '../lib/friendsHelpers';
+import { AVATAR_TONE_STYLES, describeLiveSession, getLiveSessionsByUser } from '../lib/friendsHelpers';
 import FriendsHeader from './friends/FriendsHeader';
 import AddFriendPanel from './friends/AddFriendPanel';
 import RequestsPanel from './friends/RequestsPanel';
@@ -22,6 +23,7 @@ const Friends = () => {
   const navigate = useNavigate();
   const user = useMemo(() => getStoredUser(), []);
   const [friends, setFriends] = useState([]);
+  const [liveSessionsByUser, setLiveSessionsByUser] = useState(() => new Map());
   const [incomingRequests, setIncomingRequests] = useState([]);
   const [suggestedFriends, setSuggestedFriends] = useState([]);
   const [friendLookup, setFriendLookup] = useState('');
@@ -47,12 +49,14 @@ const Friends = () => {
     setLoading(true);
     setError('');
     try {
-      const [friendsData, incomingData, suggestionsData] = await Promise.all([
+      const [friendsData, incomingData, suggestionsData, feed] = await Promise.all([
         getFriends(user.id),
         getIncomingFriendRequests(user.id),
         getFriendSuggestions(user.id, 8).catch(() => []),
+        getFeed(user.id, 0, 50, { initiator: 'Friends:liveStatus' }).catch(() => null),
       ]);
       setFriends(friendsData || []);
+      setLiveSessionsByUser(getLiveSessionsByUser(feed?.content));
       setIncomingRequests(incomingData || []);
       setSuggestedFriends(suggestionsData || []);
     } catch (err) {
@@ -244,16 +248,17 @@ const Friends = () => {
   };
 
   const friendPreviewFor = (friendId) => {
-    const seed = String(friendId || '').split('').reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
-    if (seed % 2 === 0) {
+    const session = liveSessionsByUser.get(friendId);
+    if (session) {
       return {
-        meta: 'Studying • 45 min session',
+        status: describeLiveSession(session),
+        isPaused: Boolean(session.paused ?? session.pausedAt),
         actionLabel: 'Join session',
         onAction: () => navigate('/feed'),
       };
     }
     return {
-      meta: 'Last active 2h ago',
+      status: '',
       actionLabel: 'View profile',
       onAction: () => navigate(`/users/${friendId}/profile`),
     };
@@ -301,10 +306,6 @@ const Friends = () => {
     if (candidate?.interactionCount > 0) {
       tags.push({ label: 'Shared momentum', type: 'goal' });
     }
-    if (tags.length === 0) {
-      tags.push({ label: 'Goal aligned', type: 'goal' });
-    }
-
     return { reasonLine, tags: tags.slice(0, 2) };
   };
 
