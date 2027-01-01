@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildTimeline,
   ensureLeadingMention,
   formatDurationCompact,
   getLikeSummaryState,
@@ -67,5 +68,35 @@ describe('labels', () => {
     expect(getSuggestedFriendSignal({ mutualFriends: 2, recentlyActive: true }))
       .toBe('2 mutual connections · Active in live sessions');
     expect(getSuggestedFriendSignal({ reasons: ['New to your network'] })).toBe('');
+  });
+});
+
+describe('buildTimeline', () => {
+  const at = (id, hour, extra = {}) => ({
+    id, startedAt: `2027-01-01T${hour}:00:00Z`, endedAt: `2027-01-01T${hour}:30:00Z`, ...extra,
+  });
+  const ids = (timeline) => timeline.items.map((item) => item.id).sort();
+
+  it('shows everything when nothing more is on the server', () => {
+    const timeline = buildTimeline([{ items: [at('a', '10')], total: 1 }, { items: [at('b', '01')], total: 1 }]);
+    expect(ids(timeline)).toEqual(['a', 'b']);
+    expect(timeline.hasMore).toBe(false);
+  });
+
+  it('holds back sessions older than the point a longer list has been loaded to', () => {
+    const timeline = buildTimeline([
+      { items: [at('a', '12'), at('b', '10')], total: 5 },
+      { items: [at('c', '11'), at('d', '02')], total: 2 },
+    ]);
+    expect(ids(timeline)).toEqual(['a', 'b', 'c']);
+    expect(timeline.hasMore).toBe(true);
+  });
+
+  it('keeps an unfinished session however old it is', () => {
+    const timeline = buildTimeline([
+      { items: [at('a', '12')], total: 5 },
+      { items: [at('live', '01', { endedAt: null })], total: 1 },
+    ]);
+    expect(ids(timeline)).toEqual(['a', 'live']);
   });
 });

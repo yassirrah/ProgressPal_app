@@ -278,3 +278,17 @@ export const getCommentsViewState = (item, comments) => {
     || (hasLoaded && count > 0);
   return { list, count, isComposerOpen, canToggle, isCollapsed, buttonLabel, hasContent };
 };
+
+/**
+ * Merges newest-first lists that may each have more on the server into one timeline. It stops at the
+ * point down to which every list is complete, so loading more only ever adds below what is shown.
+ * Unfinished sessions are always kept.
+ */
+export const buildTimeline = (sources) => {
+  const startedMs = (item) => new Date(item.startedAt).getTime();
+  const incomplete = sources.filter(({ items, total }) => items.length > 0 && items.length < total);
+  const cutoff = Math.max(-Infinity, ...incomplete.map(({ items }) => startedMs(items[items.length - 1])));
+  const all = Array.from(new Map(sources.flatMap(({ items }) => items).map((item) => [item.id, item])).values());
+  const items = all.filter((item) => !item.endedAt || startedMs(item) >= cutoff);
+  return { items, hasMore: incomplete.length > 0 || items.length < all.length };
+};
