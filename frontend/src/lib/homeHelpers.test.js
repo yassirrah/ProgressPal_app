@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   formatDurationLabel,
   formatTimeHmsFromMinutes,
+  getMomentumStats,
   normalizeRoomMessages,
   parseTimeTargetToMinutes,
 } from './homeHelpers';
@@ -36,5 +37,18 @@ describe('normalizeRoomMessages', () => {
     const early = { id: 1, createdAt: '2026-01-01T10:00:00Z' };
     expect(normalizeRoomMessages({ content: [late, early, late] })).toEqual([early, late]);
     expect(normalizeRoomMessages(null)).toEqual([]);
+  });
+});
+
+describe('getMomentumStats', () => {
+  it('counts active days over seven calendar days, not the last 168 hours', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2027, 0, 8, 12, 0));
+    // Noon to midnight covers today and six more days; the evening of the 1st is an eighth.
+    const sessions = [1, 2, 3, 4, 5, 6, 7, 8].map((day) => ({
+      startedAt: new Date(2027, 0, day, day === 1 ? 20 : 9, 0).toISOString(),
+    }));
+    expect(getMomentumStats(sessions, []).activeDaysLast7).toBe(7);
+    vi.useRealTimers();
   });
 });

@@ -1,4 +1,4 @@
-import { getElapsedSeconds } from './sessionTime';
+import { getElapsedSeconds, getStartOfLastDays } from './sessionTime';
 
 export const parseTimeTargetToMinutes = (raw) => {
   const value = String(raw || '').trim().toLowerCase();
@@ -203,6 +203,7 @@ export const getMomentumStats = (mySessions, activityDays) => {
   const sevenDaysAgo = nowMs - (7 * dayMs);
   const fourteenDaysAgo = nowMs - (14 * dayMs);
   const recentActiveDayKeys = new Set();
+  const firstRecentDay = getStartOfLastDays(nowMs, 7);
 
   let sessionsLast7 = 0;
   let sessionsPrev7 = 0;
@@ -216,7 +217,7 @@ export const getMomentumStats = (mySessions, activityDays) => {
     const dayKey = `${started.getFullYear()}-${started.getMonth() + 1}-${started.getDate()}`;
     if (startedMs >= sevenDaysAgo) {
       sessionsLast7 += 1;
-      recentActiveDayKeys.add(dayKey);
+      if (startedMs >= firstRecentDay) recentActiveDayKeys.add(dayKey);
     } else if (startedMs >= fourteenDaysAgo) {
       sessionsPrev7 += 1;
     }

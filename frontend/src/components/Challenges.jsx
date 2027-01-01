@@ -7,6 +7,7 @@ import {
   getMyChallenges,
   getStoredUser,
 } from '../lib/api';
+import { formatDateRange } from '../lib/challengeHelpers';
 
 const DURATIONS = [3, 7, 14, 30];
 
@@ -156,7 +157,7 @@ const Challenges = () => {
                 {STATE_LABEL[challenge.state] || challenge.state}
               </span>
             </div>
-            <p className="feed-side-muted">{challenge.startsOn} to {challenge.endsOn}</p>
+            <p className="feed-side-muted">{formatDateRange(challenge.startsOn, challenge.endsOn)}</p>
 
             {challenge.myStatus === 'INVITED' && (
               <div className="challenge-invite">

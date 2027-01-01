@@ -20,7 +20,7 @@ const StartSessionCard = ({
   <section className="home-card home-no-live-card home-no-live-card--hero">
     <div className="home-empty-state home-empty-state--hero">
       <div>
-        <h2>Start a focused session</h2>
+        <h1>Start a focused session</h1>
         <p className="message-muted">Choose your activity, set visibility, and begin.</p>
       </div>
     </div>

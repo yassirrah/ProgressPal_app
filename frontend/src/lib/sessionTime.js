@@ -20,3 +20,11 @@ export const formatClock = (totalSeconds) => {
   const minutes = Math.floor((seconds % 3600) / 60);
   return [hours, minutes, seconds % 60].map((value) => String(value).padStart(2, '0')).join(':');
 };
+
+/** Local midnight at the start of the last `days` calendar days, today included. */
+export const getStartOfLastDays = (now, days) => {
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - (days - 1));
+  return start.getTime();
+};
