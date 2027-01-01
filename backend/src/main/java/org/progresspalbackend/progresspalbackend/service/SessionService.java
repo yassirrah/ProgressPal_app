@@ -480,13 +480,14 @@ public class SessionService {
     public Page<SessionDto> getMySessions(UUID userId,
                                           @Nullable LocalDate from,
                                           @Nullable LocalDate to,
+                                          @Nullable String zoneName,
                                           @Nullable UUID activityTypeId,
                                           @Nullable Visibility visibility,
                                           @Nullable String status,
                                           Pageable pageable) {
         SessionQuerySupport.validateDateRange(from, to);
         SessionQuerySupport.SessionStatusFilter statusFilter = SessionQuerySupport.parseStatus(status);
-        Specification<Session> spec = SessionQuerySupport.buildMySessionsSpec(userId, from, to, activityTypeId, visibility, statusFilter);
+        Specification<Session> spec = SessionQuerySupport.buildMySessionsSpec(userId, from, to, ActivityDays.zone(zoneName), activityTypeId, visibility, statusFilter);
         Page<Session> sessions = sessionRepo.findAll(spec, pageable);
         SessionSocialSummaries summaries = loadSocialSummaries(sessions.getContent(), userId);
         return sessions.map(session -> toSessionDto(session, summaries));

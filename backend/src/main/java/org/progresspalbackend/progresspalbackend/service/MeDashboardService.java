@@ -27,7 +27,6 @@ import java.time.Duration;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -63,13 +62,16 @@ public class MeDashboardService {
     @Transactional
     public MeDashboardSummaryDto getMyDashboardSummary(UUID userId,
                                                        @Nullable LocalDate from,
-                                                       @Nullable LocalDate to) {
+                                                       @Nullable LocalDate to,
+                                                      @Nullable String zoneName) {
         SessionQuerySupport.validateDateRange(from, to);
+        ZoneId zone = ActivityDays.zone(zoneName);
 
         Specification<Session> spec = SessionQuerySupport.buildMySessionsSpec(
                 userId,
                 from,
                 to,
+                zone,
                 null,
                 null,
                 SessionQuerySupport.SessionStatusFilter.ALL
@@ -83,7 +85,7 @@ public class MeDashboardService {
         Map<UUID, Long> durationByTypeId = new HashMap<>();
 
         for (Session session : sessions) {
-            activeDays.add(session.getStartedAt().atOffset(ZoneOffset.UTC).toLocalDate());
+            activeDays.add(LocalDate.ofInstant(session.getStartedAt(), zone));
 
             long durationSeconds = computeSessionDurationSeconds(session, now);
             totalDurationSeconds += durationSeconds;
@@ -121,12 +123,12 @@ public class MeDashboardService {
     public static final int MAX_WEEKLY_TARGET_MINUTES = 7 * 24 * 60;
 
     @Transactional
-    public WeeklyTargetDto getWeeklyTarget(UUID userId) {
-        return buildWeeklyTarget(userId);
+    public WeeklyTargetDto getWeeklyTarget(UUID userId, @Nullable String zoneName) {
+        return buildWeeklyTarget(userId, ActivityDays.zone(zoneName));
     }
 
     @Transactional
-    public WeeklyTargetDto setWeeklyTarget(UUID userId, @Nullable Integer minutes) {
+    public WeeklyTargetDto setWeeklyTarget(UUID userId, @Nullable Integer minutes, @Nullable String zoneName) {
         if (minutes != null && (minutes <= 0 || minutes > MAX_WEEKLY_TARGET_MINUTES)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "targetMinutes must be between 1 and " + MAX_WEEKLY_TARGET_MINUTES);
@@ -135,15 +137,15 @@ public class MeDashboardService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         user.setWeeklyTargetMinutes(minutes);
         userRepo.save(user);
-        return buildWeeklyTarget(userId);
+        return buildWeeklyTarget(userId, ActivityDays.zone(zoneName));
     }
 
-    private WeeklyTargetDto buildWeeklyTarget(UUID userId) {
+    private WeeklyTargetDto buildWeeklyTarget(UUID userId, ZoneId zone) {
         var user = userRepo.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-        LocalDate weekStart = LocalDate.now(ZoneOffset.UTC).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate weekStart = LocalDate.now(zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         Specification<Session> spec = SessionQuerySupport.buildMySessionsSpec(
-                userId, weekStart, null, null, null, SessionQuerySupport.SessionStatusFilter.ALL);
+                userId, weekStart, null, zone, null, null, SessionQuerySupport.SessionStatusFilter.ALL);
         Instant now = Instant.now();
         long weekSeconds = 0;
         for (Session session : sessionRepo.findAll(spec)) {
@@ -155,13 +157,16 @@ public class MeDashboardService {
     @Transactional
     public List<MeDashboardByActivityTypeDto> getMyDashboardByActivityType(UUID userId,
                                                                            @Nullable LocalDate from,
-                                                                           @Nullable LocalDate to) {
+                                                                           @Nullable LocalDate to,
+                                                      @Nullable String zoneName) {
         SessionQuerySupport.validateDateRange(from, to);
+        ZoneId zone = ActivityDays.zone(zoneName);
 
         Specification<Session> spec = SessionQuerySupport.buildMySessionsSpec(
                 userId,
                 from,
                 to,
+                zone,
                 null,
                 null,
                 SessionQuerySupport.SessionStatusFilter.ALL
@@ -208,14 +213,17 @@ public class MeDashboardService {
                                                      @Nullable LocalDate from,
                                                      @Nullable LocalDate to,
                                                      String bucketRaw,
-                                                     @Nullable UUID metricActivityTypeId) {
+                                                     @Nullable UUID metricActivityTypeId,
+                                                      @Nullable String zoneName) {
         SessionQuerySupport.validateDateRange(from, to);
+        ZoneId zone = ActivityDays.zone(zoneName);
         TrendBucket bucket = parseTrendBucket(bucketRaw);
 
         Specification<Session> spec = SessionQuerySupport.buildMySessionsSpec(
                 userId,
                 from,
                 to,
+                zone,
                 null,
                 null,
                 SessionQuerySupport.SessionStatusFilter.ALL
@@ -226,7 +234,7 @@ public class MeDashboardService {
 
         Map<LocalDate, Long> durationByBucket = new TreeMap<>();
         for (Session session : sessions) {
-            LocalDate bucketStart = bucketStartOf(session.getStartedAt(), bucket);
+            LocalDate bucketStart = bucketStartOf(session.getStartedAt(), bucket, zone);
             durationByBucket.merge(bucketStart, computeSessionDurationSeconds(session, now), Long::sum);
         }
 
@@ -252,7 +260,7 @@ public class MeDashboardService {
                     if (session.getMetricValue() == null) {
                         continue;
                     }
-                    LocalDate bucketStart = bucketStartOf(session.getStartedAt(), bucket);
+                    LocalDate bucketStart = bucketStartOf(session.getStartedAt(), bucket, zone);
                     metricByBucket.merge(bucketStart, session.getMetricValue(), BigDecimal::add);
                 }
                 metricSeries = metricByBucket.entrySet().stream()
@@ -280,8 +288,8 @@ public class MeDashboardService {
         return Math.max(0, rawDurationSeconds - pausedSeconds);
     }
 
-    private LocalDate bucketStartOf(Instant instant, TrendBucket bucket) {
-        LocalDate day = instant.atOffset(ZoneOffset.UTC).toLocalDate();
+    private LocalDate bucketStartOf(Instant instant, TrendBucket bucket, ZoneId zone) {
+        LocalDate day = LocalDate.ofInstant(instant, zone);
         if (bucket == TrendBucket.DAY) {
             return day;
         }

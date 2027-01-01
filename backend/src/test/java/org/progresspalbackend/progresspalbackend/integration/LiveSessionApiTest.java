@@ -313,7 +313,7 @@ public class LiveSessionApiTest {
         assertThat(paused.getPausedAt()).isEqualTo(expectedCutoff);
         assertThat(paused.getEndedAt()).isNull();
 
-        MeDashboardSummaryDto summary = meDashboardService.getMyDashboardSummary(user.getId(), null, null);
+        MeDashboardSummaryDto summary = meDashboardService.getMyDashboardSummary(user.getId(), null, null, null);
         long expectedDurationSeconds = Duration.between(startedAt, expectedCutoff).getSeconds();
         assertThat(summary.totalDurationSeconds()).isEqualTo(expectedDurationSeconds);
     }

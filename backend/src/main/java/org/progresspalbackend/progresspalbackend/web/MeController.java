@@ -74,12 +74,14 @@ public class MeController {
                                  @RequestParam(required = false) UUID activityTypeId,
                                  @RequestParam(required = false) Visibility visibility,
                                  @RequestParam(required = false) String status,
-                                 @PageableDefault(size = DEFAULT_SIZE, sort = "startedAt", direction = Sort.Direction.DESC) Pageable pageable) {
+                                 @PageableDefault(size = DEFAULT_SIZE, sort = "startedAt", direction = Sort.Direction.DESC) Pageable pageable,
+                                 @RequestParam(required = false) String zone) {
         UUID userId = currentUser.id(authentication);
         return sessionService.getMySessions(
                 userId,
                 from,
                 to,
+                zone,
                 activityTypeId,
                 visibility,
                 status,
@@ -90,17 +92,19 @@ public class MeController {
     @GetMapping("/dashboard/summary")
     MeDashboardSummaryDto getDashboardSummary(Authentication authentication,
                                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+                                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                              @RequestParam(required = false) String zone) {
         UUID userId = currentUser.id(authentication);
-        return meDashboardService.getMyDashboardSummary(userId, from, to);
+        return meDashboardService.getMyDashboardSummary(userId, from, to, zone);
     }
 
     @GetMapping("/dashboard/by-activity-type")
     List<MeDashboardByActivityTypeDto> getDashboardByActivityType(Authentication authentication,
                                                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                                                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+                                                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                                                  @RequestParam(required = false) String zone) {
         UUID userId = currentUser.id(authentication);
-        return meDashboardService.getMyDashboardByActivityType(userId, from, to);
+        return meDashboardService.getMyDashboardByActivityType(userId, from, to, zone);
     }
 
     @GetMapping("/dashboard/trends")
@@ -108,9 +112,10 @@ public class MeController {
                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                                             @RequestParam String bucket,
-                                            @RequestParam(required = false) UUID activityTypeId) {
+                                            @RequestParam(required = false) UUID activityTypeId,
+                                            @RequestParam(required = false) String zone) {
         UUID userId = currentUser.id(authentication);
-        return meDashboardService.getMyDashboardTrends(userId, from, to, bucket, activityTypeId);
+        return meDashboardService.getMyDashboardTrends(userId, from, to, bucket, activityTypeId, zone);
     }
 
     @GetMapping("/activity-days")
@@ -120,14 +125,16 @@ public class MeController {
     }
 
     @GetMapping("/weekly-target")
-    WeeklyTargetDto getWeeklyTarget(Authentication authentication) {
-        return meDashboardService.getWeeklyTarget(currentUser.id(authentication));
+    WeeklyTargetDto getWeeklyTarget(Authentication authentication,
+                                    @RequestParam(required = false) String zone) {
+        return meDashboardService.getWeeklyTarget(currentUser.id(authentication), zone);
     }
 
     @PutMapping("/weekly-target")
     WeeklyTargetDto setWeeklyTarget(Authentication authentication,
-                                    @RequestBody WeeklyTargetUpdateDto dto) {
-        return meDashboardService.setWeeklyTarget(currentUser.id(authentication), dto.targetMinutes());
+                                    @RequestBody WeeklyTargetUpdateDto dto,
+                                    @RequestParam(required = false) String zone) {
+        return meDashboardService.setWeeklyTarget(currentUser.id(authentication), dto.targetMinutes(), zone);
     }
 
     private Pageable clampPageable(Pageable pageable) {

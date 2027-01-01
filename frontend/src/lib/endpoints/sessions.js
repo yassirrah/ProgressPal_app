@@ -1,6 +1,9 @@
 import { authHeaders } from '../authStorage';
 import { client, toErrorMessage, withAuditConfig } from '../apiClient';
 
+/** Sent wherever the server works in days or weeks, so they are the viewer's and not UTC's. */
+const viewerTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 export async function getLiveSession(userId, options = {}) {
   try {
     const response = await client.get('/sessions/live', withAuditConfig({
@@ -242,7 +245,7 @@ export async function kickSessionRoomParticipant(userId, sessionId, participantI
 
 export async function getMySessions(userId, filters = {}, options = {}) {
   try {
-    const params = {};
+    const params = { zone: viewerTimeZone() };
     const allowedKeys = ['page', 'size', 'from', 'to', 'activityTypeId', 'visibility', 'status'];
 
     allowedKeys.forEach((key) => {
@@ -263,7 +266,7 @@ export async function getMySessions(userId, filters = {}, options = {}) {
 
 export async function getMyDashboardSummary(userId, filters = {}) {
   try {
-    const params = {};
+    const params = { zone: viewerTimeZone() };
     ['from', 'to'].forEach((key) => {
       const value = filters[key];
       if (value === undefined || value === null || value === '') return;
@@ -282,7 +285,7 @@ export async function getMyDashboardSummary(userId, filters = {}) {
 
 export async function getMyDashboardByActivityType(userId, filters = {}) {
   try {
-    const params = {};
+    const params = { zone: viewerTimeZone() };
     ['from', 'to'].forEach((key) => {
       const value = filters[key];
       if (value === undefined || value === null || value === '') return;
@@ -301,7 +304,7 @@ export async function getMyDashboardByActivityType(userId, filters = {}) {
 
 export async function getMyDashboardTrends(userId, filters = {}) {
   try {
-    const params = {};
+    const params = { zone: viewerTimeZone() };
     const allowedKeys = ['from', 'to', 'bucket', 'activityTypeId'];
     allowedKeys.forEach((key) => {
       const value = filters[key];
@@ -333,7 +336,10 @@ export async function putSessionRoomPresence(userId, sessionId, presence, option
 
 export async function getWeeklyTarget(userId) {
   try {
-    const { data } = await client.get('/me/weekly-target', { headers: authHeaders(userId) });
+    const { data } = await client.get('/me/weekly-target', {
+      headers: authHeaders(userId),
+      params: { zone: viewerTimeZone() },
+    });
     return data;
   } catch (error) {
     throw new Error(toErrorMessage(error, 'Failed to load weekly target'));
@@ -342,14 +348,15 @@ export async function getWeeklyTarget(userId) {
 
 export async function setWeeklyTarget(userId, targetMinutes) {
   try {
-    const { data } = await client.put('/me/weekly-target', { targetMinutes }, { headers: authHeaders(userId) });
+    const { data } = await client.put('/me/weekly-target', { targetMinutes }, {
+      headers: authHeaders(userId),
+      params: { zone: viewerTimeZone() },
+    });
     return data;
   } catch (error) {
     throw new Error(toErrorMessage(error, 'Failed to save weekly target'));
   }
 }
-
-const viewerTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export async function getActivityDays(userId) {
   try {
