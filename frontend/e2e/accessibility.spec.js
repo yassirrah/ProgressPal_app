@@ -68,3 +68,17 @@ test('pages do not claim to be empty while loading, and removing a friend asks f
 
   expect(errors).toEqual([]);
 });
+
+test('Home has a main heading and the notification button says how many are unread', async ({ page }) => {
+  const errors = trackPageErrors(page);
+  const user = await createUser('heard');
+  const friend = await createUser('sender');
+  await befriend(friend, user);
+  await startSession(friend, 'Finished', { stop: true });
+  await loginViaUi(page, user);
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Start a focused session' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Open notifications, \d+ unread$/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});

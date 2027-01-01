@@ -2,6 +2,8 @@ import PropTypes from 'prop-types';
 import PushToggle from './PushToggle';
 import { formatRelativeFromNow, notificationDisplay } from '../../lib/notificationHelpers';
 
+const badgeText = (count) => (count > 99 ? '99+' : String(count));
+
 const NotificationsMenu = ({
   handleClearAll,
   handleMarkAllRead,
@@ -22,7 +24,7 @@ const NotificationsMenu = ({
       onClick={handleToggleNotifications}
       aria-expanded={notificationsOpen}
       aria-haspopup="menu"
-      aria-label="Open notifications"
+      aria-label={unreadCount > 0 ? `Open notifications, ${badgeText(unreadCount)} unread` : 'Open notifications'}
     >
       <span className="nav-notification-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" focusable="false">
@@ -44,8 +46,8 @@ const NotificationsMenu = ({
         </svg>
       </span>
       {unreadCount > 0 && (
-        <span className="nav-notification-badge" aria-label={`${unreadCount} unread notifications`}>
-          {unreadCount > 99 ? '99+' : unreadCount}
+        <span className="nav-notification-badge" aria-hidden="true">
+          {badgeText(unreadCount)}
         </span>
       )}
     </button>

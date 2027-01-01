@@ -45,7 +45,7 @@
   align-items: start;
 }
 
-.home-no-live-card h2 {
+.home-no-live-card h1 {
   margin: 0;
   font-size: var(--text-xl);
   font-weight: var(--font-weight-semibold);
