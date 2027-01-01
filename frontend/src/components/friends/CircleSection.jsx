@@ -47,13 +47,15 @@ const CircleSection = ({
                 </div>
                 <div>
                   <p className="friend-name">{username}</p>
-                  <div className="friend-activity">
-                    <span
-                      className={`friend-activity-dot${canJoinSession ? '' : ' idle'}`}
-                      aria-hidden="true"
-                    />
-                    <span>{preview.meta}</span>
-                  </div>
+                  {preview.status && (
+                    <div className="friend-activity">
+                      <span
+                        className={`friend-activity-dot${preview.isPaused ? ' idle' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span>{preview.status}</span>
+                    </div>
+                  )}
                   <p className="friend-meta">{connectedAt}</p>
                 </div>
               </button>

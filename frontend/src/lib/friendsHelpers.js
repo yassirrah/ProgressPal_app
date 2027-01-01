@@ -30,3 +30,16 @@ export const formatRelativeFromNow = (value) => {
   const diffDays = Math.floor(diffHours / 24);
   return `${diffDays}d ago`;
 };
+
+/** The running or paused session of each person in a page of the feed, keyed by user id. */
+export const getLiveSessionsByUser = (feedItems) => new Map(
+  (feedItems || [])
+    .filter((item) => item?.userId && !item.endedAt)
+    .sort((a, b) => new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime())
+    .map((item) => [item.userId, item]),
+);
+
+export const describeLiveSession = (session) => {
+  const isPaused = Boolean(session.paused ?? session.pausedAt);
+  return `${isPaused ? 'Paused' : 'Live now'} · ${session.activityTypeName || 'Session'}`;
+};
