@@ -23,7 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -50,7 +50,7 @@ public class ChallengeService {
     private final NotificationService notificationService;
 
     @Transactional
-    public ChallengeDto create(UUID userId, ChallengeCreateDto dto) {
+    public ChallengeDto create(UUID userId, ChallengeCreateDto dto, String zoneName) {
         String title = dto == null || dto.title() == null ? "" : dto.title().trim();
         if (title.isEmpty() || title.length() > 80) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "title must be 1-80 characters");
@@ -71,8 +71,10 @@ public class ChallengeService {
         User creator = userRepo.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        ZoneId zone = ActivityDays.zone(zoneName);
+        LocalDate today = LocalDate.now(zone);
         Challenge challenge = new Challenge();
+        challenge.setTimeZone(zone.getId());
         challenge.setCreatorId(userId);
         challenge.setTitle(title);
         challenge.setStartsOn(today);
@@ -150,8 +152,9 @@ public class ChallengeService {
                 participants.stream().map(ChallengeParticipant::getUserId).toList())
                 .stream().collect(Collectors.toMap(User::getId, Function.identity()));
 
-        Instant from = challenge.getStartsOn().atStartOfDay().toInstant(ZoneOffset.UTC);
-        Instant to = challenge.getEndsOn().plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+        ZoneId zone = ActivityDays.zone(challenge.getTimeZone());
+        Instant from = challenge.getStartsOn().atStartOfDay(zone).toInstant();
+        Instant to = challenge.getEndsOn().plusDays(1).atStartOfDay(zone).toInstant();
         Instant now = Instant.now();
 
         List<UUID> joinedIds = participants.stream()
@@ -182,7 +185,7 @@ public class ChallengeService {
                     s.focusSeconds(), joined ? rank : null));
         }
 
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        LocalDate today = LocalDate.now(zone);
         String state = today.isBefore(challenge.getStartsOn()) ? "UPCOMING"
                 : today.isAfter(challenge.getEndsOn()) ? "ENDED" : "ACTIVE";
         String myStatus = participants.stream().filter(p -> p.getUserId().equals(viewerId))

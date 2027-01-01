@@ -37,6 +37,10 @@ public class Challenge {
     @Column(name = "ends_on", nullable = false)
     private LocalDate endsOn;
 
+    /** The creator's zone, so everyone in the challenge shares the same days. */
+    @Column(name = "time_zone", nullable = false, length = 64)
+    private String timeZone = "UTC";
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 }
