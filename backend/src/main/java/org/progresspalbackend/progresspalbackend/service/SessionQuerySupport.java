@@ -8,7 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -31,17 +31,18 @@ final class SessionQuerySupport {
     static Specification<Session> buildMySessionsSpec(UUID userId,
                                                        @Nullable LocalDate from,
                                                        @Nullable LocalDate to,
+                                                       ZoneId zone,
                                                        @Nullable UUID activityTypeId,
                                                        @Nullable Visibility visibility,
                                                        SessionStatusFilter statusFilter) {
         Specification<Session> spec = Specification.where(byUserId(userId));
 
         if (from != null) {
-            Instant fromInclusive = from.atStartOfDay().toInstant(ZoneOffset.UTC);
+            Instant fromInclusive = from.atStartOfDay(zone).toInstant();
             spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("startedAt"), fromInclusive));
         }
         if (to != null) {
-            Instant toExclusive = to.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+            Instant toExclusive = to.plusDays(1).atStartOfDay(zone).toInstant();
             spec = spec.and((root, query, cb) -> cb.lessThan(root.get("startedAt"), toExclusive));
         }
         if (activityTypeId != null) {
