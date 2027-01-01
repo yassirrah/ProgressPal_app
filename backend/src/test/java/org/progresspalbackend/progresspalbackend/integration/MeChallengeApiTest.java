@@ -134,6 +134,29 @@ class MeChallengeApiTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void challenge_daysFollowTheCreatorsZone_forEveryViewer() throws Exception {
+        User me = persistUser();
+        ActivityType type = persistActivityType("Study");
+        java.time.ZoneId zone = java.time.ZoneId.of("Pacific/Kiritimati");
+        java.time.LocalDate today = java.time.LocalDate.now(zone);
+        Instant midnight = today.atStartOfDay(zone).toInstant();
+        sessionRepo.save(session(me, type, midnight.plusSeconds(1), 300));
+        sessionRepo.save(session(me, type, midnight.minusSeconds(3600), 5000)); // the day before it started
+
+        String response = mvc.perform(post("/api/me/challenges").param("zone", zone.getId())
+                        .header("X-User-Id", me.getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Far east\",\"durationDays\":3}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.startsOn").value(today.toString()))
+                .andReturn().getResponse().getContentAsString();
+        String id = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response).get("id").asText();
+
+        mvc.perform(get("/api/me/challenges/" + id).header("X-User-Id", me.getId().toString()))
+                .andExpect(jsonPath("$.state").value("ACTIVE"))
+                .andExpect(jsonPath("$.standings[0].focusSeconds").value(300));
+    }
+
     private User persistUser() {
         User u = new User();
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 10);

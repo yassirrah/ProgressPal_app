@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -36,8 +37,10 @@ public class ChallengeController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    ChallengeDto create(Authentication authentication, @RequestBody ChallengeCreateDto dto) {
-        return service.create(currentUser.id(authentication), dto);
+    ChallengeDto create(Authentication authentication,
+                        @RequestBody ChallengeCreateDto dto,
+                        @RequestParam(required = false) String zone) {
+        return service.create(currentUser.id(authentication), dto, zone);
     }
 
     @GetMapping("/{id}")
