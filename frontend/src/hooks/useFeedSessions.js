@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getActivityDays, getFeed, getMySessions, likeSession, unlikeSession } from '../lib/api';
-import { getLikeSummaryState, getSummaryCount, isSessionOngoing, isSessionPaused } from '../lib/feedHelpers';
+import { buildTimeline, getLikeSummaryState, getSummaryCount, isSessionOngoing, isSessionPaused } from '../lib/feedHelpers';
+
+const PAGE_SIZE = 20;
 
 /**
  * The sessions on the feed (friends' and your own), their likes, and the silent refresh that keeps
@@ -15,6 +17,13 @@ export default function useFeedSessions({ currentUser, activityTypesById }) {
   const [error, setError] = useState('');
   const [likesBySession, setLikesBySession] = useState({});
   const [likePendingBySession, setLikePendingBySession] = useState({});
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // How many sessions to ask for. A ref, so that asking for more doesn't restart the polling.
+  const limitRef = useRef(PAGE_SIZE);
+  // Numbers the requests, so a slow, older answer can't replace a newer one.
+  const requestedRef = useRef(0);
+  const appliedRef = useRef(0);
 
   const mapMySessionToFeedItem = useCallback((session) => {
     const activityType = activityTypesById[session.activityTypeId];
@@ -42,29 +51,37 @@ export default function useFeedSessions({ currentUser, activityTypesById }) {
       setLoading(true);
     }
 
+    const limit = limitRef.current;
+    requestedRef.current += 1;
+    const request = requestedRef.current;
+
     try {
       if (showLoading) {
         setError('');
       }
       const [feedResponse, mySessionsResponse, days] = await Promise.all([
-        getFeed(currentUser.id, 0, 20, { initiator: 'Feed:refreshFeed' }),
-        getMySessions(currentUser.id, { page: 0, size: 100, status: 'ALL' }, { initiator: 'Feed:refreshFeed' }),
+        getFeed(currentUser.id, 0, limit, { initiator: 'Feed:refreshFeed' }),
+        getMySessions(currentUser.id, { page: 0, size: Math.max(100, limit), status: 'ALL' }, { initiator: 'Feed:refreshFeed' }),
         getActivityDays(currentUser.id).catch(() => []),
       ]);
+      if (request < appliedRef.current) return;
+      appliedRef.current = request;
 
       const friendItems = feedResponse.content || [];
       const mySessionItems = mySessionsResponse?.content || [];
       setMySessions(mySessionItems);
       setMySessionTotal(mySessionsResponse?.totalElements ?? mySessionItems.length);
       setActivityDays(days);
-      // The sidebar totals use up to 100 of your sessions; the feed itself shows the newest 20.
-      const myItems = mySessionItems.slice(0, 20).map(mapMySessionToFeedItem);
-      const mergedItems = [...friendItems, ...myItems];
-      const dedupedItems = Array.from(new Map(mergedItems.map((item) => [item.id, item])).values());
-
-      const nextItems = dedupedItems;
+      // The sidebar totals use at least 100 of your sessions; the feed itself shows as many as asked for.
+      const myItems = mySessionItems.slice(0, limit).map(mapMySessionToFeedItem);
+      const timeline = buildTimeline([
+        { items: friendItems, total: feedResponse.totalElements ?? friendItems.length },
+        { items: myItems, total: mySessionsResponse?.totalElements ?? mySessionItems.length },
+      ]);
+      const nextItems = timeline.items;
       setError('');
       setFeedItems(nextItems);
+      setHasMore(timeline.hasMore);
       setLikesBySession((prev) => {
         const next = {};
         nextItems.forEach((item) => {
@@ -118,6 +135,13 @@ export default function useFeedSessions({ currentUser, activityTypesById }) {
     };
   }, [currentUser?.id, hasActiveFeedSessions, refreshFeed]);
 
+  const loadMore = async () => {
+    limitRef.current += PAGE_SIZE;
+    setLoadingMore(true);
+    await refreshFeed();
+    setLoadingMore(false);
+  };
+
   /** Returns whether it is now liked, or null if nothing changed. */
   const toggleLike = async (item) => {
     if (!currentUser?.id) {
@@ -169,5 +193,8 @@ export default function useFeedSessions({ currentUser, activityTypesById }) {
     likesBySession,
     likePendingBySession,
     toggleLike,
+    hasMore,
+    loadingMore,
+    loadMore,
   };
 }

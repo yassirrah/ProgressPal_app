@@ -32,6 +32,11 @@
   }
 }
 
+.feed-load-more {
+  display: block;
+  margin: var(--space-4, 1rem) auto 0;
+}
+
 /* Header + toolbar */
 .feed-top {
   display: grid;

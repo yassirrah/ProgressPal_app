@@ -38,6 +38,9 @@ const Feed = () => {
     likesBySession,
     likePendingBySession,
     toggleLike,
+    hasMore,
+    loadingMore,
+    loadMore,
   } = useFeedSessions({ currentUser, activityTypesById });
   const comments = useFeedComments({ currentUser, feedItems });
   const liveTimer = useFloatingLiveSession({ currentUser, onChanged: refreshFeed });
@@ -203,6 +206,17 @@ const Feed = () => {
               />
             ))}
           </div>
+        )}
+
+        {hasMore && (
+          <button
+            type="button"
+            className="secondary-button feed-load-more"
+            onClick={loadMore}
+            disabled={loadingMore}
+          >
+            {loadingMore ? 'Loading...' : 'Load more'}
+          </button>
         )}
       </div>
 
